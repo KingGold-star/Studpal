@@ -1,0 +1,1216 @@
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import {
+  UserProfile,
+  Subject,
+  Topic,
+  StudyPlanItem,
+  Badge,
+  NotificationItem,
+  ActivityLog,
+} from './types';
+import { DEFAULT_BADGES } from './data/mockAcademicData';
+
+// Component Imports
+import Dashboard from './components/Dashboard';
+import Subjects from './components/Subjects';
+import AICurriculum from './components/AICurriculum';
+import AIStudyCoach from './components/AIStudyCoach';
+import AICalendar from './components/AICalendar';
+import Gamification from './components/Gamification';
+import ParentTeacher from './components/ParentTeacher';
+import Billing from './components/Billing';
+import SettingsPanel from './components/SettingsPanel';
+import AuthPortal from './components/AuthPortal';
+import LandingPage from './components/LandingPage';
+import OnboardingFlow from './components/OnboardingFlow';
+
+import {
+  LayoutDashboard,
+  BookOpen,
+  Sparkles,
+  MessageSquare,
+  Calendar,
+  Trophy,
+  Users2,
+  CreditCard,
+  Settings,
+  Bell,
+  Menu,
+  X,
+  Zap,
+  GraduationCap,
+  Play,
+  RotateCcw,
+  Sun,
+  Moon,
+  Compass,
+  FileText,
+  LogOut,
+  ChevronDown,
+  ChevronRight,
+  HelpCircle,
+  Brain,
+  ArrowRight,
+} from 'lucide-react';
+
+// Seeding standard initial database
+const INITIAL_SUBJECTS: Subject[] = [
+  {
+    id: 'sub-math',
+    name: 'Mathematics',
+    description: 'Preparation syllabus including Algebra, Calculus, Matrices, and Functions',
+    archived: false,
+    topics: [
+      {
+        id: 'top-math-1',
+        subjectId: 'sub-math',
+        name: 'Algebra & Functions',
+        description: 'Quadratic expressions, functions, polynomials factorization, and systems of equations',
+        masteryScore: 82,
+        confidenceScore: 4,
+        studyTime: 120,
+        notes: 'Algebraic functions relate inputs to outputs. Roots can be solved using factoring, completing the square, or the quadratic formula.',
+        revisionHistory: ['2026-06-02', '2026-06-08'],
+        quizResults: [{ score: 4, total: 5, date: '2026-06-08' }],
+        aiRecommendations: [
+          'Excellent understanding of algebraic functions.',
+          'Review composite function compositions.'
+        ],
+        status: 'Mastered',
+        nextRevisionDate: '2026-06-15',
+        subtopics: ['Quadratic Equations', 'Function Notation', 'Composite Functions'],
+      },
+      {
+        id: 'top-math-2',
+        subjectId: 'sub-math',
+        name: 'Matrices & Determinants',
+        description: 'Matrix multiplication, inverse matrices, and systems of linear equations using determinants',
+        masteryScore: 45,
+        confidenceScore: 2,
+        studyTime: 45,
+        notes: 'Inverse matrices exist only if the determinant is non-zero.',
+        revisionHistory: ['2026-06-05'],
+        quizResults: [{ score: 2, total: 5, date: '2026-06-05' }],
+        aiRecommendations: [
+          'Review determinant calculation for 3x3 matrices.'
+        ],
+        status: 'Learning',
+        nextRevisionDate: '2026-06-12',
+        subtopics: ['Determinants', 'Matrix Multiplications', 'Cramer\'s Rule'],
+      },
+      {
+        id: 'top-math-3',
+        subjectId: 'sub-math',
+        name: 'Trigonometry & Identities',
+        description: 'Sine, cosine, tangent proofs, angles sum identities, and circular functions',
+        masteryScore: 20,
+        confidenceScore: 1,
+        studyTime: 10,
+        notes: 'Angle addition rules: sin(A+B) = sin(A)cos(B) + cos(A)sin(B). Review unit circle equations.',
+        revisionHistory: [],
+        quizResults: [],
+        aiRecommendations: [
+          'Trigonometrical proofs are currently low score. Solve fundamental right-triangle problems.'
+        ],
+        status: 'Improving',
+        nextRevisionDate: '2026-06-11',
+        subtopics: ['Unit Circle', 'Trigonometric Proofs', 'Sine & Cosine Rules'],
+      }
+    ]
+  },
+  {
+    id: 'sub-physics',
+    name: 'Physics',
+    description: 'Classical mechanics, kinematics, thermodynamics, and optics',
+    archived: false,
+    topics: [
+      {
+        id: 'top-phys-1',
+        subjectId: 'sub-physics',
+        name: 'Kinematics & Motion',
+        description: 'Motion in one and two dimensions, velocity-time graphs, and projectile trajectories',
+        masteryScore: 65,
+        confidenceScore: 3,
+        studyTime: 80,
+        notes: 'Kinematic equations relate displacement, velocity, acceleration, and time under constant acceleration.',
+        revisionHistory: ['2026-06-04'],
+        quizResults: [{ score: 3, total: 5, date: '2026-06-04' }],
+        aiRecommendations: [
+          'Practice horizontal and vertical components of projectile motion separately.'
+        ],
+        status: 'Strong',
+        nextRevisionDate: '2026-06-14',
+        subtopics: ['Equations of Motion', 'Projectile Motion', 'Relative Velocity'],
+      },
+      {
+        id: 'top-phys-2',
+        subjectId: 'sub-physics',
+        name: 'Work, Energy & Power',
+        description: 'Force displacement products, kinetic and potential energy conservations',
+        masteryScore: 35,
+        confidenceScore: 2,
+        studyTime: 40,
+        notes: 'Mechanical energy conservation occurs only in conservative systems without friction losses.',
+        revisionHistory: [],
+        quizResults: [],
+        aiRecommendations: ['Practice force vectors and angular work calculations.'],
+        status: 'Learning',
+        nextRevisionDate: '2026-06-15',
+        subtopics: ['Work-Energy Theorem', 'Potential Energy', 'Efficiency'],
+      },
+      {
+        id: 'top-phys-3',
+        subjectId: 'sub-physics',
+        name: 'Electricity & Magnetism',
+        description: 'Ohm’s law, serial/parallel resistance configurations, magnetic flux calculations',
+        masteryScore: 15,
+        confidenceScore: 1,
+        studyTime: 5,
+        notes: 'V = I * R. Parallel resistors net resistance R_net = (1/R1 + 1/R2)^-1.',
+        revisionHistory: [],
+        quizResults: [],
+        aiRecommendations: ['Practice calculating voltage distribution in serial loops first.'],
+        status: 'Not Started',
+        nextRevisionDate: '2026-06-12',
+        subtopics: ['Ohm\'s Law', 'Kirchhoff\'s Rules', 'Resistors in loops'],
+      }
+    ]
+  },
+  {
+    id: 'sub-chem',
+    name: 'Chemistry',
+    description: 'Atomic structure, chemical bonding, chemical equations, and organic compounds',
+    archived: false,
+    topics: [
+      {
+        id: 'top-chem-1',
+        subjectId: 'sub-chem',
+        name: 'Chemical Bonding (Chemi)',
+        description: 'Ionic, covalent, metallic bonding, and molecular structure representations',
+        masteryScore: 30,
+        confidenceScore: 1,
+        studyTime: 15,
+        notes: 'Covalent bonding involves shared electron pairs, while ionic bonding involves electron transfer.',
+        revisionHistory: [],
+        quizResults: [],
+        aiRecommendations: ['Start with Lewis dot diagrams to visualize outer electron shells.'],
+        status: 'Learning',
+        nextRevisionDate: '2026-06-11',
+        subtopics: ['Ionic Bonding', 'Covalent Bonds', 'Intermolecular Forces'],
+      }
+    ]
+  },
+  {
+    id: 'sub-english',
+    name: 'English',
+    description: 'Grammar tools, essay composition, reading comprehension, and literature analysis',
+    archived: false,
+    topics: [
+      {
+        id: 'top-eng-1',
+        subjectId: 'sub-english',
+        name: 'Essay Writing',
+        description: 'Structure, thesis statement, transition sentences, and body paragraph development',
+        masteryScore: 70,
+        confidenceScore: 3,
+        studyTime: 50,
+        notes: 'A strong five-paragraph essay begins with a clear thesis sentence in the introductory paragraph.',
+        revisionHistory: ['2026-06-01'],
+        quizResults: [{ score: 4, total: 5, date: '2026-06-01' }],
+        aiRecommendations: ['Enrich transition words between persuasive arguments.'],
+        status: 'Strong',
+        nextRevisionDate: '2026-06-13',
+        subtopics: ['Thesis Statement', 'Paragraph Structure', 'Transitions'],
+      }
+    ]
+  }
+];
+
+const INITIAL_STUDY_PLAN: StudyPlanItem[] = [
+  { id: 'plan-1', subjectName: 'Mathematics', topicName: 'Solve 10 algebra practice questions', duration: 25, taskType: 'study', day: 'Today', completed: false },
+  { id: 'plan-2', subjectName: 'Physics', topicName: 'Watch kinematics lecture', duration: 40, taskType: 'study', day: 'Today', completed: false },
+  { id: 'plan-3', subjectName: 'Chemistry', topicName: 'Take notes on chemical bonding', duration: 30, taskType: 'study', day: 'Today', completed: false },
+  { id: 'plan-4', subjectName: 'English', topicName: 'Practice essay: Education topic', duration: 20, taskType: 'study', day: 'Today', completed: false },
+  { id: 'plan-5', subjectName: 'Mathematics', topicName: 'Review flashcards (Math formulas)', duration: 15, taskType: 'study', day: 'Today', completed: true },
+  { id: 'plan-6', subjectName: 'Physics', topicName: 'Solve past year question paper', duration: 45, taskType: 'study', day: 'Today', completed: true }
+];
+
+export default function App() {
+  const shouldReduceMotion = useReducedMotion();
+
+  // Authorization States
+  const [authRole, setAuthRole] = useState<'student' | 'parent' | 'school' | null>(() => {
+    return localStorage.getItem('tm_auth_role') as any || null;
+  });
+
+  const [showAuthGate, setShowAuthGate] = useState(false);
+  const [suggestedGateRole, setSuggestedGateRole] = useState<'student' | 'parent' | 'school'>('student');
+
+  const handleLogActiveIn = (role: 'student' | 'parent' | 'school', details?: any) => {
+    setAuthRole(role);
+    localStorage.setItem('tm_auth_role', role);
+    if (role === 'parent') {
+      setActiveTab('parent-teacher');
+    } else {
+      setActiveTab('dash');
+    }
+    if (role === 'student') {
+      setUser(prev => {
+        const isReg = details?.isRegistering === true;
+        const updated = {
+          ...prev,
+          firstName: details?.studentName?.split(' ')[0] || prev.firstName,
+          lastName: details?.studentName?.split(' ')[1] || prev.lastName,
+          email: details?.email || prev.email,
+          setupComplete: isReg ? false : prev.setupComplete,
+        };
+        localStorage.setItem('tm_user_v1', JSON.stringify(updated));
+        return updated;
+      });
+      if (details?.isRegistering) {
+        setIsOnboardingOpen(true);
+      }
+    }
+  };
+
+  const handleLogActiveOut = () => {
+    setAuthRole(null);
+    localStorage.removeItem('tm_auth_role');
+  };
+
+  // Global States
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      const role = localStorage.getItem('tm_auth_role');
+      return role === 'parent' ? 'parent-teacher' : 'dash';
+    } catch {
+      return 'dash';
+    }
+  });
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [learningExpanded, setLearningExpanded] = useState(true);
+  const [managementExpanded, setManagementExpanded] = useState(true);
+  
+  // Dark Mode State & Persistent Persistence
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('tm_dark_mode') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('tm_dark_mode', String(darkMode));
+    } catch (e) {
+      console.warn("Storage restricted", e);
+    }
+    
+    if (darkMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [darkMode]);
+
+  const logoSrc = darkMode 
+    ? "https://lh3.googleusercontent.com/d/1bQkA45w5T9j5aD6jTNLflw4JN33mhyWW" 
+    : "https://lh3.googleusercontent.com/d/1HRM2D0U-DNnCPgEdtklDNnp6fVXDb86C";
+  const logoMixBlend = darkMode ? "" : "mix-blend-multiply";
+  
+  // Modals and Alerts
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
+  const [isAlertOpen, setIsAlertOpen] = useState(false);
+  const [xpToaster, setXpToaster] = useState<{ active: boolean; xp: number; cause: string } | null>(null);
+
+  // Core Database persistent entities
+  const [user, setUser] = useState<UserProfile>({
+    firstName: 'Alex',
+    lastName: 'Miller',
+    email: 'alex.miller@studymaster.edu',
+    educationLevel: 'Senior Secondary School',
+    examGoal: 'Engineering track',
+    examTargetDate: 'July 15, 2026',
+    xp: 2250,
+    level: 3,
+    streak: 12,
+    subscription: 'free',
+    badges: ['b-init', 'b-streak'],
+    setupComplete: true,
+  });
+
+  const [subjects, setSubjects] = useState<Subject[]>(INITIAL_SUBJECTS);
+  const [studyPlan, setStudyPlan] = useState<StudyPlanItem[]>(INITIAL_STUDY_PLAN);
+  
+  const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([
+    { id: 'log-1', title: 'Earned Consistency Medal', description: 'Maintained study streak loops across 4 days', xpEarned: 250, type: 'badge', timestamp: '2026-06-10 14:32' },
+    { id: 'log-2', title: 'Finished Matrices Quiz', description: 'Achieved 45% level on Diagnostic Syllabus', xpEarned: 50, type: 'quiz', timestamp: '2026-06-10 10:15' },
+    { id: 'log-3', title: 'Drafted Cellular Notes', description: 'Updated cell division notes on Biology Syllabus', xpEarned: 40, type: 'study', timestamp: '2026-06-09 17:01' }
+  ]);
+
+  const [notifications, setNotifications] = useState<NotificationItem[]>([
+    { id: 'n-1', title: 'Overdue Repetition Alert', description: 'Calculus derivative limits re-study window is currently active.', read: false, timestamp: '2026-06-10', type: 'revision' },
+    { id: 'n-2', title: 'Premium Upgrade Option', description: 'Unlock unlimited customized syllabus builder pipelines today.', read: false, timestamp: '2026-06-09', type: 'system' }
+  ]);
+
+  // Context transmission state for dynamic jumping
+  const [selectedTopicForQuiz, setSelectedTopicForQuiz] = useState<{ subject: Subject; topic: Topic; immediateCount?: number } | null>(null);
+  const [activeConceptContext, setActiveConceptContext] = useState<{ subject: Subject; topic: Topic } | null>(null);
+
+  // Tab change loading skeleton simulator
+  const [tabLoading, setTabLoading] = useState(false);
+  useEffect(() => {
+    setTabLoading(true);
+    const timer = setTimeout(() => {
+      setTabLoading(false);
+    }, 480);
+    return () => clearTimeout(timer);
+  }, [activeTab]);
+
+  // Local Storage Restoration
+  useEffect(() => {
+    const safeParse = (val: string | null) => {
+      if (!val || val === 'undefined') return null;
+      try {
+        return JSON.parse(val);
+      } catch (e) {
+        console.warn('Failed to parse cached value:', val, e);
+        return null;
+      }
+    };
+
+    const cachedUser = localStorage.getItem('tm_user_v1');
+    const cachedSubjects = localStorage.getItem('tm_subjects_v1');
+    const cachedStudyPlan = localStorage.getItem('tm_studyplan_v1');
+    const cachedLogs = localStorage.getItem('tm_logs_v1');
+    const cachedNotif = localStorage.getItem('tm_notifications_v1');
+
+    const parsedUser = safeParse(cachedUser);
+    const currentRole = localStorage.getItem('tm_auth_role');
+    if (parsedUser) {
+      setUser(parsedUser);
+      if (currentRole === 'student' && parsedUser.setupComplete === false) {
+        setIsOnboardingOpen(true);
+      }
+    } else {
+      if (currentRole === 'student') {
+        setIsOnboardingOpen(true);
+      }
+    }
+
+    const parsedSubjects = safeParse(cachedSubjects);
+    if (parsedSubjects) setSubjects(parsedSubjects);
+
+    const parsedStudyPlan = safeParse(cachedStudyPlan);
+    if (parsedStudyPlan) setStudyPlan(parsedStudyPlan);
+
+    const parsedLogs = safeParse(cachedLogs);
+    if (parsedLogs) setActivityLogs(parsedLogs);
+
+    const parsedNotif = safeParse(cachedNotif);
+    if (parsedNotif) setNotifications(parsedNotif);
+  }, []);
+
+  // Safe Persistence Commits
+  const saveToDisk = (updatedUser: UserProfile, updatedSubjects: Subject[], updatedPlan: StudyPlanItem[], updatedLogs: ActivityLog[], updatedNotif: NotificationItem[]) => {
+    localStorage.setItem('tm_user_v1', JSON.stringify(updatedUser));
+    localStorage.setItem('tm_subjects_v1', JSON.stringify(updatedSubjects));
+    localStorage.setItem('tm_studyplan_v1', JSON.stringify(updatedPlan));
+    localStorage.setItem('tm_logs_v1', JSON.stringify(updatedLogs));
+    localStorage.setItem('tm_notifications_v1', JSON.stringify(updatedNotif));
+  };
+
+  // Helper trigger to award XP
+  const awardXp = (amount: number, reason: string, customUserBase?: UserProfile) => {
+    setUser((prev) => {
+      const base = customUserBase || prev;
+      const nextXp = base.xp + amount;
+      // Formula: Level is Quotient of 1000 XP
+      const nextLevel = Math.max(base.level, Math.floor(nextXp / 1000) + 1);
+      
+      const updatedUser = {
+        ...base,
+        xp: nextXp,
+        level: nextLevel,
+      };
+
+      // Logging recent activity
+      const logItem: ActivityLog = {
+        id: `log-${Date.now()}`,
+        title: reason,
+        description: `Awarded ${amount} XP points on current dashboard`,
+        xpEarned: amount,
+        type: amount > 100 ? 'badge' : amount > 50 ? 'quiz' : 'study',
+        timestamp: new Date().toISOString().replace('T', ' ').slice(0, 16),
+      };
+
+      const updatedLogs = [logItem, ...activityLogs];
+      setActivityLogs(updatedLogs);
+
+      // Trigger pop toaster
+      setXpToaster({ active: true, xp: amount, cause: reason });
+      setTimeout(() => setXpToaster(null), 4000);
+
+      saveToDisk(updatedUser, subjects, studyPlan, updatedLogs, notifications);
+      return updatedUser;
+    });
+  };
+
+  // Triggering new manual subject addition
+  const handleAddSubject = (name: string, description: string) => {
+    // Premium limit capacity validation
+    if (user.subscription === 'free' && subjects.length >= 5) {
+      alert('You have reached the Free Limit Capacity of 5 subjects. Please upgrade to premium for unlimited courses!');
+      return;
+    }
+    const newSub: Subject = {
+      id: `sub-${Date.now()}`,
+      name,
+      description,
+      archived: false,
+      topics: [],
+    };
+    const updated = [...subjects, newSub];
+    setSubjects(updated);
+    saveToDisk(user, updated, studyPlan, activityLogs, notifications);
+  };
+
+  const handleEditSubject = (id: string, name: string, description: string) => {
+    const updated = subjects.map((sub) => (sub.id === id ? { ...sub, name, description } : sub));
+    setSubjects(updated);
+    saveToDisk(user, updated, studyPlan, activityLogs, notifications);
+  };
+
+  const handleArchiveSubject = (id: string) => {
+    const updated = subjects.map((sub) => (sub.id === id ? { ...sub, archived: !sub.archived } : sub));
+    setSubjects(updated);
+    saveToDisk(user, updated, studyPlan, activityLogs, notifications);
+  };
+
+  const handleDeleteSubject = (id: string) => {
+    const updated = subjects.filter((sub) => sub.id !== id);
+    setSubjects(updated);
+    saveToDisk(user, updated, studyPlan, activityLogs, notifications);
+  };
+
+  const handleReorderSubjects = (reordered: Subject[]) => {
+    setSubjects(reordered);
+    saveToDisk(user, reordered, studyPlan, activityLogs, notifications);
+  };
+
+  const handleUpdateTopic = (subjectId: string, topicId: string, updatedFields: Partial<Topic>) => {
+    const updated = subjects.map((sub) => {
+      if (sub.id === subjectId) {
+        return {
+          ...sub,
+          topics: sub.topics.map((top) => (top.id === topicId ? { ...top, ...updatedFields } : top)),
+        };
+      }
+      return sub;
+    });
+    setSubjects(updated);
+    saveToDisk(user, updated, studyPlan, activityLogs, notifications);
+  };
+
+  // Import dynamic syllabus subjects list generated from prompt builder
+  const handleImportSyllabusList = (newSubs: Subject[]) => {
+    const updated = [...subjects, ...newSubs];
+    setSubjects(updated);
+    saveToDisk(user, updated, studyPlan, activityLogs, notifications);
+  };
+
+  // Import dynamic StudyPlan items generated from planner calendar
+  const handleImportStudyPlan = (newPlan: StudyPlanItem[]) => {
+    const updated = [...studyPlan, ...newPlan];
+    setStudyPlan(updated);
+    saveToDisk(user, subjects, updated, activityLogs, notifications);
+  };
+
+  // Add individual study plan item
+  const handleAddStudyPlanItem = (item: Omit<StudyPlanItem, 'id' | 'completed'>) => {
+    const fresh: StudyPlanItem = {
+      ...item,
+      id: `plan-${Date.now()}`,
+      completed: false,
+    };
+    const updated = [...studyPlan, fresh];
+    setStudyPlan(updated);
+    saveToDisk(user, subjects, updated, activityLogs, notifications);
+  };
+
+  // Complete study tasks from todo checklist
+  const handleToggleStudyItem = (id: string) => {
+    const updated = studyPlan.map((item) => {
+      if (item.id === id) {
+        const nextState = !item.completed;
+        if (nextState) {
+          // Award XP on checklist achievement
+          setTimeout(() => awardXp(40, `Finished checklist item: "${item.topicName}"`), 100);
+        }
+        return { ...item, completed: nextState };
+      }
+      return item;
+    });
+    setStudyPlan(updated);
+    saveToDisk(user, subjects, updated, activityLogs, notifications);
+  };
+
+  // Upgrades free subscript state to premium
+  const handleUpgradePremium = () => {
+    const updatedUser = { ...user, subscription: 'premium' as const };
+    setUser(updatedUser);
+    
+    // Log XP and badge award
+    const badgeItem = 'b-elite';
+    const updatedBadges = user.badges.includes(badgeItem) ? user.badges : [...user.badges, badgeItem];
+    updatedUser.badges = updatedBadges;
+
+    const notifItem: NotificationItem = {
+      id: `notif-premium-${Date.now()}`,
+      title: 'Premium Activated Successfully',
+      description: 'Unlimited customized syllabus generation has been unlocked.',
+      read: false,
+      timestamp: '2026-06-10',
+      type: 'achievement',
+    };
+    const updatedNotif = [notifItem, ...notifications];
+    setNotifications(updatedNotif);
+
+    saveToDisk(updatedUser, subjects, studyPlan, activityLogs, updatedNotif);
+    awardXp(500, 'Unlocked Complete AI Premium Master Access Badge!');
+  };
+
+  // Receive admin announcements and append to alerts panel
+  const handleAddAdminNotification = (title: string, desc: string) => {
+    const item: NotificationItem = {
+      id: `notif-admin-${Date.now()}`,
+      title,
+      description: desc,
+      read: false,
+      timestamp: '2026-06-10',
+      type: 'system',
+    };
+    const updatedNotif = [item, ...notifications];
+    setNotifications(updatedNotif);
+    saveToDisk(user, subjects, studyPlan, activityLogs, updatedNotif);
+  };
+
+  const handleMarkNotificationsRead = () => {
+    const updated = notifications.map(n => ({ ...n, read: true }));
+    setNotifications(updated);
+    saveToDisk(user, subjects, studyPlan, activityLogs, updated);
+  };
+
+  // Complete Onboarding settings
+  const handleCompleteOnboarding = (name: string, level: string, goal: string) => {
+    const updatedUser: UserProfile = {
+      ...user,
+      firstName: name.trim() || 'Learner',
+      educationLevel: level,
+      examGoal: goal.trim() || 'Prepare for upcoming examinations',
+    };
+    setUser(updatedUser);
+    setIsOnboardingOpen(false);
+    saveToDisk(updatedUser, subjects, studyPlan, activityLogs, notifications);
+    awardXp(100, 'Completed Personal Academic Profiles Onboarding!', updatedUser);
+  };
+
+  // Navigation sidebar configuration - filtered based on role so parent and student only see what is necessary to them
+  const menuItems = [
+    { id: 'dash', label: 'Dashboard', icon: LayoutDashboard, category: 'Learning Tools', roles: ['student', 'school'] },
+    { id: 'ai-tools', label: 'My Plan', icon: Compass, category: 'Learning Tools', roles: ['student', 'school'] },
+    { id: 'subjects', label: 'Subjects', icon: BookOpen, category: 'Learning Tools', roles: ['student', 'school'] },
+    { id: 'quiz', label: 'AI Quiz Builder', icon: HelpCircle, category: 'Learning Tools', roles: ['student', 'school'] },
+    { id: 'chat-coach', label: 'AI Study Coach', icon: MessageSquare, category: 'Learning Tools', roles: ['student', 'school'] },
+    { id: 'calendar', label: 'Study Calendar', icon: Calendar, category: 'Management', roles: ['student', 'school'] },
+    { id: 'gamify', label: 'Achievements', icon: Trophy, category: 'Management', roles: ['student', 'school'] },
+    { id: 'parent-teacher', label: 'Parents & Teachers', icon: Users2, category: 'Management', roles: ['parent', 'school'] },
+  ].filter((item) => item.roles.includes(authRole || 'student'));
+
+  if (!authRole) {
+    if (!showAuthGate) {
+      return (
+        <LandingPage
+          darkMode={darkMode}
+          setDarkMode={setDarkMode}
+          onJoinGateway={(suggestedRole) => {
+            setShowAuthGate(true);
+            if (suggestedRole) {
+              setSuggestedGateRole(suggestedRole);
+            } else {
+              setSuggestedGateRole('student');
+            }
+          }}
+        />
+      );
+    }
+    return (
+      <AuthPortal
+        onLogin={handleLogActiveIn}
+        defaultRole={suggestedGateRole}
+        onBackToLanding={() => setShowAuthGate(false)}
+        darkMode={darkMode}
+      />
+    );
+  }
+
+  if (authRole === 'student' && isOnboardingOpen) {
+    return (
+      <OnboardingFlow
+        studentName={user.firstName}
+        darkMode={darkMode}
+        onComplete={(data) => {
+          const updatedUser: UserProfile = {
+            ...user,
+            firstName: user.firstName || 'Student',
+            educationLevel: data.educationLevel,
+            schoolName: data.schoolName,
+            whatsAppNumber: data.whatsAppNumber,
+            examGoal: data.examGoal,
+            setupComplete: true,
+          };
+          setUser(updatedUser);
+          setIsOnboardingOpen(false);
+          saveToDisk(updatedUser, subjects, studyPlan, activityLogs, notifications);
+          awardXp(150, 'Completed StudyMaster Academic Personalization Wizard!', updatedUser);
+        }}
+        onCancel={() => {
+          setAuthRole(null);
+          setShowAuthGate(false);
+          setIsOnboardingOpen(false);
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#F8FAFC]" id="master-framework-layout">
+      
+      {/* Dynamic Slide XP Popup Toaster */}
+      <AnimatePresence>
+        {xpToaster && (
+          <motion.div
+            initial={{ opacity: 0, y: -54, scale: 0.9, x: "-50%" }}
+            animate={{ opacity: 1, y: 0, scale: 1, x: "-50%" }}
+            exit={{ opacity: 0, y: -24, scale: 0.94, x: "-50%" }}
+            transition={{ type: "spring", stiffness: 350, damping: 25 }}
+            className="fixed top-5 left-1/2 z-50 bg-slate-900/90 backdrop-blur-md text-white font-sans text-xs py-3.5 px-6 rounded-2xl shadow-2xl flex items-center space-x-4 border border-indigo-500/30 font-medium"
+            id="xp-alert-toaster"
+          >
+            <div className="p-2 bg-indigo-500/20 text-indigo-400 rounded-xl border border-indigo-500/30">
+              <Zap className="h-5 w-5 text-amber-400 animate-pulse" />
+            </div>
+            <div className="text-left">
+              <strong className="block text-sm font-bold text-white tracking-tight">Points Earned! +{xpToaster.xp} XP</strong>
+              <span className="text-[10.5px] text-slate-305 block text-slate-300">{xpToaster.cause}</span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* MOBILE HEADER OVERLAY */}
+      <header className="md:hidden flex justify-between items-center bg-white p-4 border-b border-slate-100 shrink-0 w-full font-sans">
+        <div className="flex items-center space-x-3">
+          <div className={`h-8 w-16 flex items-center justify-center relative overflow-hidden bg-transparent rounded-lg shrink-0 ${logoMixBlend}`}>
+            <img 
+              loading="lazy" 
+              src={logoSrc} 
+              alt="Stud Pal Logo"
+              className="absolute inset-0 w-full h-full object-contain pointer-events-none"
+              referrerPolicy="no-referrer"
+            />
+          </div>
+          <span className="text-sm font-bold tracking-tight text-slate-905 dark:text-white font-brand">
+            Stud Pal
+          </span>
+        </div>
+
+        <div className="flex items-center space-x-1.5">
+          {/* Light/Dark Mode Toggle */}
+          <button
+            onClick={() => setDarkMode(!darkMode)}
+            className="p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer transition-colors"
+            title="Toggle Light/Dark Theme"
+            id="mobile-theme-toggle"
+          >
+            {darkMode ? <Sun className="h-4 w-4 text-emerald-400" /> : <Moon className="h-4 w-4 text-indigo-600" />}
+          </button>
+
+          {/* Notifications flag */}
+          <button
+            onClick={() => setIsAlertOpen(true)}
+            className="p-2 text-slate-500 hover:bg-slate-100 rounded-xl relative cursor-pointer"
+          >
+            <Bell className="h-4 w-4" />
+            {notifications.filter(n => !n.read).length > 0 && (
+              <span className="absolute top-1 right-1 h-2 w-2 bg-rose-500 rounded-full" />
+            )}
+          </button>
+
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="p-2 text-slate-500 hover:bg-slate-100 rounded-xl cursor-pointer"
+          >
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+      </header>
+
+      {/* DESKTOP SIDEBAR PANEL */}
+      <aside className={`md:flex flex-col justify-between w-64 bg-white dark:bg-[#030712] border-r border-slate-100 dark:border-transparent p-6 shrink-0 z-40 fixed md:sticky top-0 h-screen overflow-y-auto transition-all ${
+        mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+      }`} id="desktop-navigation-aside">
+        
+        <div className="flex flex-col space-y-7">
+          {/* Logo brand & Theme Toggle - matching the clean header spacing with NO border */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className={`h-9 w-18 flex items-center justify-center relative overflow-hidden bg-transparent rounded-lg shrink-0 ${logoMixBlend}`}>
+                <img 
+                  loading="lazy" 
+                  src={logoSrc} 
+                  alt="Stud Pal Logo"
+                  className="absolute inset-0 w-full h-full object-contain pointer-events-none"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+              <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white font-brand">
+                Stud Pal
+              </span>
+            </div>
+            
+            {/* Desktop Theme Toggle Switcher */}
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => setDarkMode(!darkMode)}
+              className="p-1.5 hover:bg-slate-50 dark:hover:bg-slate-900/50 rounded-xl cursor-pointer transition-colors"
+              title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              id="desktop-theme-toggle"
+            >
+              {darkMode ? <Sun className="h-4 w-4 text-amber-500" /> : <Moon className="h-4 w-4 text-indigo-650" />}
+            </motion.button>
+          </div>
+
+          {/* User profile briefing block (very compact and simple) */}
+          <div className="bg-slate-50/50 dark:bg-slate-900/30 p-2.5 rounded-xl flex items-center justify-between text-left text-[11px] border border-slate-100 dark:border-transparent">
+            <div className="truncate pr-1">
+              <strong className="text-slate-700 dark:text-slate-300 block font-bold truncate">
+                {authRole === 'parent' ? "Guardian View" : `${user.firstName} ${user.lastName}`}
+              </strong>
+            </div>
+            <span className="text-[9px] bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-450 font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider scale-90 origin-right">
+              {authRole === 'parent' ? 'PARENT' : user.subscription}
+            </span>
+          </div>
+
+          {/* Navigation deck */}
+          {(() => {
+            const categories = [
+              {
+                name: 'Learning Tools',
+                isOpen: learningExpanded,
+                toggle: () => setLearningExpanded(!learningExpanded),
+                items: menuItems.filter((i) => i.category === 'Learning Tools'),
+              },
+              {
+                name: 'Management',
+                isOpen: managementExpanded,
+                toggle: () => setManagementExpanded(!managementExpanded),
+                items: menuItems.filter((i) => i.category === 'Management'),
+              }
+            ];
+
+            return (
+              <nav className="space-y-4 text-left font-sans text-[13px]">
+                {categories.map((cat) => {
+                  if (cat.items.length === 0) return null;
+
+                  return (
+                    <div key={cat.name} className="space-y-1">
+                      {/* Category Header */}
+                      <button
+                        onClick={cat.toggle}
+                        className="w-full flex items-center justify-between px-3 py-1.5 text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 hover:text-slate-650 dark:hover:text-slate-300 transition-colors duration-150 cursor-pointer select-none"
+                      >
+                        <span>{cat.name}</span>
+                        {cat.isOpen ? (
+                          <ChevronDown className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
+                        ) : (
+                          <ChevronRight className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
+                        )}
+                      </button>
+
+                      {/* Category Items list */}
+                      <AnimatePresence initial={false}>
+                        {cat.isOpen && (
+                          <motion.div
+                            initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, height: 0 }}
+                            animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, height: 'auto' }}
+                            exit={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, height: 0 }}
+                            transition={{ duration: 0.15, ease: 'easeInOut' }}
+                            className="space-y-1 overflow-hidden"
+                          >
+                            {cat.items.map((item) => {
+                              const Icon = item.icon;
+                              const isActive = activeTab === item.id;
+
+                              return (
+                                <motion.button
+                                  key={item.id}
+                                  whileHover={shouldReduceMotion ? {} : { x: 2 }}
+                                  whileTap={shouldReduceMotion ? {} : { scale: 0.98 }}
+                                  onClick={() => {
+                                    setActiveTab(item.id);
+                                    setMobileMenuOpen(false);
+                                    if (item.id === 'ai-tools') {
+                                      setSelectedTopicForQuiz(null);
+                                    }
+                                  }}
+                                  className={`w-full flex items-center space-x-3 py-2 px-3.5 rounded-xl font-semibold transition-all duration-150 cursor-pointer ${
+                                    isActive
+                                      ? 'bg-indigo-50/85 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400'
+                                      : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:text-slate-800 dark:hover:text-slate-200'
+                                  }`}
+                                >
+                                  <Icon className={`h-4.5 w-4.5 ${isActive ? 'text-indigo-650 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'}`} />
+                                  <span>{item.label}</span>
+                                </motion.button>
+                              );
+                            })}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  );
+                })}
+              </nav>
+            );
+          })()}
+        </div>
+
+        {/* Dynamic SaaS Upgrade Promo Card, Active Trivia, and Custom Footer Links */}
+        <div className="flex flex-col space-y-4">
+
+          {/* Go Premium Promo Box - identical design as reference image */}
+          {user.subscription === 'free' && (
+            <div className="bg-[#EEF2FF]/60 dark:bg-slate-900/30 p-4 rounded-2xl border border-indigo-50/50 dark:border-transparent text-left space-y-2">
+              <span className="block text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                Go Premium
+              </span>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-normal">
+                Unlock unlimited plans, AI insights and more.
+              </p>
+              <button
+                onClick={() => setActiveTab('billing')}
+                className="w-full text-center py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition duration-150 shadow-sm shadow-indigo-600/10 cursor-pointer"
+              >
+                Upgrade
+              </button>
+            </div>
+          )}
+
+          {/* Clean Settings and Log Out Action Links - matching the footer design of the image */}
+          <div className="space-y-1 font-sans text-[13px] border-t border-slate-50 dark:border-transparent pt-3">
+            
+            {/* Settings button */}
+            <button
+              onClick={() => setActiveTab('admin')}
+              className={`w-full flex items-center space-x-3 py-2 px-3 rounded-xl font-semibold transition-all duration-150 cursor-pointer ${
+                activeTab === 'admin'
+                  ? 'bg-indigo-50/80 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400'
+                  : 'text-slate-505 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
+            >
+              <Settings className="h-4.5 w-4.5 text-slate-400 dark:text-slate-500" />
+              <span>Settings</span>
+            </button>
+
+            {/* Log out action */}
+            <button
+              onClick={handleLogActiveOut}
+              className="w-full flex items-center space-x-3 py-2 px-3 rounded-xl font-semibold text-slate-500 dark:text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/15 hover:text-rose-650 dark:hover:text-rose-400 transition-all duration-150 cursor-pointer"
+            >
+              <LogOut className="h-4.5 w-4.5 text-slate-400 dark:text-slate-500" />
+              <span>Log out</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* PRIMARY VIEWER WINDOW STAGE */}
+      <main className="flex-1 p-4 md:p-8 overflow-y-auto min-h-screen text-slate-700" id="primary-main-scroll-panel">
+        
+        {/* Banner notifying guardian supervision or active subscription upgrade suggestions */}
+        {authRole === 'parent' ? (
+          <div className="mb-6 bg-slate-900 dark:bg-[#02040a] text-white border border-slate-900 dark:border-slate-800 p-4 rounded-xl flex flex-col sm:flex-row justify-between items-center text-xs animate-fade-in shadow-md">
+            <span className="mb-2 sm:mb-0 text-left">
+              💡 <strong>Authorized Guardian Mode:</strong> You are actively monitoring live grades, active syllabus items, study durations, and streak status for <strong>{user.firstName} {user.lastName}</strong>.
+            </span>
+            <span className="bg-indigo-600 text-white font-mono text-[9px] uppercase font-bold py-1 px-3 rounded-lg tracking-widest shrink-0 animate-pulse">
+              Parent Live Monitor
+            </span>
+          </div>
+        ) : user.subscription === 'free' && (
+          <div className="mb-6 bg-slate-900 text-white border border-slate-900 p-4 rounded-xl flex flex-col sm:flex-row justify-between items-center text-xs animate-fade-in">
+            <span className="mb-2 sm:mb-0 text-left">
+              🎉 <strong>Premium Feature Unlocked Option:</strong> Upgrade your student credentials to map unlimited subjects, trigger advanced AI builders, and unlock deep study plans index.
+            </span>
+            <button
+              onClick={() => setActiveTab('billing')}
+              className="bg-indigo-600 hover:bg-indigo-500 text-white py-1.5 px-4 rounded-lg font-bold font-sans cursor-pointer shrink-0 transition"
+            >
+              Upgrade for $14.99/mo
+            </button>
+          </div>
+        )}
+
+        <div className="max-w-7xl mx-auto h-full">
+          <AnimatePresence mode="wait">
+            {tabLoading ? (
+              <motion.div
+                key="loading-skeleton"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="h-full"
+              >
+                <div className="space-y-8 text-left select-none">
+                  {/* Large Banner Card Skeleton */}
+                  <div className="relative overflow-hidden bg-gradient-to-r from-slate-900 to-indigo-950 border border-slate-800 p-6 md:p-8 rounded-2xl h-44 flex flex-col justify-between">
+                    <div className="space-y-3">
+                      <div className="w-24 h-5 animate-shimmer-dark rounded-full" />
+                      <div className="w-1/2 h-8 animate-shimmer-dark rounded-lg" />
+                      <div className="w-2/3 h-4 animate-shimmer-dark rounded-md" />
+                    </div>
+                    <div className="flex space-x-3 mt-4">
+                      <div className="w-32 h-9 bg-indigo-900/30 rounded-xl" />
+                      <div className="w-24 h-9 bg-slate-800/50 rounded-xl" />
+                    </div>
+                  </div>
+
+                  {/* Metric Grid Skeleton */}
+                  <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
+                    {[...Array(6)].map((_, i) => (
+                      <div key={i} className="bg-white border border-slate-100 p-5 rounded-2xl h-32 flex flex-col justify-between shadow-sm">
+                        <div className="flex justify-between items-center">
+                          <div className="w-16 h-3 animate-shimmer rounded-full" />
+                          <div className="w-6 h-6 animate-shimmer rounded-lg" />
+                        </div>
+                        <div className="space-y-2">
+                          <div className="w-8 h-6 animate-shimmer rounded-md" />
+                          <div className="w-16 h-3 animate-shimmer rounded-full" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Primary Layout Columns Skeleton */}
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div className="lg:col-span-2 space-y-8">
+                      <div className="bg-white border border-slate-100 p-6 rounded-2xl h-80 flex flex-col justify-between shadow-sm">
+                        <div className="w-1/3 h-5 animate-shimmer rounded-md" />
+                        <div className="flex-1 mt-4 animate-shimmer rounded-xl" />
+                      </div>
+                    </div>
+                    <div className="space-y-6">
+                      <div className="bg-white border border-slate-100 p-6 rounded-2xl h-84 flex flex-col justify-between shadow-sm">
+                        <div className="w-1/2 h-5 animate-shimmer rounded-md" />
+                        <div className="space-y-4 mt-6 flex-1">
+                          {[...Array(3)].map((_, i) => (
+                            <div key={i} className="flex space-x-3 items-center">
+                              <div className="w-7 h-7 rounded-lg animate-shimmer" />
+                              <div className="flex-1 space-y-1.5">
+                                <div className="w-3/4 h-3 animate-shimmer rounded" />
+                                <div className="w-1/2 h-2.5 animate-shimmer rounded" />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            ) : (
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: shouldReduceMotion ? 0 : -15 }}
+                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                className="h-full"
+              >
+                {activeTab === 'dash' && (
+                  <Dashboard
+                    user={user}
+                    subjects={subjects}
+                    activityLogs={activityLogs}
+                    studyPlan={studyPlan}
+                    onSelectTab={setActiveTab}
+                    onNavigateToSubject={(subId) => {
+                      setActiveTab('subjects');
+                    }}
+                    onToggleStudyPlanItem={handleToggleStudyItem}
+                    onQuickAddSubject={() => setActiveTab('subjects')}
+                    onAddStudyPlanItem={handleAddStudyPlanItem}
+                    onAwardXp={awardXp}
+                  />
+                )}
+
+                {activeTab === 'subjects' && (
+                  <Subjects
+                    subjects={subjects}
+                    onAddSubject={handleAddSubject}
+                    onEditSubject={handleEditSubject}
+                    onDeleteSubject={handleDeleteSubject}
+                    onArchiveSubject={handleArchiveSubject}
+                    onUpdateTopic={handleUpdateTopic}
+                    onSelectTopicForQuiz={(sub, top, count) => {
+                      setSelectedTopicForQuiz({ subject: sub, topic: top, immediateCount: count });
+                      setActiveTab('quiz');
+                    }}
+                    onSelectTopicForChat={(sub, top) => {
+                      setActiveConceptContext({ subject: sub, topic: top });
+                      setActiveTab('chat-coach');
+                    }}
+                    onReorderSubjects={handleReorderSubjects}
+                  />
+                )}
+
+                {(activeTab === 'ai-tools' || activeTab === 'quiz') && (
+                  <AICurriculum
+                    subjects={subjects}
+                    onImportSubjects={handleImportSyllabusList}
+                    onImportStudyPlan={handleImportStudyPlan}
+                    onSelectTab={setActiveTab}
+                    onAwardXp={awardXp}
+                    onUpdateTopic={handleUpdateTopic}
+                    initialActiveTab={activeTab === 'quiz' ? 'quiz' : (selectedTopicForQuiz ? 'quiz' : 'curriculum')}
+                    selectedTopicForQuiz={selectedTopicForQuiz}
+                    onClearQuizSelection={() => setSelectedTopicForQuiz(null)}
+                  />
+                )}
+
+                {activeTab === 'chat-coach' && (
+                  <AIStudyCoach
+                    user={user}
+                    subjects={subjects}
+                    activeConceptContext={activeConceptContext}
+                    onClearContext={() => setActiveConceptContext(null)}
+                  />
+                )}
+
+                {activeTab === 'calendar' && (
+                  <AICalendar
+                    subjects={subjects}
+                    studyPlan={studyPlan}
+                    onAddStudyPlanItem={handleAddStudyPlanItem}
+                  />
+                )}
+
+                {activeTab === 'gamify' && (
+                  <Gamification
+                    user={user}
+                    activityLogs={activityLogs}
+                  />
+                )}
+
+                {activeTab === 'parent-teacher' && (
+                  <ParentTeacher
+                    subjects={subjects}
+                  />
+                )}
+
+                {activeTab === 'billing' && (
+                  <Billing
+                    user={user}
+                    onUpgradePremium={handleUpgradePremium}
+                  />
+                )}
+
+                {activeTab === 'admin' && (
+                  <SettingsPanel
+                    user={user}
+                    onUpdateUser={(updatedFields) => {
+                      setUser((prev) => {
+                        const updated = { ...prev, ...updatedFields };
+                        saveToDisk(updated, subjects, studyPlan, activityLogs, notifications);
+                        return updated;
+                      });
+                    }}
+                    darkMode={darkMode}
+                    onToggleDarkMode={setDarkMode}
+                    onLogOut={handleLogActiveOut}
+                    onAwardXp={awardXp}
+                  />
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </main>
+
+      {/* ALERT DRAWER OVERLAY */}
+      {isAlertOpen && (
+        <div className="fixed inset-0 bg-slate-900/40 z-50 flex justify-end" id="alerts-drawer-stage">
+          <div className="bg-white w-full max-w-sm h-full shadow-2xl p-6 flex flex-col justify-between font-sans text-xs">
+            <div className="space-y-4">
+              <div className="flex justify-between items-center border-b border-slate-50 pb-3">
+                <h2 className="text-sm font-bold text-slate-900 flex items-center">
+                  <Bell className="h-4.5 w-4.5 mr-1 text-indigo-600 animate-swing" />
+                  Syllabus Notifications
+                </h2>
+                <button
+                  onClick={() => {
+                    handleMarkNotificationsRead();
+                    setIsAlertOpen(false);
+                  }}
+                  className="p-1.5 hover:bg-slate-100 rounded-lg cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-3 max-h-140 overflow-y-auto">
+                {notifications.map((n) => (
+                  <div
+                    key={n.id}
+                    className={`p-3.5 rounded-xl border text-left ${
+                      n.read ? 'bg-slate-50/50 border-slate-100 opacity-60' : 'bg-indigo-50/30 border-indigo-100'
+                    }`}
+                  >
+                    <div className="flex justify-between items-center">
+                      <strong className="font-bold text-slate-800 block text-xs">{n.title}</strong>
+                      {!n.read && (
+                        <span className="bg-indigo-600 text-white font-bold font-mono text-[7px] py-0.5 px-1 rounded uppercase tracking-wider">
+                          New
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-1 leading-normal">{n.description}</p>
+                    <span className="text-[9.5px] text-slate-400 font-mono block mt-2">{n.timestamp}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <button
+              onClick={() => {
+                handleMarkNotificationsRead();
+                setIsAlertOpen(false);
+              }}
+              className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-2.5 rounded-xl cursor-pointer"
+            >
+              Clear & Close
+            </button>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}

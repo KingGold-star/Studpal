@@ -1,0 +1,6 @@
+{
+  "name": "Stud Pal",
+  "description": "Intellectual study companion, mock exam and curriculum master. Track subjects, topics, spaced-repetition revisions, quiz success, study plans, and interactive tutoring.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
