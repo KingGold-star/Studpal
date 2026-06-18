@@ -616,9 +616,12 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               <span>Back to Referral Hub</span>
             </button>
             
-            <div className="flex items-center space-x-2.5">
-              <div className="h-9 w-9 bg-indigo-650 rounded-xl flex items-center justify-center text-white font-extrabold text-sm shadow shadow-indigo-600/30">
-                S
+            <div className="flex items-center space-x-2.5 cursor-pointer" onClick={() => {
+              setShowTncPage(false);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}>
+              <div className="h-10 w-20 flex items-center justify-center">
+                <StudPalLogo darkMode={darkMode} className="h-9 w-18 filter drop-shadow-[0_2px_8px_rgba(59,130,246,0.15)]" />
               </div>
               <span className="text-sm font-black text-slate-850 tracking-tight font-sans">Stud Pal</span>
             </div>
@@ -2658,7 +2661,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                   src="/src/assets/images/excited_wallet_credit_1781313907492.jpg" 
                   alt="Stud Pal Refer and Earn Banner"
                   className="w-full h-full object-cover rounded-[40px] shadow-sm relative z-10"
-                  loading="lazy"
+                  loading="eager"
                   referrerPolicy="no-referrer"
                 />
 
