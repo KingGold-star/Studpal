@@ -1006,7 +1006,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               <div className="col-span-1 lg:col-span-7 xl:col-span-8 flex justify-center w-full relative bg-white min-h-[400px] sm:min-h-[500px] lg:min-h-0">
                 <div className="relative w-full h-full flex items-center justify-center overflow-hidden" id="referral-page-hero-image-container">
                   <img
-                    src="/src/assets/images/referral_hero_guy_1781315012992.jpg"
+                    src="/assets/images/referral_hero_guy_1781315012992.jpg"
                     alt="Stud Pal Refer and Earn"
                     className="w-full h-full object-cover select-none transition-all duration-300"
                     referrerPolicy="no-referrer"
@@ -1152,7 +1152,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               <div className="group flex flex-col items-center">
                 <div className="w-full aspect-square rounded-[36px] overflow-hidden shadow-lg shadow-indigo-950/5 border border-slate-100 transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-indigo-950/10 hover:border-indigo-200 bg-white">
                   <img
-                    src="/src/assets/images/students_role_image_1781319491946.jpg"
+                    src="/assets/images/students_role_image_1781319491946.jpg"
                     alt="Students"
                     className="w-full h-full object-cover select-none"
                     referrerPolicy="no-referrer"
@@ -1167,7 +1167,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               <div className="group flex flex-col items-center">
                 <div className="w-full aspect-square rounded-[36px] overflow-hidden shadow-lg shadow-indigo-950/5 border border-slate-100 transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-indigo-950/10 hover:border-indigo-200 bg-white">
                   <img
-                    src="/src/assets/images/tech_enthusiast_image_1781319106510.jpg"
+                    src="/assets/images/tech_enthusiast_image_1781319106510.jpg"
                     alt="Education and Tech Enthusiasts"
                     className="w-full h-full object-cover select-none"
                     referrerPolicy="no-referrer"
@@ -1182,7 +1182,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               <div className="group flex flex-col items-center">
                 <div className="w-full aspect-square rounded-[36px] overflow-hidden shadow-lg shadow-indigo-950/5 border border-slate-100 transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-indigo-950/10 hover:border-indigo-200 bg-white">
                   <img
-                    src="/src/assets/images/influencer_stream_image_1781319117517.jpg"
+                    src="/assets/images/influencer_stream_image_1781319117517.jpg"
                     alt="Influencers"
                     className="w-full h-full object-cover select-none"
                     referrerPolicy="no-referrer"
@@ -1197,7 +1197,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               <div className="group flex flex-col items-center">
                 <div className="w-full aspect-square rounded-[36px] overflow-hidden shadow-lg shadow-indigo-950/5 border border-slate-100 transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-indigo-950/10 hover:border-indigo-200 bg-white">
                   <img
-                    src="/src/assets/images/parents_role_image_1781319511453.jpg"
+                    src="/assets/images/parents_role_image_1781319511453.jpg"
                     alt="Parents"
                     className="w-full h-full object-cover select-none"
                     referrerPolicy="no-referrer"
@@ -1222,7 +1222,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               <div className="col-span-1 md:col-span-6 flex justify-center w-full">
                 <div className="relative w-full max-w-sm sm:max-w-md md:max-w-full aspect-[4/3] sm:aspect-square md:aspect-[5/4] rounded-[32px] sm:rounded-[40px] overflow-hidden shadow-2xl shadow-indigo-100/30 ring-1 ring-slate-100">
                   <img
-                    src="/src/assets/images/referring_partners_excited_1781316605695.jpg"
+                    src="/assets/images/referring_partners_excited_1781316605695.jpg"
                     alt="Stud Pal Referring Partners excited"
                     className="w-full h-full object-cover select-none"
                     referrerPolicy="no-referrer"
@@ -2658,7 +2658,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                 
                 {/* Custom Generated Celebrate Asset */}
                 <img 
-                  src="/src/assets/images/excited_wallet_credit_1781313907492.jpg" 
+                  src="/assets/images/excited_wallet_credit_1781313907492.jpg" 
                   alt="Stud Pal Refer and Earn Banner"
                   className="w-full h-full object-cover rounded-[40px] shadow-sm relative z-10"
                   loading="eager"
@@ -3291,7 +3291,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                 id="under-construction-illustration"
               >
                 <img 
-                  src="/src/assets/images/digging_cartoon_boy_1781312863586.jpg" 
+                  src="/assets/images/digging_cartoon_boy_1781312863586.jpg" 
                   alt="Stud Pal construction work in progress"
                   className="w-52 h-44 object-contain rounded-2xl shadow-sm filter saturate-[1.05]"
                   loading="lazy"
