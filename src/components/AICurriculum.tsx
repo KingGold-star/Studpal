@@ -198,6 +198,9 @@ interface AICurriculumProps {
   initialActiveTab?: string;
   selectedTopicForQuiz?: { subject: Subject; topic: Topic; immediateCount?: number } | null;
   onClearQuizSelection?: () => void;
+  studyPlan?: StudyPlanItem[];
+  onToggleStudyPlanItem?: (id: string) => void;
+  onSetStudyPlan?: (newPlan: StudyPlanItem[]) => void;
 }
 
 export default function AICurriculum({
@@ -210,6 +213,9 @@ export default function AICurriculum({
   initialActiveTab = 'curriculum',
   selectedTopicForQuiz,
   onClearQuizSelection,
+  studyPlan = [],
+  onToggleStudyPlanItem,
+  onSetStudyPlan,
 }: AICurriculumProps) {
   const [activeSubTab, setActiveSubTab] = useState<string>(
     selectedTopicForQuiz ? 'quiz' : initialActiveTab
@@ -274,6 +280,25 @@ export default function AICurriculum({
   const [planDateInput, setPlanDateInput] = useState('25 Days (Mock Date)');
   const [planLoading, setPlanLoading] = useState(false);
   const [generatedPlan, setGeneratedPlan] = useState<StudyPlanItem[] | null>(null);
+
+  // Core AI Study Planner Interactive States
+  const [plannerSelectedSubjectIds, setPlannerSelectedSubjectIds] = useState<string[]>([]);
+  const [plannerSelectedTopicIds, setPlannerSelectedTopicIds] = useState<string[]>([]);
+  const [plannerExamDate, setPlannerExamDate] = useState<string>('2026-07-20');
+  const [plannerDailyHours, setPlannerDailyHours] = useState<number>(3);
+  const [plannerBlockDuration, setPlannerBlockDuration] = useState<number>(45);
+  const [plannerViewMode, setPlannerViewMode] = useState<'daily' | 'weekly' | 'monthly'>('daily');
+  const [plannerSelectedDay, setPlannerSelectedDay] = useState<string>('2026-06-18');
+  const [plannerAutoSync, setPlannerAutoSync] = useState<boolean>(true);
+
+  // Auto-populate checklist subjects and topics on load
+  useEffect(() => {
+    if (subjects && subjects.length > 0) {
+      const activeSubs = subjects.filter(s => !s.archived);
+      setPlannerSelectedSubjectIds(prev => prev.length ? prev : activeSubs.map(s => s.id));
+      setPlannerSelectedTopicIds(prev => prev.length ? prev : activeSubs.flatMap(s => s.topics || []).map(t => t.id));
+    }
+  }, [subjects]);
 
   // Quiz Generator variables
   const [quizSubject, setQuizSubject] = useState<Subject | null>(selectedTopicForQuiz ? selectedTopicForQuiz.subject : null);
@@ -526,45 +551,176 @@ export default function AICurriculum({
     onSelectTab('subjects');
   };
 
-  // 2. Study Plan Generator trigger
-  const handleBuildStudyPlan = async () => {
-    if (subjects.length === 0) {
-      alert('Please setup at least one subject manually or run the AI Curriculum builder first.');
+  // 2. Study Plan Automatic workload generator algorithm
+  const handleGenerateAdaptiveWorkload = () => {
+    // 1. Gather checked topics
+    const selectedTopics = subjects
+      .flatMap(s => s.topics || [])
+      .filter(t => plannerSelectedTopicIds.includes(t.id));
+
+    if (selectedTopics.length === 0) {
+      alert("Please select at least one topic to schedule.");
       return;
     }
+
     setPlanLoading(true);
-    setGeneratedPlan(null);
-    const subjectList = subjects.map((s) => s.name);
-    try {
-      const res = await fetch('/api/generate-study-plan', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          subjects: subjectList,
-          availableHours: Number(planHoursInput),
-          examDate: planDateInput,
-        }),
-      });
-      const data = await res.json();
-      if (data.plan) {
-        setGeneratedPlan(data.plan);
-      } else {
-        alert('Plan creation failed. Please adjust parameters.');
+
+    setTimeout(() => {
+      // 2. Parse exam date
+      const targetDate = new Date(plannerExamDate);
+      const todayDate = new Date('2026-06-18');
+      
+      // Compute differences in days
+      const totalTimeMs = targetDate.getTime() - todayDate.getTime();
+      let daysAvailable = Math.ceil(totalTimeMs / (1000 * 60 * 60 * 24));
+      if (isNaN(daysAvailable) || daysAvailable < 1) {
+        daysAvailable = 7; // fallback to 1 week
       }
-    } catch (e: any) {
-      alert('Error generating Study Calendar plan: ' + e.message);
-    } finally {
+
+      // 3. Generate schedule tasks
+      const newTasks: StudyPlanItem[] = [];
+      const sessionTypes = ['study', 'revision', 'practice'];
+      
+      // Keep track of tasks added per date to respect available daily hours
+      const dailyMinutesLimit = plannerDailyHours * 60;
+
+      let currentDayIndex = 1; // start scheduling starting tomorrow! ("2026-06-19")
+
+      // Queue of topics to interleavingly schedule
+      let topicsQueue = [...selectedTopics];
+      
+      // Interleaving ordering: order by alternating subjects
+      const subjectsWithTopics: Record<string, Topic[]> = {};
+      topicsQueue.forEach(t => {
+        if (!subjectsWithTopics[t.subjectId]) {
+          subjectsWithTopics[t.subjectId] = [];
+        }
+        subjectsWithTopics[t.subjectId].push(t);
+      });
+
+      const groupedOrderedTopics: Topic[] = [];
+      const subjectIds = Object.keys(subjectsWithTopics);
+      let hasMore = true;
+      let round = 0;
+      while (hasMore) {
+        hasMore = false;
+        subjectIds.forEach(subId => {
+          const list = subjectsWithTopics[subId];
+          if (list[round]) {
+            groupedOrderedTopics.push(list[round]);
+            hasMore = true;
+          }
+        });
+        round++;
+      }
+
+      // Generate up to 3 session blocks for each selected topic over the days available
+      let taskSequence: Array<{ topic: Topic; phase: string }> = [];
+      for (let sIdx = 0; sIdx < 3; sIdx++) {
+        groupedOrderedTopics.forEach(topic => {
+          taskSequence.push({
+            topic,
+            phase: sessionTypes[sIdx]
+          });
+        });
+      }
+
+      // Distribute these tasks across sequential dates
+      let dateTrackers: Record<string, number> = {}; // dateString -> accumulatedMinutes
+
+      taskSequence.forEach((taskItem, index) => {
+        let assigned = false;
+        let trials = 0;
+
+        while (!assigned && trials < daysAvailable) {
+          const evalDate = new Date(todayDate);
+          evalDate.setDate(todayDate.getDate() + currentDayIndex);
+          const dateStr = evalDate.toISOString().split('T')[0];
+
+          const currentMinutes = dateTrackers[dateStr] || 0;
+          if (currentMinutes + plannerBlockDuration <= dailyMinutesLimit) {
+            // Allocate task here!
+            const parentSub = subjects.find(s => s.id === taskItem.topic.subjectId);
+            const parentSubName = parentSub ? parentSub.name : 'General Course';
+            
+            // Generate description
+            let actionDesc = '';
+            if (taskItem.phase === 'study') actionDesc = `Learn core concepts of ${taskItem.topic.name}`;
+            else if (taskItem.phase === 'revision') actionDesc = `Active recall flashcards for ${taskItem.topic.name}`;
+            else actionDesc = `Solve past paper exercises on ${taskItem.topic.name}`;
+
+            const taskDayGroup = currentDayIndex === 1 ? 'Tomorrow' : 'Weekly';
+
+            newTasks.push({
+              id: `plan-gen-${Date.now()}-${index}`,
+              subjectName: parentSubName,
+              topicName: actionDesc,
+              duration: plannerBlockDuration,
+              taskType: taskItem.phase as any,
+              day: taskDayGroup,
+              date: dateStr,
+              completed: false
+            });
+
+            dateTrackers[dateStr] = currentMinutes + plannerBlockDuration;
+            assigned = true;
+          } else {
+            // Day is full, move to next day
+            currentDayIndex++;
+            if (currentDayIndex > daysAvailable) {
+              currentDayIndex = 1; // wrap around round-robin
+            }
+          }
+          trials++;
+        }
+      });
+
+      setGeneratedPlan(newTasks);
       setPlanLoading(false);
-    }
+      onAwardXp(125, 'Successfully auto-generated a custom study roadmap workload!');
+      
+      // Auto-sync into the client's central Study Plan state
+      if (plannerAutoSync) {
+        onImportStudyPlan(newTasks);
+        alert(`Schedule generated! Successfully registered ${newTasks.length} study sessions into your Revision Calendar.`);
+      }
+    }, 1300);
   };
 
-  const handleImportPlan = () => {
-    if (!generatedPlan) return;
-    onImportStudyPlan(generatedPlan);
-    onAwardXp(100, 'Imported a comprehensive dynamic Study Calendar plan!');
-    alert("Plan imported! Look under 'Today's Action Card' in your main Dashboard.");
-    setGeneratedPlan(null);
-    onSelectTab('dash');
+  // Adaptive overdue rescheduling tool
+  const handleRescheduleMissedTasks = () => {
+    const todayStr = '2026-06-18';
+    // Find uncompleted tasks with past dates
+    const missed = studyPlan.filter(item => {
+      if (item.completed) return false;
+      if (item.date && item.date < todayStr) return true;
+      return false;
+    });
+
+    if (missed.length === 0) {
+      alert("No missed or overdue study tasks found! High five for maintaining your consistency streak! 🌟");
+      return;
+    }
+
+    // Move all missed tasks to starting tomorrow '2026-06-19' spaced out sequence
+    const updatedPlan = studyPlan.map(item => {
+      const isMissed = !item.completed && item.date && item.date < todayStr;
+      if (isMissed) {
+        // Shift item to starting tomorrow
+        return {
+          ...item,
+          date: '2026-06-19',
+          day: 'Tomorrow' as any
+        };
+      }
+      return item;
+    });
+
+    if (onSetStudyPlan) {
+      onSetStudyPlan(updatedPlan);
+      onAwardXp(60, "Rescheduled and distributed outstanding missed learning tasks!");
+      alert(`Successfully rescheduled ${missed.length} missed study goals to Tomorrow! Workload balance adjusted. ✨`);
+    }
   };
 
   const handleRecentQuizClick = (subjectId: string, subjectName: string, topicName: string, mode: 'timed' | 'untimed') => {
@@ -745,7 +901,6 @@ export default function AICurriculum({
             <Compass className="h-4 w-4" />
             <span>Syllabus Builder</span>
           </button>
-
           <button
             onClick={() => {
               setActiveSubTab('plan');
@@ -758,7 +913,7 @@ export default function AICurriculum({
             }`}
           >
             <Calendar className="h-4 w-4" />
-            <span>Planner Generator</span>
+            <span>AI Study Planner</span>
           </button>
         </div>
       )}
@@ -779,8 +934,8 @@ export default function AICurriculum({
             </p>
 
             <div className="space-y-3 font-sans text-xs">
-              <div className="bg-slate-50 p-3 rounded-lg border border-slate-100 leading-normal text-slate-600">
-                <strong className="text-slate-800">Prompt Suggestions:</strong>
+              <div className="bg-slate-50 dark:bg-slate-900/40 p-3 rounded-lg border border-slate-100 dark:border-none leading-normal text-slate-600 dark:text-slate-400">
+                <strong className="text-slate-800 dark:text-slate-200">Prompt Suggestions:</strong>
                 <ul className="list-disc pl-4 mt-1 space-y-1">
                   <li>"I am preparing for WAEC Further Mathematics"</li>
                   <li>"Certified in AWS Cloud Architect Associate exam"</li>
@@ -968,113 +1123,553 @@ export default function AICurriculum({
          SUBTAB 2: AI STUDY PLANNER GENERATOR
          ========================================================= */}
       {activeSubTab === 'plan' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8" id="study-planner-tab">
-          {/* Controls column */}
-          <div className="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
-            <h2 className="text-lg font-bold text-slate-900 font-sans flex items-center">
-              <Calendar className="h-5 w-5 mr-1.5 text-indigo-500" />
-              AI Study Plan Builder
-            </h2>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Auto-generates study block schedules, placing higher emphasis on weak topics with upcoming revisions. Aligns tasks around your available daily hours and target date indexes.
-            </p>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 text-slate-800 dark:text-slate-100" id="study-planner-tab">
+          
+          {/* Controls Panel (4 columns) */}
+          <div className="lg:col-span-4 bg-white dark:bg-[#0b1329] p-6 rounded-2xl border border-slate-100 dark:border-slate-800/50 shadow-sm space-y-6">
+            <div className="space-y-2">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white font-sans flex items-center">
+                <Calendar className="h-5 w-5 mr-2 text-indigo-500" />
+                Plan Configuration
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                Check specific subjects and topics to include in this revision path. Stud Pal alternates topics dynamically to prevent fatigue.
+              </p>
+            </div>
 
-            <div className="space-y-4 font-sans text-xs">
+            {/* Custom Interactive Syllabus Checklist */}
+            <div className="space-y-3">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider font-mono">
+                Select Checklist Focus
+              </label>
+
+              {subjects.length === 0 ? (
+                <div className="text-center py-4 bg-slate-50 dark:bg-slate-900/30 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
+                  <p className="text-xs text-slate-400">No active subjects available.</p>
+                  <button
+                    onClick={() => setActiveSubTab('curriculum')}
+                    className="text-[10px] text-indigo-500 font-semibold mt-1 hover:underline cursor-pointer"
+                  >
+                    Generate Syllabus first →
+                  </button>
+                </div>
+              ) : (
+                <div className="max-h-60 overflow-y-auto space-y-2.5 pr-1 text-xs">
+                  {subjects.filter(s => !s.archived).map(subject => {
+                    const matchedTopics = subject.topics || [];
+                    const selectedCount = matchedTopics.filter(t => plannerSelectedTopicIds.includes(t.id)).length;
+                    const allSelected = selectedCount === matchedTopics.length;
+
+                    const toggleSubjectCheck = () => {
+                      if (allSelected) {
+                        // Deselect all topics of this subject
+                        setPlannerSelectedTopicIds(prev => prev.filter(tid => !matchedTopics.map(t => t.id).includes(tid)));
+                      } else {
+                        // Select all topics of this subject
+                        setPlannerSelectedTopicIds(prev => [
+                          ...prev.filter(tid => !matchedTopics.map(t => t.id).includes(tid)),
+                          ...matchedTopics.map(t => t.id)
+                        ]);
+                      }
+                    };
+
+                    return (
+                      <div key={subject.id} className="border border-slate-100 dark:border-slate-800/40 rounded-xl bg-slate-50/50 dark:bg-slate-900/10 p-2.5">
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="flex items-center space-x-2 font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={allSelected && matchedTopics.length > 0}
+                              onChange={toggleSubjectCheck}
+                              className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                            />
+                            <span className="truncate max-w-40">{subject.name}</span>
+                          </label>
+                          <span className="text-[10px] text-slate-400 font-mono">
+                            {selectedCount}/{matchedTopics.length} topics
+                          </span>
+                        </div>
+
+                        {/* List of individual topics */}
+                        {matchedTopics.length > 0 && (
+                          <div className="ml-5 mt-1.5 space-y-1 border-l border-slate-200 dark:border-slate-800 pl-2 text-[11px] text-slate-600 dark:text-slate-400">
+                            {matchedTopics.map(topic => {
+                              const isChecked = plannerSelectedTopicIds.includes(topic.id);
+                              return (
+                                <label key={topic.id} className="flex items-center space-x-2 py-0.5 cursor-pointer hover:text-slate-900 dark:hover:text-white transition">
+                                  <input
+                                    type="checkbox"
+                                    checked={isChecked}
+                                    onChange={() => {
+                                      if (isChecked) {
+                                        setPlannerSelectedTopicIds(prev => prev.filter(id => id !== topic.id));
+                                      } else {
+                                        setPlannerSelectedTopicIds(prev => [...prev, topic.id]);
+                                      }
+                                    }}
+                                    className="rounded border-slate-300 text-indigo-500 focus:ring-indigo-400"
+                                  />
+                                  <span className="truncate">{topic.name}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Timings & Budgets Inputs */}
+            <div className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800/40 text-xs">
               <div>
-                <label className="block font-semibold text-slate-600">Available Daily revision (Hours):</label>
-                <select
-                  value={planHoursInput}
-                  onChange={(e) => setPlanHoursInput(e.target.value)}
-                  className="w-full mt-1.5 border border-slate-200 bg-white p-2.5 rounded-lg focus:outline-none"
-                >
-                  <option value="1">1 Hour per Day</option>
-                  <option value="2">2 Hours per Day</option>
-                  <option value="3">3 Hours (Recommended)</option>
-                  <option value="5">5 Hours (Intensive)</option>
-                </select>
+                <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                  Exam Target Date:
+                </label>
+                <div className="relative">
+                  <input
+                    type="date"
+                    value={plannerExamDate}
+                    onChange={(e) => setPlannerExamDate(e.target.value)}
+                    className="w-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block font-semibold text-slate-600">Target Milestones Timeline:</label>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                    Available Study (Daily):
+                  </label>
+                  <select
+                    value={plannerDailyHours}
+                    onChange={(e) => setPlannerDailyHours(Number(e.target.value))}
+                    className="w-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 text-slate-700 dark:text-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
+                  >
+                    <option value="1">1 Hour</option>
+                    <option value="2">2 Hours</option>
+                    <option value="3">3 Hours</option>
+                    <option value="4">4 Hours</option>
+                    <option value="6">6 Hours</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                    Session block duration:
+                  </label>
+                  <select
+                    value={plannerBlockDuration}
+                    onChange={(e) => setPlannerBlockDuration(Number(e.target.value))}
+                    className="w-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 text-slate-700 dark:text-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
+                  >
+                    <option value="30">30 mins</option>
+                    <option value="45">45 mins</option>
+                    <option value="60">60 mins</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Instant Auto-Sync Sync check */}
+              <label className="flex items-center space-x-2 py-1 select-none text-slate-500 dark:text-slate-400 cursor-pointer">
                 <input
-                  type="text"
-                  value={planDateInput}
-                  onChange={(e) => setPlanDateInput(e.target.value)}
-                  placeholder="e.g. WAEC starts on July 15, ACCA exam in 3 weeks"
-                  className="w-full mt-1.5 border border-slate-200 p-2.5 rounded-lg focus:outline-none focus:border-indigo-500"
+                  type="checkbox"
+                  checked={plannerAutoSync}
+                  onChange={(e) => setPlannerAutoSync(e.target.checked)}
+                  className="rounded border-slate-300 text-green-500 focus:ring-green-400"
                 />
-              </div>
+                <span className="text-[11px]">Auto-integrate with central study calendar</span>
+              </label>
 
-              <button
-                onClick={handleBuildStudyPlan}
-                disabled={planLoading}
-                className="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-2.5 rounded-xl font-bold transition flex items-center justify-center space-x-1.5 shadow-md cursor-pointer"
-              >
-                {planLoading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Allocating calendar times...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-4 w-4" />
-                    <span>Create Calendar Schedule Plan</span>
-                  </>
-                )}
-              </button>
+              <div className="pt-2 space-y-2">
+                <button
+                  onClick={handleGenerateAdaptiveWorkload}
+                  disabled={planLoading}
+                  className="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-2.5 rounded-xl font-bold transition flex items-center justify-center space-x-1.5 shadow-md disabled:bg-indigo-400 cursor-pointer text-xs"
+                >
+                  {planLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Optimizing timelines...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-4 w-4 animate-pulse text-indigo-200" />
+                      <span>Generate Workload Plan</span>
+                    </>
+                  )}
+                </button>
+
+                {/* Overdue/Missed adjusting button */}
+                <button
+                  onClick={handleRescheduleMissedTasks}
+                  className="w-full border border-orange-200 dark:border-orange-900/30 hover:bg-orange-50/50 dark:hover:bg-orange-950/20 text-orange-600 dark:text-orange-400 py-2 rounded-xl font-semibold transition flex items-center justify-center space-x-1 px-4 cursor-pointer text-[11px]"
+                >
+                  <Clock className="h-3.5 w-3.5 mr-1 text-orange-400 animate-spin" style={{ animationDuration: '6s' }} />
+                  <span>Reschedule Overdue / Missed Tasks</span>
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Results column */}
-          <div className="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
-            {generatedPlan ? (
-              <div className="space-y-4 flex-1">
-                <div className="flex justify-between items-center border-b border-slate-50 pb-2">
-                  <h3 className="text-sm font-bold text-slate-600 uppercase tracking-widest font-mono">
-                    Structured Study Schedule List
-                  </h3>
-                  <button
-                    onClick={handleImportPlan}
-                    className="text-xs font-bold text-white bg-green-500 hover:bg-green-600 px-3 py-1.5 rounded-lg flex items-center space-x-1 cursor-pointer"
-                  >
-                    <span>Import Study Plan Items</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                </div>
+          {/* Interactive Views & Results Panels (8 columns) */}
+          <div className="lg:col-span-8 bg-white dark:bg-[#0b1329] p-6 rounded-2xl border border-slate-100 dark:border-slate-800/50 shadow-sm flex flex-col min-h-[500px]">
+            
+            {/* View selectors header */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800/40 gap-4 mb-5">
+              <div className="text-left">
+                <h3 className="text-base font-bold text-slate-800 dark:text-white">Active Roadmap Agenda</h3>
+                <p className="text-xs text-slate-400">Filter your distributed workload using different structural schedules</p>
+              </div>
 
-                <div className="space-y-2 max-h-120 overflow-y-auto">
-                  {generatedPlan.map((p, idx) => (
-                    <div
-                      key={idx}
-                      className="border border-slate-100 p-3 rounded-xl flex items-center justify-between text-xs hover:border-indigo-200 transition"
+              {/* View mode toggle pills */}
+              <div className="flex bg-slate-50 dark:bg-slate-900 p-1 rounded-xl space-x-1 font-sans text-xs shrink-0 self-start sm:self-auto shadow-inner">
+                {(['daily', 'weekly', 'monthly'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    onClick={() => setPlannerViewMode(mode)}
+                    className={`px-3 py-1.5 rounded-lg font-medium capitalize transition cursor-pointer select-none ${
+                      plannerViewMode === mode
+                        ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow'
+                        : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {mode} View
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* View render frames */}
+            <div className="flex-1">
+              
+              {/* Daily view frame */}
+              {plannerViewMode === 'daily' && (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-900/40 p-3 rounded-xl">
+                    <button
+                      onClick={() => {
+                        const d = new Date(plannerSelectedDay);
+                        d.setDate(d.getDate() - 1);
+                        setPlannerSelectedDay(d.toISOString().split('T')[0]);
+                      }}
+                      className="text-xs font-semibold px-2 py-1 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer select-none"
                     >
-                      <div className="text-left">
-                        <strong className="block text-slate-800 font-sans">{p.topicName}</strong>
-                        <span className="text-[10px] text-slate-400 font-mono tracking-wider uppercase">
-                          {p.subjectName} • {p.taskType}
-                        </span>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <span className="bg-slate-100 text-slate-600 font-mono px-2 py-0.5 rounded text-[10px]">
-                          {p.day}
-                        </span>
-                        <span className="bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded text-[10px] font-semibold">
-                          {p.duration} mins
-                        </span>
+                      ← Previous Day
+                    </button>
+                    <span className="text-xs font-bold font-mono text-slate-700 dark:text-slate-200">
+                      {new Date(plannerSelectedDay).toLocaleDateString('en-US', {
+                        weekday: 'short',
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric'
+                      })}
+                      {plannerSelectedDay === '2026-06-18' && ' (Today)'}
+                    </span>
+                    <button
+                      onClick={() => {
+                        const d = new Date(plannerSelectedDay);
+                        d.setDate(d.getDate() + 1);
+                        setPlannerSelectedDay(d.toISOString().split('T')[0]);
+                      }}
+                      className="text-xs font-semibold px-2 py-1 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer select-none"
+                    >
+                      Next Day →
+                    </button>
+                  </div>
+
+                  {/* Tasks inside selected day */}
+                  {studyPlan.filter(item => item.date === plannerSelectedDay).length === 0 ? (
+                    <div className="py-20 text-center text-slate-400 dark:text-slate-500 bg-slate-50/50 dark:bg-slate-900/10 rounded-2xl border border-dashed border-slate-100 dark:border-slate-800/40 mt-4">
+                      <Calendar className="h-10 w-10 text-slate-200 dark:text-slate-800 mx-auto mb-2" />
+                      <p className="text-xs font-medium">No study sessions allocated for this date.</p>
+                      <p className="text-[10px] text-slate-400 max-w-xs mx-auto mt-1">
+                        Use the "Generate Workload Plan" panel on the left to space out upcoming revisions automatically.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3 mt-2">
+                      {studyPlan.filter(item => item.date === plannerSelectedDay).map((item) => {
+                        const isExpired = !item.completed && item.date && item.date < '2026-06-18';
+                        return (
+                          <div
+                            key={item.id}
+                            className={`border ${
+                              item.completed
+                                ? 'border-green-100 dark:border-green-950/30 bg-green-50/20 dark:bg-green-950/10'
+                                : isExpired
+                                ? 'border-orange-100 dark:border-orange-950/20 bg-orange-50/10'
+                                : 'border-slate-100 dark:border-slate-800/50 hover:border-indigo-200 dark:hover:border-indigo-900/30 bg-white dark:bg-slate-900'
+                            } p-4 rounded-xl flex items-center justify-between text-xs transition duration-200`}
+                          >
+                            <div className="flex items-start space-x-3 text-left">
+                              <input
+                                type="checkbox"
+                                checked={item.completed}
+                                onChange={() => onToggleStudyPlanItem && onToggleStudyPlanItem(item.id)}
+                                className="mt-0.5 rounded border-slate-300 dark:border-slate-800 text-green-500 focus:ring-green-400 h-4.5 w-4.5 cursor-pointer"
+                              />
+                              <div>
+                                <strong className={`block text-slate-850 dark:text-slate-200 font-sans ${item.completed ? 'line-through text-slate-400 dark:text-slate-500' : ''}`}>
+                                  {item.topicName}
+                                </strong>
+                                <div className="flex items-center space-x-2 mt-1">
+                                  <span className="text-[10px] text-slate-400 font-mono text-uppercase uppercase">
+                                    {item.subjectName} • {item.taskType}
+                                  </span>
+                                  {isExpired && (
+                                    <span className="text-[9px] bg-orange-100 dark:bg-orange-950/30 text-orange-600 dark:text-orange-400 px-1.5 py-0.2 rounded font-mono font-medium">
+                                      Overdue
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center space-x-2">
+                              {item.completed ? (
+                                <span className="text-[10px] text-green-600 dark:text-green-400 font-semibold bg-green-50 dark:bg-green-950/50 px-2 py-0.5 rounded">
+                                  +40 XP Earned
+                                </span>
+                              ) : (
+                                <span className="bg-indigo-50 dark:bg-indigo-950/55 text-indigo-700 dark:text-indigo-400 px-2 py-0.5 rounded text-[10px] font-semibold">
+                                  {item.duration} mins
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Weekly View Frame */}
+              {plannerViewMode === 'weekly' && (
+                <div className="space-y-4">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 italic mb-2">
+                    Visualizing scheduled blocks for the week of June 15, 2026 to June 21, 2026.
+                  </p>
+
+                  <div className="grid grid-cols-1 md:grid-cols-7 gap-3">
+                    {[
+                      { name: 'Mon', date: '2026-06-15' },
+                      { name: 'Tue', date: '2026-06-16' },
+                      { name: 'Wed', date: '2026-06-17' },
+                      { name: 'Thu', date: '2026-06-18' },
+                      { name: 'Fri', date: '2026-06-19' },
+                      { name: 'Sat', date: '2026-06-20' },
+                      { name: 'Sun', date: '2026-06-21' }
+                    ].map((dayItem) => {
+                      const dayTasks = studyPlan.filter(t => t.date === dayItem.date);
+                      const isToday = dayItem.date === '2026-06-18';
+                      const isFuture = dayItem.date > '2026-06-18';
+                      const completedCount = dayTasks.filter(t => t.completed).length;
+
+                      return (
+                        <div
+                          key={dayItem.date}
+                          onClick={() => {
+                            setPlannerSelectedDay(dayItem.date);
+                            setPlannerViewMode('daily');
+                          }}
+                          className={`border p-3.5 rounded-xl text-left cursor-pointer transition select-none flex flex-col justify-between h-36 ${
+                            isToday
+                              ? 'border-indigo-500 bg-indigo-50/10 dark:bg-indigo-950/10 relative shadow-sm ring-1 ring-indigo-500/20'
+                              : 'border-slate-100 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-900 bg-slate-50/20 dark:bg-slate-900/10'
+                          }`}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between">
+                              <span className={`text-xs font-bold font-sans ${isToday ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-700 dark:text-slate-200'}`}>
+                                {dayItem.name}
+                              </span>
+                              <span className="text-[10px] text-slate-400 font-mono">
+                                {dayItem.date.slice(8)}
+                              </span>
+                            </div>
+
+                            {/* Summary indicators */}
+                            {dayTasks.length > 0 ? (
+                              <div className="mt-3 space-y-1">
+                                <div className="text-[10px] text-slate-600 dark:text-slate-300 font-medium truncate">
+                                  {dayTasks[0].topicName.length > 25 ? dayTasks[0].topicName.slice(0, 25) + '...' : dayTasks[0].topicName}
+                                </div>
+                                {dayTasks.length > 1 && (
+                                  <div className="text-[9px] text-slate-400 dark:text-slate-550">
+                                    + {dayTasks.length - 1} more sessions
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="mt-4 text-[10px] text-slate-400 italic">
+                                Free day
+                              </div>
+                            )}
+                          </div>
+
+                          {dayTasks.length > 0 && (
+                            <div className="mt-2 pt-1 border-t border-slate-100 dark:border-slate-800/40 flex items-center justify-between text-[9px] text-slate-400 font-mono">
+                              <span>Load: {dayTasks.reduce((sum, current) => sum + current.duration, 0)}m</span>
+                              <span className={completedCount === dayTasks.length ? 'text-green-500' : ''}>
+                                {completedCount}/{dayTasks.length} Checked
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Monthly View Frame */}
+              {plannerViewMode === 'monthly' && (
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center bg-slate-50 dark:bg-slate-900/30 p-2.5 rounded-lg mb-2 text-xs">
+                    <span className="text-slate-400 italic text-[10px]">
+                      Density blocks representing volume of revisions allocated across upcoming target calendar cycles.
+                    </span>
+                    <span className="font-bold text-slate-600 dark:text-slate-300">June & July 2026</span>
+                  </div>
+
+                  <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
+                    
+                    {/* June 2026 container */}
+                    <div>
+                      <h4 className="text-xs font-bold text-slate-600 dark:text-slate-400 mb-2 border-b border-slate-50 dark:border-slate-800/40 pb-1 text-left">
+                        June 2026
+                      </h4>
+                      <div className="grid grid-cols-7 gap-2">
+                        {/* June starts on Monday (columns perfectly aligned 0 to 6) */}
+                        {Array.from({ length: 30 }).map((_, index) => {
+                          const dayNum = index + 1;
+                          const dStr = `2026-06-${dayNum < 10 ? '0' + dayNum : dayNum}`;
+                          const dayTasks = studyPlan.filter(t => t.date === dStr);
+                          const totalMinutes = dayTasks.reduce((acc, curr) => acc + curr.duration, 0);
+                          const allDone = dayTasks.length > 0 && dayTasks.every(t => t.completed);
+
+                          // Density scale mapping colors
+                          let bgTint = 'bg-slate-50 dark:bg-slate-900/20 text-slate-500';
+                          if (dayTasks.length > 0) {
+                            if (allDone) {
+                              bgTint = 'bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-300 ring-1 ring-green-300 dark:ring-green-900/40';
+                            } else if (totalMinutes <= 60) {
+                              bgTint = 'bg-indigo-50 dark:bg-indigo-950/20 text-indigo-650 dark:text-indigo-400 ring-1 ring-indigo-100 dark:ring-indigo-950';
+                            } else if (totalMinutes <= 120) {
+                              bgTint = 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-750 dark:text-indigo-350 ring-1 ring-indigo-200 dark:ring-indigo-900/20';
+                            } else {
+                              bgTint = 'bg-indigo-200 dark:bg-indigo-800/40 text-indigo-900 dark:text-indigo-200 ring-1 ring-indigo-300 dark:ring-indigo-800/30 font-semibold';
+                            }
+                          }
+
+                          const isToday = dStr === '2026-06-18';
+
+                          return (
+                            <div
+                              key={dStr}
+                              onClick={() => {
+                                setPlannerSelectedDay(dStr);
+                                setPlannerViewMode('daily');
+                              }}
+                              className={`h-11 rounded-lg flex flex-col items-center justify-between p-1.5 cursor-pointer hover:opacity-85 transition select-none ${bgTint} ${
+                                isToday ? 'ring-2 ring-indigo-500 ring-offset-1 dark:ring-offset-slate-900' : ''
+                              }`}
+                              title={`${dayTasks.length} study tasks scheduled on ${dStr}`}
+                            >
+                              <span className="text-[10px] font-medium self-start">{dayNum}</span>
+                              {dayTasks.length > 0 && (
+                                <span className="text-[9px] font-mono leading-none tracking-tight self-end">
+                                  {totalMinutes}m
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
-                  ))}
+
+                    {/* July 2026 container */}
+                    <div className="pt-2">
+                      <h4 className="text-xs font-bold text-slate-600 dark:text-slate-400 mb-2 border-b border-slate-50 dark:border-slate-800/40 pb-1 text-left flex justify-between items-center">
+                        <span>July 2026</span>
+                        {plannerExamDate && (
+                          <span className="text-[9px] bg-indigo-50 dark:bg-indigo-950 text-indigo-650 dark:text-indigo-400 py-0.2 px-2.5 rounded font-mono font-bold uppercase">
+                            Exam on {plannerExamDate}
+                          </span>
+                        )}
+                      </h4>
+                      <div className="grid grid-cols-7 gap-2">
+                        {/* July starts on Wednesday, so let's insert 2 empty placeholders so days line up correctly under Mon/Tue/Wed columns! */}
+                        <div className="h-11 border border-dashed border-slate-50 dark:border-slate-850 opacity-10"></div>
+                        <div className="h-11 border border-dashed border-slate-50 dark:border-slate-850 opacity-10"></div>
+                        {Array.from({ length: 31 }).map((_, index) => {
+                          const dayNum = index + 1;
+                          const dStr = `2026-07-${dayNum < 10 ? '0' + dayNum : dayNum}`;
+                          const dayTasks = studyPlan.filter(t => t.date === dStr);
+                          const totalMinutes = dayTasks.reduce((acc, curr) => acc + curr.duration, 0);
+                          const allDone = dayTasks.length > 0 && dayTasks.every(t => t.completed);
+
+                          let bgTint = 'bg-slate-50 dark:bg-slate-900/20 text-slate-500';
+                          if (dayTasks.length > 0) {
+                            if (allDone) {
+                              bgTint = 'bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-300 ring-1 ring-green-300 dark:ring-green-900/40';
+                            } else if (totalMinutes <= 60) {
+                              bgTint = 'bg-indigo-50 dark:bg-indigo-950/20 text-indigo-650 dark:text-indigo-400 ring-1 ring-indigo-100 dark:ring-indigo-950';
+                            } else if (totalMinutes <= 120) {
+                              bgTint = 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-750 dark:text-indigo-350 ring-1 ring-indigo-200 dark:ring-indigo-900/20';
+                            } else {
+                              bgTint = 'bg-indigo-200 dark:bg-indigo-800/40 text-indigo-900 dark:text-indigo-200 ring-1 ring-indigo-300 dark:ring-indigo-800/30 font-semibold';
+                            }
+                          }
+
+                          const isExamDay = dStr === plannerExamDate;
+
+                          return (
+                            <div
+                              key={dStr}
+                              onClick={() => {
+                                setPlannerSelectedDay(dStr);
+                                setPlannerViewMode('daily');
+                              }}
+                              className={`h-11 rounded-lg flex flex-col items-center justify-between p-1.5 cursor-pointer hover:opacity-85 transition select-none ${bgTint} ${
+                                isExamDay ? 'ring-2 ring-red-500 bg-red-50 dark:bg-red-950/10 text-red-650 animate-pulse font-bold' : ''
+                              }`}
+                              title={`${isExamDay ? 'EXAM DATE! ' : ''}${dayTasks.length} study tasks scheduled on ${dStr}`}
+                            >
+                              <span className="text-[10px] font-medium self-start">
+                                {dayNum}
+                                {isExamDay && ' 🎯'}
+                              </span>
+                              {dayTasks.length > 0 && (
+                                <span className="text-[9px] font-mono leading-none tracking-tight self-end">
+                                  {totalMinutes}m
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center my-auto py-12 text-slate-400 text-center">
-                <Calendar className="h-12 w-12 text-slate-200 mb-3" />
-                <h3 className="text-sm font-bold text-slate-700">No Calendar Prepared</h3>
-                <p className="text-xs text-slate-400 max-w-xs mt-1 leading-normal">
-                  Configure available timing brackets and submit study goals. Stud Pal will align schedules automatically, helping you maintain consistency streaks.
-                </p>
-              </div>
-            )}
+              )}
+
+            </div>
+
+            {/* Bottom Sync notice */}
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800/40 mt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between text-[11px] text-slate-400 gap-2">
+              <span className="flex items-center">
+                <Shield className="h-3.5 w-3.5 mr-1 text-green-500 shrink-0" />
+                Durable client-side storage active. Your calendar updates are fully preserved offline.
+              </span>
+              <span className="font-mono text-[10px]">Total items in plan database: {studyPlan.length}</span>
+            </div>
+
           </div>
         </div>
       )}

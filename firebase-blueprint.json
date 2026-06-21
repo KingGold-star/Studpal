@@ -1,0 +1,43 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Comprehensive academic workspace saved synchronously for active learners, containing profile state, course content, and history logs",
+      "type": "object",
+      "properties": {
+        "profile": {
+          "type": "object",
+          "description": "The user's individual profile configuration, progress level, and academic settings"
+        },
+        "subjects": {
+          "type": "array",
+          "description": "A set of modules/courses being studied, with custom topics, quiz performance logs, and AI tips"
+        },
+        "studyPlan": {
+          "type": "array",
+          "description": "Learner scheduling routines, study tasks, and progress indicators mapped across days"
+        },
+        "activityLogs": {
+          "type": "array",
+          "description": "Historical timeline records showing user rewards, achievements, and XP logs"
+        },
+        "notifications": {
+          "type": "array",
+          "description": "Instant internal reminders, daily targets, and system-level alerts"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp indicating the last sync with Google Firestore database"
+        }
+      },
+      "required": ["profile", "subjects", "studyPlan", "activityLogs", "notifications", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserWorkspace",
+      "description": "Secured workspace document unique to each signed-in user where only owners can read or write data"
+    }
+  }
+}

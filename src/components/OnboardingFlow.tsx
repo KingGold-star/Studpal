@@ -41,7 +41,6 @@ export default function OnboardingFlow({ studentName, onComplete, onCancel, dark
     { id: 'SSS 2', label: 'SSS 2', sub: 'Secondary School', icon: BookOpen },
     { id: 'SSS 3', label: 'SSS 3', sub: 'Secondary School', icon: BookOpen },
     { id: 'University', label: 'College / University', sub: 'Higher Education', icon: GraduationCap },
-    { id: 'Professional Certification', label: 'Professional Exam', sub: 'Certification & Career', icon: Target },
   ];
 
   const handleClassSelect = (classId: 'JSS 1' | 'JSS 2' | 'JSS 3' | 'SSS 1' | 'SSS 2' | 'SSS 3' | 'University' | 'Professional Certification') => {

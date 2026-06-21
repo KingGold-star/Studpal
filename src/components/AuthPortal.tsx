@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   GraduationCap,
   Users,
@@ -9,7 +9,15 @@ import {
   Mail,
   Lock,
   UserPlus,
+  AlertCircle,
 } from 'lucide-react';
+import { auth } from '../firebase';
+import {
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signInWithPopup,
+  GoogleAuthProvider
+} from 'firebase/auth';
 
 interface AuthPortalProps {
   onLogin: (role: 'student' | 'parent' | 'school', extraDetails?: any) => void;
@@ -32,32 +40,106 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
   const [childEmail, setChildEmail] = useState('blessing.w@school.edu');
   const [childPassword, setChildPassword] = useState('');
 
+  // Firebase states
+  const [errorMessage, setErrorMessage] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
   const handleAuthSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage('');
+    if (password.length < 6) {
+      setErrorMessage('Password must be at least 6 characters long.');
+      return;
+    }
     setStep('role_select');
   };
 
-  const handleGoogleSubmit = () => {
-    if (!email) setEmail('demo.google@studymaster.edu');
-    if (!studentName) setStudentName('User of Google');
-    setStep('role_select');
+  const handleGoogleSubmit = async () => {
+    setErrorMessage('');
+    setIsLoading(true);
+    try {
+      const provider = new GoogleAuthProvider();
+      const result = await signInWithPopup(auth, provider);
+      setEmail(result.user.email || '');
+      setStudentName(result.user.displayName || 'Google User');
+      setStep('role_select');
+    } catch (err: any) {
+      console.error('Google Auth Error:', err);
+      let friendlyMsg = 'Google Authentication failed. Please try again.';
+      if (err.code === 'auth/popup-blocked') {
+        friendlyMsg = 'Sign-in popup blocked by browser. Please enable popups or use email.';
+      } else if (err.code === 'auth/popup-closed-by-user') {
+        friendlyMsg = 'Authentication window closed. Please try again.';
+      }
+      setErrorMessage(friendlyMsg);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleFinalSubmit = (e: React.FormEvent) => {
+  const handleFinalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onLogin(selectedRole, {
-      email: email || (selectedRole === 'student' ? 'blessing.w@school.edu' : 'parent.monitor@email.com'),
-      studentName: studentName || 'Blessing Williams',
-      isRegistering,
-      childEmail: selectedRole === 'parent' ? childEmail : undefined,
-    });
+    setErrorMessage('');
+    setIsLoading(true);
+
+    try {
+      if (auth.currentUser) {
+        // Authenticated through Google provider already - carry forward selection
+        onLogin(selectedRole, {
+          email: auth.currentUser.email || email,
+          studentName: auth.currentUser.displayName || studentName || 'Google Scholar',
+          isRegistering: isRegistering,
+          uid: auth.currentUser.uid,
+          childEmail: selectedRole === 'parent' ? childEmail : undefined,
+        });
+      } else {
+        if (isRegistering) {
+          // Register brand new user with Firebase Auth
+          const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+          onLogin(selectedRole, {
+            email: email,
+            studentName: studentName || 'New Scholar',
+            isRegistering: true,
+            uid: userCredential.user.uid,
+            childEmail: selectedRole === 'parent' ? childEmail : undefined,
+          });
+        } else {
+          // Sign in existing user with Firebase Auth
+          const userCredential = await signInWithEmailAndPassword(auth, email, password);
+          onLogin(selectedRole, {
+            email: email,
+            studentName: studentName || email.split('@')[0],
+            isRegistering: false,
+            uid: userCredential.user.uid,
+            childEmail: selectedRole === 'parent' ? childEmail : undefined,
+          });
+        }
+      }
+    } catch (err: any) {
+      console.error('Core Firebase Auth Error:', err);
+      let friendlyMessage = err.message || 'An authentication error occurred';
+      if (err.code === 'auth/email-already-in-use') {
+        friendlyMessage = 'The email address is already registered as an account.';
+      } else if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
+        friendlyMessage = 'Invalid email or password combination.';
+      } else if (err.code === 'auth/weak-password') {
+        friendlyMessage = 'Password is weak. Use at least 6 characters.';
+      } else if (err.code === 'auth/network-request-failed') {
+        friendlyMessage = 'A network connection issue is preventing authentication.';
+      }
+      setErrorMessage(friendlyMessage);
+      setStep('auth'); // reset to credential editing
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleQuickLogin = (role: 'student' | 'parent') => {
+    // Quick login for demonstrations with automatic credentials creation if desired, or fallback
     if (role === 'student') {
-      onLogin('student', { email: 'blessing.w@school.edu', studentName: 'Blessing Williams' });
+      onLogin('student', { email: 'blessing.w@school.edu', studentName: 'Blessing Williams', uid: 'demo-student-uid' });
     } else if (role === 'parent') {
-      onLogin('parent', { email: 'parent.monitor@email.com', childEmail: 'blessing.w@school.edu' });
+      onLogin('parent', { email: 'parent.monitor@email.com', childEmail: 'blessing.w@school.edu', uid: 'demo-parent-uid' });
     }
   };
 
@@ -134,6 +216,22 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
       >
         <div className={`py-10 px-6 sm:px-10 rounded-[2.5rem] border flex flex-col justify-between ${cardBg}`}>
           
+          <AnimatePresence mode="wait">
+            {errorMessage && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                className="mb-5 p-4 bg-red-50 dark:bg-red-950/20 border border-red-100 dark:border-red-900/50 rounded-2xl flex items-start space-x-2.5 text-left"
+              >
+                <AlertCircle className="h-4.5 w-4.5 text-red-500 shrink-0 mt-0.5" />
+                <span className="text-xs font-semibold text-red-600 dark:text-red-400 leading-relaxed font-sans">
+                  {errorMessage}
+                </span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           {step === 'auth' ? (
             /* ========================================================== */
             /* STEP 1: STRAIGHTFORWARD CREDENTIALS FLOW                    */
@@ -173,10 +271,11 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
                       <input
                         type="text"
                         required
+                        disabled={isLoading}
                         placeholder="johndoe"
                         value={studentName}
                         onChange={(e) => setStudentName(e.target.value)}
-                        className={`block w-full pl-11 pr-4 py-3.5 border rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#3b82f6]/20 focus:border-[#3b82f6] text-[13px] font-sans transition-all ${inputBgClass}`}
+                        className={`block w-full pl-11 pr-4 py-3.5 border rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#3b82f6]/20 focus:border-[#3b82f6] text-[13px] font-sans transition-all disabled:opacity-55 ${inputBgClass}`}
                       />
                     </div>
                   </div>
@@ -193,10 +292,11 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
                     <input
                       type="email"
                       required
+                      disabled={isLoading}
                       placeholder="name@example.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className={`block w-full pl-11 pr-4 py-3.5 border rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#3b82f6]/20 focus:border-[#3b82f6] text-[13px] font-sans transition-all ${inputBgClass}`}
+                      className={`block w-full pl-11 pr-4 py-3.5 border rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#3b82f6]/20 focus:border-[#3b82f6] text-[13px] font-sans transition-all disabled:opacity-55 ${inputBgClass}`}
                     />
                   </div>
                 </div>
@@ -212,20 +312,22 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
                     <input
                       type="password"
                       required
+                      disabled={isLoading}
                       placeholder="••••••••"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className={`block w-full pl-11 pr-4 py-3.5 border rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#3b82f6]/20 focus:border-[#3b82f6] text-[13px] font-sans transition-all ${inputBgClass}`}
+                      className={`block w-full pl-11 pr-4 py-3.5 border rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#3b82f6]/20 focus:border-[#3b82f6] text-[13px] font-sans transition-all disabled:opacity-55 ${inputBgClass}`}
                     />
                   </div>
                 </div>
 
                 <button
                   type="submit"
-                  className="mt-6 w-full flex justify-center items-center space-x-2 py-3.5 px-4 rounded-2xl text-sm font-bold text-white bg-[#2563eb] hover:bg-[#1d4ed8] active:scale-[0.99] focus:outline-none transition-all shadow-[0_4px_16px_rgba(37,99,235,0.2)] dark:shadow-[0_4px_16px_rgba(37,99,235,0.1)] hover:shadow-[0_6px_20px_rgba(37,99,235,0.3)] cursor-pointer"
+                  disabled={isLoading}
+                  className="mt-6 w-full flex justify-center items-center space-x-2 py-3.5 px-4 rounded-2xl text-sm font-bold text-white bg-[#2563eb] hover:bg-[#1d4ed8] active:scale-[0.99] focus:outline-none transition-all shadow-[0_4px_16px_rgba(37,99,235,0.2)] dark:shadow-[0_4px_16px_rgba(37,99,235,0.1)] hover:shadow-[0_6px_20px_rgba(37,99,235,0.3)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <span className="font-bold flex items-center justify-center space-x-1">
-                    <span>{isRegistering ? "Sign Up" : "Sign In"}</span>
+                    <span>{isLoading ? "Please wait..." : "Continue"}</span>
                     <ArrowRight className="h-4 w-4 ml-1.5" />
                   </span>
                 </button>
@@ -247,8 +349,9 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
               <div className="space-y-4">
                 <button
                   type="button"
+                  disabled={isLoading}
                   onClick={handleGoogleSubmit}
-                  className={`w-full flex items-center justify-center py-3.5 px-4 border rounded-2xl text-[14px] font-semibold transition-colors shadow-sm cursor-pointer ${btnGoogleClass}`}
+                  className={`w-full flex items-center justify-center py-3.5 px-4 border rounded-2xl text-[14px] font-semibold transition-colors shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${btnGoogleClass}`}
                 >
                   <svg className="w-4.5 h-4.5 mr-2.5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
@@ -427,17 +530,19 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
               <div className="mt-8 space-y-4">
                 <button
                   type="button"
+                  disabled={isLoading}
                   onClick={handleFinalSubmit}
-                  className="w-full flex justify-center items-center space-x-2 py-3.5 px-4 rounded-2xl text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 active:scale-[0.99] focus:outline-none transition-all shadow-[0_4px_16px_rgba(37,99,235,0.2)] dark:shadow-[0_4px_16px_rgba(37,99,235,0.1)] hover:shadow-[0_6px_20px_rgba(37,99,235,0.3)] cursor-pointer"
+                  className="w-full flex justify-center items-center space-x-2 py-3.5 px-4 rounded-2xl text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 active:scale-[0.99] focus:outline-none transition-all shadow-[0_4px_16px_rgba(37,99,235,0.2)] dark:shadow-[0_4px_16px_rgba(37,99,235,0.1)] hover:shadow-[0_6px_20px_rgba(37,99,235,0.3)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <span>{isRegistering ? "Sign Up" : "Unlock Workspace"}</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <span>{isLoading ? "Authenticating..." : isRegistering ? "Sign Up" : "Unlock Workspace"}</span>
+                  {!isLoading && <ArrowRight className="h-4 w-4" />}
                 </button>
 
                 <button
                   type="button"
+                  disabled={isLoading}
                   onClick={() => setStep('auth')}
-                  className={`w-full py-2.5 px-4 text-xs font-semibold text-center transition-colors cursor-pointer ${textSub}`}
+                  className={`w-full py-2.5 px-4 text-xs font-semibold text-center transition-colors cursor-pointer disabled:opacity-50 ${textSub}`}
                 >
                   Back to Credentials
                 </button>

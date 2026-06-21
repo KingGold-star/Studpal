@@ -20,6 +20,7 @@ export interface UserProfile {
   email: string;
   educationLevel?: EducationLevel;
   examGoal?: string;
+  examTargetDate?: string;
   subscription: SubscriptionPlan;
   xp: number;
   level: number;
@@ -29,6 +30,10 @@ export interface UserProfile {
   setupComplete: boolean;
   schoolName?: string;
   whatsAppNumber?: string;
+  fixedCommitments?: { id: string; label: string; day: string; start: string; end: string }[];
+  learningStyles?: string[];
+  studyEnvironment?: string[];
+  upcomingDeadlines?: { id: string; description: string; subject: string; dueDate: string; time: string }[];
 }
 
 export type TopicStatus =
@@ -62,6 +67,8 @@ export interface Subject {
   description?: string;
   archived: boolean;
   topics: Topic[];
+  weeklyHours?: string;
+  examFolder?: string;
 }
 
 export interface StudyPlanItem {

@@ -25,11 +25,13 @@ import {
   CheckCircle,
   GripVertical,
   Zap,
+  Folder,
+  FolderOpen
 } from 'lucide-react';
 
 interface SubjectsProps {
   subjects: Subject[];
-  onAddSubject: (name: string, description: string) => void;
+  onAddSubject: (name: string, description: string, examFolder?: string) => void;
   onEditSubject: (id: string, name: string, description: string) => void;
   onDeleteSubject: (id: string) => void;
   onArchiveSubject: (id: string) => void;
@@ -37,6 +39,7 @@ interface SubjectsProps {
   onSelectTopicForQuiz: (subject: Subject, topic: Topic, immediateCount?: number) => void;
   onSelectTopicForChat: (subject: Subject, topic: Topic) => void;
   onReorderSubjects: (reordered: Subject[]) => void;
+  examGoal?: string;
 }
 
 export default function Subjects({
@@ -49,9 +52,11 @@ export default function Subjects({
   onSelectTopicForQuiz,
   onSelectTopicForChat,
   onReorderSubjects,
+  examGoal,
 }: SubjectsProps) {
   const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null);
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
+  const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [newSubjectName, setNewSubjectName] = useState('');
   const [newSubjectDesc, setNewSubjectDesc] = useState('');
@@ -113,10 +118,24 @@ export default function Subjects({
   const activeSubject = subjects.find((s) => s.id === selectedSubjectId);
   const activeTopic = activeSubject?.topics.find((t) => t.id === selectedTopicId);
 
+  const currentExamFolder = examGoal || '';
+  const uniqueFolders = Array.from(new Set([
+    ...(currentExamFolder ? [currentExamFolder] : []),
+    ...subjects.map(s => s.examFolder).filter(Boolean) as string[]
+  ]));
+
+  const filteredSubjects = subjects.filter((sub) => {
+    if (selectedFolderId === '__all__') {
+      return !sub.archived;
+    }
+    const folder = sub.examFolder || currentExamFolder;
+    return folder === selectedFolderId && !sub.archived;
+  });
+
   const handleCreateSubject = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSubjectName.trim()) return;
-    onAddSubject(newSubjectName.trim(), newSubjectDesc.trim());
+    onAddSubject(newSubjectName.trim(), newSubjectDesc.trim(), selectedFolderId || examGoal || '');
     setNewSubjectName('');
     setNewSubjectDesc('');
     setIsAddModalOpen(false);
@@ -234,6 +253,16 @@ export default function Subjects({
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
+          ) : selectedFolderId ? (
+            <button
+              onClick={() => {
+                setSelectedFolderId(null);
+              }}
+              className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 cursor-pointer"
+              title="Back to Folders"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
           ) : (
             <div className="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
               <BookOpen className="h-5 w-5" />
@@ -243,17 +272,23 @@ export default function Subjects({
             <h1 className="text-xl font-bold text-slate-900 font-sans">
               {selectedSubjectId
                 ? `${activeSubject?.name || 'Syllabus Course'}`
+                : selectedFolderId
+                ? selectedFolderId === '__all__'
+                  ? 'All Subjects Catalog'
+                  : `${selectedFolderId}`
                 : 'Syllabus & Subjects'}
             </h1>
             <p className="text-xs text-slate-500">
               {selectedSubjectId
                 ? 'Review deep topic parameters and logs'
+                : selectedFolderId
+                ? `Subjects inside your ${selectedFolderId === '__all__' ? 'all' : selectedFolderId} exam folder`
                 : 'Manage classroom subjects, topics, and complete indices'}
             </p>
           </div>
         </div>
 
-        {!selectedSubjectId && (
+        {!selectedSubjectId && selectedFolderId && (
           <button
             onClick={() => setIsAddModalOpen(true)}
             className="flex items-center space-x-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4 py-2 rounded-xl cursor-pointer shadow-md transition duration-150"
@@ -264,191 +299,302 @@ export default function Subjects({
         )}
       </div>
 
-      {/* 2. SUBJECTS LISTING VIEW (NO SELECTIVE COURSE CHOSEN) */}
-      {!selectedSubjectId ? (
-        <div className="space-y-4">
-          <div className="bg-indigo-50/50 border border-indigo-100 text-indigo-700 rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center space-x-2 animate-fade-in shadow-sm w-fit" id="drag-prioritize-tip">
-            <GripVertical className="h-4 w-4 text-indigo-500 shrink-0" />
-            <span>Prioritization Enabled: Drag and drop subject cards to reorder your active learning priorities.</span>
-          </div>
+      {/* 2. FOLDERS INDEX VIEW OR SUBJECTS VIEW DEPENDING ON SELECTION */}
+      {!selectedSubjectId && !selectedFolderId ? (
+        <div className="space-y-6">
+          <div className="bg-[#FAF9F5] dark:bg-[#0c1017] p-6 rounded-3xl border border-[#E3E2DC] dark:border-slate-800/80">
+            <h2 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-1.5 font-sans">
+              <FolderOpen className="h-4 w-4 text-indigo-500" /> Active Exam Folders
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+              {uniqueFolders.map((folderName) => {
+                // Find subjects associated with this folder
+                const folderSubjects = subjects.filter(
+                  (s) => (s.examFolder || currentExamFolder) === folderName && !s.archived
+                );
+                const count = folderSubjects.length;
+                const readiness = count
+                  ? Math.round(
+                      folderSubjects.reduce(
+                        (acc, s) =>
+                          acc +
+                          (s.topics.length
+                            ? Math.round(
+                                s.topics.reduce((sum, t) => sum + t.masteryScore, 0) /
+                                  s.topics.length
+                              )
+                            : 0),
+                        0
+                      ) / count
+                    )
+                  : 0;
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="subject-cards-grid">
-            {subjects.map((sub, index) => {
-            const topicsCount = sub.topics.length;
-            const masteredCount = sub.topics.filter((t) => t.status === 'Mastered').length;
-            const weakCount = sub.topics.filter(
-              (t) => t.confidenceScore <= 2 && t.status !== 'Not Started'
-            ).length;
-            const learningCount = sub.topics.filter((t) => t.status === 'Learning' || t.status === 'Improving').length;
-
-            const readiness = topicsCount
-              ? Math.round(sub.topics.reduce((acc, t) => acc + t.masteryScore, 0) / topicsCount)
-              : 0;
-
-            return (
-              <motion.div
-                key={sub.id}
-                whileHover={{ y: -3 }}
-                draggable={dragEnabledId === sub.id && isEditingSubject !== sub.id}
-                onDragStart={(e) => handleDragStart(e, index)}
-                onDragOver={(e) => handleDragOver(e, index)}
-                onDragEnd={handleDragEnd}
-                className={`bg-white border rounded-2xl shadow-sm hover:shadow-md transition duration-200 overflow-hidden flex flex-col justify-between ${
-                  draggedIndex === index
-                    ? 'border-indigo-400 bg-indigo-50/10 opacity-50 ring-2 ring-indigo-500/20'
-                    : 'border-slate-100'
-                }`}
-              >
-                {/* Subject Info Head */}
-                <div className="p-5 flex-1 relative">
-                  {isEditingSubject === sub.id ? (
-                    <div className="space-y-2">
-                      <input
-                        type="text"
-                        value={editName}
-                        onChange={(e) => setEditName(e.target.value)}
-                        className="w-full text-sm font-semibold border-b border-slate-300 focus:outline-none focus:border-indigo-500 py-1"
-                      />
-                      <textarea
-                        value={editDesc}
-                        onChange={(e) => setEditDesc(e.target.value)}
-                        className="w-full text-xs text-slate-500 border border-slate-200 focus:outline-none focus:border-indigo-500 p-1.5 rounded"
-                        rows={2}
-                      />
-                      <div className="flex space-x-2 pt-1">
-                        <button
-                          onClick={() => handleSaveEditSubject(sub.id)}
-                          className="text-[10px] bg-green-500 text-white px-2.5 py-1 rounded cursor-pointer"
-                        >
-                          Save
-                        </button>
-                        <button
-                          onClick={() => setIsEditingSubject(null)}
-                          className="text-[10px] bg-slate-300 text-slate-700 px-2.5 py-1 rounded cursor-pointer"
-                        >
-                          Cancel
-                        </button>
+                return (
+                  <motion.div
+                    key={folderName}
+                    whileHover={{ y: -4, scale: 1.02 }}
+                    onClick={() => setSelectedFolderId(folderName)}
+                    className="p-6 bg-white dark:bg-[#07090e] border border-slate-100 dark:border-slate-850 rounded-2xl shadow-sm cursor-pointer hover:shadow-md hover:border-indigo-200 dark:hover:border-indigo-950 transition duration-200 flex flex-col justify-between h-48"
+                  >
+                    <div className="space-y-3">
+                      <div className="h-12 w-12 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                        <Folder className="h-6 w-6 stroke-[2]" />
                       </div>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="flex justify-between items-start">
-                        <h3 className="text-base font-bold text-slate-800 tracking-tight leading-snug">
-                          {sub.name}
+                      <div className="text-left">
+                        <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 tracking-tight leading-snug">
+                          {folderName}
                         </h3>
-                        <div className="flex space-x-1 items-center">
-                          <div 
-                            className="p-1 text-slate-400 hover:text-indigo-600 rounded cursor-grab active:cursor-grabbing hover:bg-slate-50 transition"
-                            title="Drag to prioritize/reorder subject"
-                            onMouseEnter={() => setDragEnabledId(sub.id)}
-                            onMouseLeave={() => setDragEnabledId(null)}
-                            onTouchStart={() => setDragEnabledId(sub.id)}
-                            onTouchEnd={() => setDragEnabledId(null)}
-                          >
-                            <GripVertical className="h-4 w-4 text-slate-400 hover:text-indigo-600" />
-                          </div>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleEditInit(sub);
-                            }}
-                            className="p-1 text-slate-400 hover:text-indigo-600 rounded cursor-pointer"
-                          >
-                            <Sparkles className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onArchiveSubject(sub.id);
-                            }}
-                            className="p-1 text-slate-400 hover:text-amber-600 rounded cursor-pointer"
-                          >
-                            <Archive className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (confirm('Delete this subject and all its topics?')) {
-                                onDeleteSubject(sub.id);
-                              }
-                            }}
-                            className="p-1 text-slate-400 hover:text-red-600 rounded cursor-pointer"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
+                        <p className="text-xs text-slate-400 dark:text-slate-400 mt-1 line-clamp-1 font-sans">
+                          Folder with prep materials for {folderName} exam
+                        </p>
                       </div>
-                      <p className="text-xs text-slate-500 line-clamp-2 mt-1">
-                        {sub.description || 'Custom student-driven subject module.'}
-                      </p>
-                    </>
-                  )}
+                    </div>
 
-                  {/* Readiness rating progress */}
-                  <div className="mt-5 space-y-2">
-                    <div className="flex justify-between items-center text-[11px]">
-                      <span className="text-slate-500">Readiness Score</span>
-                      <span
-                        className={`font-semibold ${
-                          readiness >= 80
-                            ? 'text-green-600'
-                            : readiness >= 50
-                            ? 'text-amber-500'
-                            : 'text-rose-500'
-                        }`}
-                      >
-                        {readiness}%
+                    <div className="mt-4 pt-4 border-t border-slate-50 dark:border-slate-900 flex justify-between items-center bg-white dark:bg-[#07090e]">
+                      <span className="text-[11px] font-semibold bg-indigo-50/60 dark:bg-indigo-950/20 text-indigo-600 dark:text-indigo-400 px-2.5 py-1 rounded-full">
+                        {count} {count === 1 ? 'subject' : 'subjects'}
                       </span>
+                      {count > 0 && (
+                        <span className="text-[11px] font-medium text-slate-400">
+                          {readiness}% readiness
+                        </span>
+                      )}
                     </div>
-                    {/* Multi segment progress */}
-                    <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden flex">
-                      <div
-                        style={{ width: `${topicsCount ? (masteredCount / topicsCount) * 100 : 0}%` }}
-                        className="bg-green-500 h-full"
-                      />
-                      <div
-                        style={{ width: `${topicsCount ? (learningCount / topicsCount) * 100 : 0}%` }}
-                        className="bg-indigo-500 h-full"
-                      />
-                      <div
-                        style={{ width: `${topicsCount ? (weakCount / topicsCount) * 100 : 0}%` }}
-                        className="bg-amber-500 h-full"
-                      />
-                    </div>
-                  </div>
+                  </motion.div>
+                );
+              })}
 
-                  {/* Stats grid */}
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 mt-5 border-t border-slate-100 pt-4 text-xs">
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Total Topics</span>
-                      <span className="font-semibold text-slate-800">{topicsCount}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Mastered</span>
-                      <span className="font-semibold text-green-600">{masteredCount}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">In Progress</span>
-                      <span className="font-semibold text-indigo-600">{learningCount}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Weak Topics</span>
-                      <span className="font-semibold text-amber-600">{weakCount}</span>
-                    </div>
+              {/* View All Folder option */}
+              <motion.div
+                whileHover={{ y: -4, scale: 1.02 }}
+                onClick={() => setSelectedFolderId('__all__')}
+                className="p-6 bg-slate-50 border border-dashed border-slate-200 dark:bg-[#07090e]/50 dark:border-slate-850 rounded-2xl cursor-pointer hover:border-indigo-300 transition duration-200 flex flex-col justify-between h-48"
+              >
+                <div className="space-y-3 text-left">
+                  <div className="h-12 w-12 rounded-xl bg-slate-100 dark:bg-slate-900 text-slate-500 dark:text-slate-400 flex items-center justify-center">
+                    <BookOpen className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-slate-700 dark:text-slate-200 tracking-tight">
+                      All Subjects Catalog
+                    </h3>
+                    <p className="text-xs text-slate-400 mt-1 font-sans">
+                      Direct view overlay of all active and historical subjects
+                    </p>
                   </div>
                 </div>
-
-                <button
-                  onClick={() => setSelectedSubjectId(sub.id)}
-                  className="w-full bg-slate-50 border-t border-slate-100 py-3 text-xs font-semibold text-indigo-600 hover:bg-indigo-50/50 flex items-center justify-center space-x-1 cursor-pointer transition"
-                >
-                  <span>Explore Curriculum Topics</span>
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
+                <div className="mt-4 pt-4 border-t border-slate-105 dark:border-slate-850 flex justify-between items-center text-xs">
+                  <span className="text-[11px] font-semibold bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2.5 py-1 rounded-full">
+                    {subjects.filter(s => !s.archived).length} total
+                  </span>
+                  <span className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline">Explore folder →</span>
+                </div>
               </motion.div>
-            );
-          })}
+            </div>
           </div>
+        </div>
+      ) : !selectedSubjectId && selectedFolderId ? (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center">
+            <div className="bg-[#F8F7F2] border border-[#E3E2DC] dark:bg-indigo-950/15 dark:border-indigo-900/40 text-slate-600 dark:text-slate-350 rounded-xl px-4 py-2 text-xs font-semibold flex items-center space-x-2 animate-fade-in shadow-sm" id="drag-prioritize-tip">
+              <GripVertical className="h-4 w-4 text-indigo-500 shrink-0" />
+              <span>Prioritization Enabled: Drag and drop cards within your {selectedFolderId === '__all__' ? 'All Subjects' : selectedFolderId} folder to prioritize subjects.</span>
+            </div>
+            <button 
+              onClick={() => setSelectedFolderId(null)}
+              className="text-xs font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-455 underline cursor-pointer"
+            >
+              Back to Folders
+            </button>
+          </div>
+
+          {filteredSubjects.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-20 text-center bg-white border border-slate-100 rounded-2xl shadow-sm">
+              <Folder className="h-12 w-12 text-slate-350 mb-3" />
+              <h3 className="text-sm font-bold text-slate-700 font-sans">Folder is Empty</h3>
+              <p className="text-xs text-slate-400 mt-1 max-w-xs">
+                To organize subjects for {selectedFolderId}, click the "Create Subject" button in the upper right.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="subject-cards-grid">
+              {filteredSubjects.map((sub, index) => {
+                const topicsCount = sub.topics.length;
+                const masteredCount = sub.topics.filter((t) => t.status === 'Mastered').length;
+                const weakCount = sub.topics.filter(
+                  (t) => t.confidenceScore <= 2 && t.status !== 'Not Started'
+                ).length;
+                const learningCount = sub.topics.filter((t) => t.status === 'Learning' || t.status === 'Improving').length;
+
+                const readiness = topicsCount
+                  ? Math.round(sub.topics.reduce((acc, t) => acc + t.masteryScore, 0) / topicsCount)
+                  : 0;
+
+                return (
+                  <motion.div
+                    key={sub.id}
+                    whileHover={{ y: -3 }}
+                    draggable={dragEnabledId === sub.id && isEditingSubject !== sub.id}
+                    onDragStart={(e) => handleDragStart(e, index)}
+                    onDragOver={(e) => handleDragOver(e, index)}
+                    onDragEnd={handleDragEnd}
+                    className={`bg-white border rounded-2xl shadow-sm hover:shadow-md transition duration-200 overflow-hidden flex flex-col justify-between text-left ${
+                      draggedIndex === index
+                        ? 'border-indigo-400 bg-indigo-50/10 opacity-50 ring-2 ring-indigo-500/20'
+                        : 'border-slate-100'
+                    }`}
+                  >
+                    {/* Subject Info Head */}
+                    <div className="p-5 flex-1 relative text-left">
+                      {isEditingSubject === sub.id ? (
+                        <div className="space-y-2">
+                          <input
+                            type="text"
+                            value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                            className="w-full text-sm font-semibold border-b border-slate-300 focus:outline-none focus:border-indigo-500 py-1"
+                          />
+                          <textarea
+                            value={editDesc}
+                            onChange={(e) => setEditDesc(e.target.value)}
+                            className="w-full text-xs text-slate-500 border border-slate-200 focus:outline-none focus:border-indigo-500 p-1.5 rounded"
+                            rows={2}
+                          />
+                          <div className="flex space-x-2 pt-1 text-xs">
+                            <button
+                              onClick={() => handleSaveEditSubject(sub.id)}
+                              className="bg-green-500 text-white px-2.5 py-1 rounded cursor-pointer font-bold"
+                            >
+                              Save
+                            </button>
+                            <button
+                              onClick={() => setIsEditingSubject(null)}
+                              className="bg-slate-300 text-slate-700 px-2.5 py-1 rounded cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex justify-between items-start">
+                            <h3 className="text-base font-bold text-slate-800 tracking-tight leading-snug">
+                              {sub.name}
+                            </h3>
+                            <div className="flex space-x-1 items-center">
+                              <div 
+                                className="p-1 text-slate-400 hover:text-indigo-600 rounded cursor-grab active:cursor-grabbing hover:bg-slate-50 transition"
+                                title="Drag to prioritize/reorder subject"
+                                onMouseEnter={() => setDragEnabledId(sub.id)}
+                                onMouseLeave={() => setDragEnabledId(null)}
+                                onTouchStart={() => setDragEnabledId(sub.id)}
+                                onTouchEnd={() => setDragEnabledId(null)}
+                              >
+                                <GripVertical className="h-4 w-4 text-slate-400 hover:text-indigo-600" />
+                              </div>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleEditInit(sub);
+                                }}
+                                className="p-1 text-slate-400 hover:text-indigo-600 rounded cursor-pointer"
+                              >
+                                <Sparkles className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onArchiveSubject(sub.id);
+                                }}
+                                className="p-1 text-slate-400 hover:text-amber-600 rounded cursor-pointer"
+                              >
+                                <Archive className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (confirm('Delete this subject and all its topics?')) {
+                                    onDeleteSubject(sub.id);
+                                  }
+                                }}
+                                className="p-1 text-slate-400 hover:text-red-600 rounded cursor-pointer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                          <p className="text-xs text-slate-500 line-clamp-2 mt-1">
+                            {sub.description || 'Custom student-driven subject module.'}
+                          </p>
+                        </>
+                      )}
+
+                      {/* Readiness rating progress */}
+                      <div className="mt-5 space-y-2">
+                        <div className="flex justify-between items-center text-[11px]">
+                          <span className="text-slate-500">Readiness Score</span>
+                          <span
+                            className={`font-semibold ${
+                              readiness >= 80
+                                ? 'text-green-600'
+                                : readiness >= 50
+                                ? 'text-amber-500'
+                                : 'text-rose-500'
+                            }`}
+                          >
+                            {readiness}%
+                          </span>
+                        </div>
+                        {/* Multi segment progress */}
+                        <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden flex">
+                          <div
+                            style={{ width: `${topicsCount ? (masteredCount / topicsCount) * 100 : 0}%` }}
+                            className="bg-green-500 h-full"
+                          />
+                          <div
+                            style={{ width: `${topicsCount ? (learningCount / topicsCount) * 100 : 0}%` }}
+                            className="bg-indigo-500 h-full"
+                          />
+                          <div
+                            style={{ width: `${topicsCount ? (weakCount / topicsCount) * 100 : 0}%` }}
+                            className="bg-amber-500 h-full"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Stats grid */}
+                      <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 mt-5 border-t border-slate-100 pt-4 text-xs">
+                        <div className="flex justify-between">
+                          <span className="text-slate-400">Total Topics</span>
+                          <span className="font-semibold text-slate-800">{topicsCount}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-400">Mastered</span>
+                          <span className="font-semibold text-green-600">{masteredCount}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-400">In Progress</span>
+                          <span className="font-semibold text-indigo-600">{learningCount}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-400">Weak Topics</span>
+                          <span className="font-semibold text-amber-600">{weakCount}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => setSelectedSubjectId(sub.id)}
+                      className="w-full bg-slate-50 border-t border-slate-100 py-3 text-xs font-semibold text-indigo-600 hover:bg-indigo-50/50 flex items-center justify-center space-x-1 cursor-pointer transition"
+                    >
+                      <span>Explore Curriculum Topics</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </motion.div>
+                );
+              })}
+            </div>
+          )}
         </div>
       ) : (
         /* 3. INDIVIDUAL SUBJECT VIEW (TOPICS DETAIL) */

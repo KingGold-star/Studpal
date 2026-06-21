@@ -10,6 +10,9 @@ import {
   ActivityLog,
 } from './types';
 import { DEFAULT_BADGES } from './data/mockAcademicData';
+import { auth, db } from './firebase';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 // Component Imports
 import Dashboard from './components/Dashboard';
@@ -24,6 +27,7 @@ import SettingsPanel from './components/SettingsPanel';
 import AuthPortal from './components/AuthPortal';
 import LandingPage from './components/LandingPage';
 import OnboardingFlow from './components/OnboardingFlow';
+import TargetExamWorkspace from './components/TargetExamWorkspace';
 
 import {
   LayoutDashboard,
@@ -52,6 +56,8 @@ import {
   HelpCircle,
   Brain,
   ArrowRight,
+  Target,
+  Pencil,
 } from 'lucide-react';
 
 // Seeding standard initial database
@@ -239,6 +245,9 @@ const INITIAL_STUDY_PLAN: StudyPlanItem[] = [
 export default function App() {
   const shouldReduceMotion = useReducedMotion();
 
+  const [userUid, setUserUid] = useState<string | null>(null);
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
+
   // Authorization States
   const [authRole, setAuthRole] = useState<'student' | 'parent' | 'school' | null>(() => {
     return localStorage.getItem('tm_auth_role') as any || null;
@@ -247,7 +256,7 @@ export default function App() {
   const [showAuthGate, setShowAuthGate] = useState(false);
   const [suggestedGateRole, setSuggestedGateRole] = useState<'student' | 'parent' | 'school'>('student');
 
-  const handleLogActiveIn = (role: 'student' | 'parent' | 'school', details?: any) => {
+  const handleLogActiveIn = async (role: 'student' | 'parent' | 'school', details?: any) => {
     setAuthRole(role);
     localStorage.setItem('tm_auth_role', role);
     if (role === 'parent') {
@@ -255,28 +264,76 @@ export default function App() {
     } else {
       setActiveTab('dash');
     }
+
+    const uid = details?.uid || 'demo-user-uid';
+    setUserUid(uid);
+
+    let updatedUser = { ...user };
+    let initialSubjectsList = [...subjects];
+    let initialPlanList = [...studyPlan];
+    let initialLogsList = [...activityLogs];
+    let initialNotifsList = [...notifications];
+
     if (role === 'student') {
-      setUser(prev => {
-        const isReg = details?.isRegistering === true;
-        const updated = {
-          ...prev,
-          firstName: details?.studentName?.split(' ')[0] || prev.firstName,
-          lastName: details?.studentName?.split(' ')[1] || prev.lastName,
-          email: details?.email || prev.email,
-          setupComplete: isReg ? false : prev.setupComplete,
-        };
-        localStorage.setItem('tm_user_v1', JSON.stringify(updated));
-        return updated;
-      });
-      if (details?.isRegistering) {
+      const isReg = details?.isRegistering === true;
+      const displayName = details?.studentName || details?.email || user.firstName;
+      updatedUser = {
+        firstName: displayName,
+        lastName: '',
+        email: details?.email || user.email,
+        educationLevel: user.educationLevel || 'Senior Secondary School',
+        examGoal: user.examGoal || 'Engineering track',
+        examTargetDate: user.examTargetDate || 'July 15, 2026',
+        xp: isReg ? 100 : user.xp,
+        level: isReg ? 1 : user.level,
+        streak: isReg ? 0 : user.streak,
+        subscription: 'free' as const,
+        badges: isReg ? ['b-init'] : user.badges,
+        setupComplete: !isReg,
+      };
+      
+      if (isReg) {
+        initialSubjectsList = INITIAL_SUBJECTS;
+        initialPlanList = INITIAL_STUDY_PLAN;
         setIsOnboardingOpen(true);
       }
+    } else if (role === 'parent') {
+      const displayName = details?.studentName || details?.email || 'Parent';
+      updatedUser = {
+        firstName: displayName,
+        lastName: '',
+        email: details?.email || 'parent@example.com',
+        subscription: 'free' as const,
+        xp: 0,
+        level: 1,
+        streak: 0,
+        badges: [],
+        setupComplete: true,
+      };
     }
+
+    setUser(updatedUser);
+    setSubjects(initialSubjectsList);
+    setStudyPlan(initialPlanList);
+    setActivityLogs(initialLogsList);
+    setNotifications(initialNotifsList);
+
+    await saveToDisk(updatedUser, initialSubjectsList, initialPlanList, initialLogsList, initialNotifsList);
   };
 
-  const handleLogActiveOut = () => {
+  const handleLogActiveOut = async () => {
+    try {
+      await signOut(auth);
+    } catch (e) {
+      console.warn("Signout error", e);
+    }
     setAuthRole(null);
     localStorage.removeItem('tm_auth_role');
+    localStorage.removeItem('tm_user_v1');
+    localStorage.removeItem('tm_subjects_v1');
+    localStorage.removeItem('tm_studyplan_v1');
+    localStorage.removeItem('tm_logs_v1');
+    localStorage.removeItem('tm_notifications_v1');
   };
 
   // Global States
@@ -344,6 +401,19 @@ export default function App() {
   const [subjects, setSubjects] = useState<Subject[]>(INITIAL_SUBJECTS);
   const [studyPlan, setStudyPlan] = useState<StudyPlanItem[]>(INITIAL_STUDY_PLAN);
   
+  // Custom states for Target Exam aside-bar widget
+  const [isEditingExamGoal, setIsEditingExamGoal] = useState(false);
+  const [tempExamGoal, setTempExamGoal] = useState('');
+  const [tempExamDate, setTempExamDate] = useState('');
+
+  // Sync temporary targets with persistent user profile structure
+  useEffect(() => {
+    if (user) {
+      setTempExamGoal(user.examGoal || '');
+      setTempExamDate(user.examTargetDate || '');
+    }
+  }, [user]);
+  
   const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([
     { id: 'log-1', title: 'Earned Consistency Medal', description: 'Maintained study streak loops across 4 days', xpEarned: 250, type: 'badge', timestamp: '2026-06-10 14:32' },
     { id: 'log-2', title: 'Finished Matrices Quiz', description: 'Achieved 45% level on Diagnostic Syllabus', xpEarned: 50, type: 'quiz', timestamp: '2026-06-10 10:15' },
@@ -369,57 +439,127 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [activeTab]);
 
-  // Local Storage Restoration
+  // Listen to Firebase Auth state on mount for real-time hydration
   useEffect(() => {
-    const safeParse = (val: string | null) => {
-      if (!val || val === 'undefined') return null;
-      try {
-        return JSON.parse(val);
-      } catch (e) {
-        console.warn('Failed to parse cached value:', val, e);
-        return null;
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        setUserUid(firebaseUser.uid);
+        const currentRole = localStorage.getItem('tm_auth_role') as any || 'student';
+        setAuthRole(currentRole);
+
+        try {
+          setIsSyncing(true);
+          const docRef = doc(db, 'users', firebaseUser.uid);
+          const docSnap = await getDoc(docRef);
+
+          const resolvedEmail = firebaseUser.email || 'learner@studymaster.edu';
+          const resolvedName = firebaseUser.displayName || resolvedEmail;
+
+          if (docSnap.exists()) {
+            const data = docSnap.data();
+            let mergedProfile = data.profile || {};
+            // Force the profile to use the authenticated associated email or Google display name
+            mergedProfile = {
+              ...mergedProfile,
+              firstName: resolvedName,
+              lastName: '',
+              email: resolvedEmail,
+            };
+
+            setUser(mergedProfile);
+            
+            if (data.subjects) {
+              setSubjects(data.subjects);
+            }
+            if (data.studyPlan) {
+              setStudyPlan(data.studyPlan);
+            }
+            if (data.activityLogs) {
+              setActivityLogs(data.activityLogs);
+            }
+            if (data.notifications) {
+              setNotifications(data.notifications);
+            }
+            localStorage.setItem('tm_user_v1', JSON.stringify(mergedProfile));
+            localStorage.setItem('tm_subjects_v1', JSON.stringify(data.subjects || []));
+            localStorage.setItem('tm_studyplan_v1', JSON.stringify(data.studyPlan || []));
+            localStorage.setItem('tm_logs_v1', JSON.stringify(data.activityLogs || []));
+            localStorage.setItem('tm_notifications_v1', JSON.stringify(data.notifications || []));
+
+            // Keep database sync in line with updated display parameters
+            await setDoc(docRef, { profile: mergedProfile }, { merge: true });
+          } else {
+            // Seed defaults on Firestore for first-time login
+            const seedUser = {
+              firstName: resolvedName,
+              lastName: '',
+              email: resolvedEmail,
+              educationLevel: 'Senior Secondary School',
+              examGoal: 'Engineering track',
+              examTargetDate: 'July 15, 2026',
+              xp: 2250,
+              level: 3,
+              streak: 12,
+              subscription: 'free',
+              badges: ['b-init', 'b-streak'],
+              setupComplete: true,
+            };
+            await setDoc(docRef, {
+              profile: seedUser,
+              subjects: INITIAL_SUBJECTS,
+              studyPlan: INITIAL_STUDY_PLAN,
+              activityLogs: [
+                { id: 'log-1', title: 'Earned Consistency Medal', description: 'Maintained study streak loops across 4 days', xpEarned: 250, type: 'badge', timestamp: '2026-06-10 14:32' }
+              ],
+              notifications: [
+                { id: 'n-1', title: 'Welcome to Cloud Sync!', description: 'Your academic workspace is now securely persistent in Google Firestore.', read: false, timestamp: new Date().toISOString().slice(0, 10), type: 'system' }
+              ],
+              updatedAt: new Date().toISOString()
+            });
+            setUser(seedUser);
+          }
+        } catch (error) {
+          console.error('Error hydrating states from Firestore:', error);
+        } finally {
+          setIsSyncing(false);
+        }
+      } else {
+        setUserUid(null);
       }
-    };
+    });
 
-    const cachedUser = localStorage.getItem('tm_user_v1');
-    const cachedSubjects = localStorage.getItem('tm_subjects_v1');
-    const cachedStudyPlan = localStorage.getItem('tm_studyplan_v1');
-    const cachedLogs = localStorage.getItem('tm_logs_v1');
-    const cachedNotif = localStorage.getItem('tm_notifications_v1');
-
-    const parsedUser = safeParse(cachedUser);
-    const currentRole = localStorage.getItem('tm_auth_role');
-    if (parsedUser) {
-      setUser(parsedUser);
-      if (currentRole === 'student' && parsedUser.setupComplete === false) {
-        setIsOnboardingOpen(true);
-      }
-    } else {
-      if (currentRole === 'student') {
-        setIsOnboardingOpen(true);
-      }
-    }
-
-    const parsedSubjects = safeParse(cachedSubjects);
-    if (parsedSubjects) setSubjects(parsedSubjects);
-
-    const parsedStudyPlan = safeParse(cachedStudyPlan);
-    if (parsedStudyPlan) setStudyPlan(parsedStudyPlan);
-
-    const parsedLogs = safeParse(cachedLogs);
-    if (parsedLogs) setActivityLogs(parsedLogs);
-
-    const parsedNotif = safeParse(cachedNotif);
-    if (parsedNotif) setNotifications(parsedNotif);
+    return () => unsubscribe();
   }, []);
 
-  // Safe Persistence Commits
-  const saveToDisk = (updatedUser: UserProfile, updatedSubjects: Subject[], updatedPlan: StudyPlanItem[], updatedLogs: ActivityLog[], updatedNotif: NotificationItem[]) => {
+  // Safe Persistence Commits - Writes to localStorage for immediacy, and cloud Firestore for longevity
+  const saveToDisk = async (
+    updatedUser: UserProfile,
+    updatedSubjects: Subject[],
+    updatedPlan: StudyPlanItem[],
+    updatedLogs: ActivityLog[],
+    updatedNotif: NotificationItem[]
+  ) => {
     localStorage.setItem('tm_user_v1', JSON.stringify(updatedUser));
     localStorage.setItem('tm_subjects_v1', JSON.stringify(updatedSubjects));
     localStorage.setItem('tm_studyplan_v1', JSON.stringify(updatedPlan));
     localStorage.setItem('tm_logs_v1', JSON.stringify(updatedLogs));
     localStorage.setItem('tm_notifications_v1', JSON.stringify(updatedNotif));
+
+    if (auth.currentUser) {
+      try {
+        const docRef = doc(db, 'users', auth.currentUser.uid);
+        await setDoc(docRef, {
+          profile: updatedUser,
+          subjects: updatedSubjects,
+          studyPlan: updatedPlan,
+          activityLogs: updatedLogs,
+          notifications: updatedNotif,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+      } catch (err) {
+        console.warn('Firestore write failure:', err);
+      }
+    }
   };
 
   // Helper trigger to award XP
@@ -459,7 +599,7 @@ export default function App() {
   };
 
   // Triggering new manual subject addition
-  const handleAddSubject = (name: string, description: string) => {
+  const handleAddSubject = (name: string, description: string, examFolder?: string) => {
     // Premium limit capacity validation
     if (user.subscription === 'free' && subjects.length >= 5) {
       alert('You have reached the Free Limit Capacity of 5 subjects. Please upgrade to premium for unlimited courses!');
@@ -471,6 +611,7 @@ export default function App() {
       description,
       archived: false,
       topics: [],
+      examFolder: examFolder || user.examGoal || '',
     };
     const updated = [...subjects, newSub];
     setSubjects(updated);
@@ -522,6 +663,11 @@ export default function App() {
   };
 
   // Import dynamic StudyPlan items generated from planner calendar
+  const handleSetStudyPlan = (newPlan: StudyPlanItem[]) => {
+    setStudyPlan(newPlan);
+    saveToDisk(user, subjects, newPlan, activityLogs, notifications);
+  };
+
   const handleImportStudyPlan = (newPlan: StudyPlanItem[]) => {
     const updated = [...studyPlan, ...newPlan];
     setStudyPlan(updated);
@@ -892,7 +1038,41 @@ export default function App() {
         </div>
 
         {/* Dynamic SaaS Upgrade Promo Card, Active Trivia, and Custom Footer Links */}
-        <div className="flex flex-col space-y-4">
+        <div className="flex flex-col space-y-4 font-sans">
+
+          {/* Custom Target Exam Widget styled precisely as a button */}
+          <div id="target-exam-tracker-sidebar-widget" className="w-full">
+            <motion.button
+              whileHover={shouldReduceMotion ? {} : { x: 2 }}
+              whileTap={shouldReduceMotion ? {} : { scale: 0.98 }}
+              onClick={() => {
+                setActiveTab('target-exam');
+                setMobileMenuOpen(false);
+              }}
+              className={`w-full flex items-center justify-between py-2 px-3.5 rounded-xl font-semibold transition-all duration-150 cursor-pointer text-left ${
+                activeTab === 'target-exam'
+                  ? 'bg-indigo-50/85 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 font-bold border border-indigo-100 dark:border-indigo-900/40'
+                  : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
+            >
+              <div className="flex items-center space-x-3 truncate">
+                <Target className={`h-4.5 w-4.5 shrink-0 ${activeTab === 'target-exam' ? 'text-indigo-650 dark:text-indigo-400 animate-pulse' : 'text-slate-400 dark:text-slate-500'}`} />
+                <span className="truncate">Target Exam</span>
+              </div>
+              
+              {user.examTargetDate && (
+                <div className="text-[10px] font-mono shrink-0 font-bold text-indigo-500 dark:text-indigo-400">
+                  {(() => {
+                    const target = new Date(user.examTargetDate);
+                    const today = new Date('2026-06-18');
+                    const diffTime = target.getTime() - today.getTime();
+                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                    return diffDays > 0 ? `${diffDays}d` : diffDays === 0 ? 'Today!' : 'Done';
+                  })()}
+                </div>
+              )}
+            </motion.button>
+          </div>
 
           {/* Go Premium Promo Box - identical design as reference image */}
           {user.subscription === 'free' && (
@@ -1078,6 +1258,7 @@ export default function App() {
                       setActiveTab('chat-coach');
                     }}
                     onReorderSubjects={handleReorderSubjects}
+                    examGoal={user.examGoal}
                   />
                 )}
 
@@ -1092,6 +1273,9 @@ export default function App() {
                     initialActiveTab={activeTab === 'quiz' ? 'quiz' : (selectedTopicForQuiz ? 'quiz' : 'curriculum')}
                     selectedTopicForQuiz={selectedTopicForQuiz}
                     onClearQuizSelection={() => setSelectedTopicForQuiz(null)}
+                    studyPlan={studyPlan}
+                    onToggleStudyPlanItem={handleToggleStudyItem}
+                    onSetStudyPlan={handleSetStudyPlan}
                   />
                 )}
 
@@ -1129,6 +1313,33 @@ export default function App() {
                   <Billing
                     user={user}
                     onUpgradePremium={handleUpgradePremium}
+                  />
+                )}
+
+                {activeTab === 'target-exam' && (
+                  <TargetExamWorkspace
+                    user={user}
+                    subjects={subjects}
+                    onUpdateUser={(updatedFields) => {
+                      setUser((prev) => {
+                        const updated = { ...prev, ...updatedFields };
+                        saveToDisk(updated, subjects, studyPlan, activityLogs, notifications);
+                        return updated;
+                      });
+                    }}
+                    onUpdateSubjects={(updatedSubjects) => {
+                      setSubjects(updatedSubjects);
+                      saveToDisk(user, updatedSubjects, studyPlan, activityLogs, notifications);
+                    }}
+                    onAwardXp={(amount, cause) => {
+                      awardXp(amount, cause, user);
+                    }}
+                    onSelectTab={setActiveTab}
+                    activityLogs={activityLogs}
+                    onSetActivityLogs={(updatedLogs) => {
+                      setActivityLogs(updatedLogs);
+                      saveToDisk(user, subjects, studyPlan, updatedLogs, notifications);
+                    }}
                   />
                 )}
 

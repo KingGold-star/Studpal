@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   User,
@@ -47,8 +47,16 @@ export default function SettingsPanel({
   // Navigation sidebar items list
   const [activeSubTab, setActiveSubTab] = useState<string>('general');
   const [isEditingProfile, setIsEditingProfile] = useState<boolean>(false);
-  const [editedName, setEditedName] = useState<string>(`${user.firstName} ${user.lastName}`);
+  const [editedName, setEditedName] = useState<string>(
+    user.lastName ? `${user.firstName} ${user.lastName}` : user.firstName
+  );
   const [editedEmail, setEditedEmail] = useState<string>(user.email);
+
+  // Sync state if user prop changes
+  useEffect(() => {
+    setEditedName(user.lastName ? `${user.firstName} ${user.lastName}` : user.firstName);
+    setEditedEmail(user.email);
+  }, [user]);
 
   // Toggle States for Notifications & Preferences
   const [prefStudyHours, setPrefStudyHours] = useState<string>('2:00 PM - 8:00 PM');
