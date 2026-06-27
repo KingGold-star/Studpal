@@ -36,6 +36,7 @@ export default function AICalendar({
   const [currentMonth, setCurrentMonth] = useState(5); // 0-indexed (June = 5)
   const [selectedDay, setSelectedDay] = useState<number | null>(10);
   const [isEventModalOpen, setIsEventModalOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'weekly' | 'monthly'>('monthly');
 
   // Local state-based toast notifications to replace browser alerts
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
@@ -271,6 +272,30 @@ export default function AICalendar({
     });
   }
 
+  // Next month padding to fill up the grid (total of 35 or 42 cells)
+  const totalGridCells = daysGrid.length <= 35 ? 35 : 42;
+  const nextMonthPaddingCount = totalGridCells - daysGrid.length;
+  for (let i = 1; i <= nextMonthPaddingCount; i++) {
+    const yr = currentMonth === 11 ? currentYear + 1 : currentYear;
+    const mo = currentMonth === 11 ? 0 : currentMonth + 1;
+    daysGrid.push({
+      dayNumber: i,
+      isCurrentMonth: false,
+      dateString: `${yr}-${String(mo + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`,
+    });
+  }
+
+  // Segment daysGrid into 7-day weeks for weekly view toggle
+  const weeks: { dayNumber: number; isCurrentMonth: boolean; dateString: string }[][] = [];
+  for (let i = 0; i < daysGrid.length; i += 7) {
+    weeks.push(daysGrid.slice(i, i + 7));
+  }
+
+  const activeWeekIndex = weeks.findIndex((week) =>
+    week.some((cell) => cell.isCurrentMonth && cell.dayNumber === (selectedDay || 10))
+  );
+  const activeWeek = activeWeekIndex !== -1 ? weeks[activeWeekIndex] : weeks[1] || weeks[0];
+
   const handlePrevMonth = () => {
     if (currentMonth === 0) {
       setCurrentMonth(11);
@@ -376,32 +401,58 @@ export default function AICalendar({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Column: Interactive Grid Month Calendar (8-cols) */}
         <div className="lg:col-span-8 bg-white border border-slate-100 p-6 rounded-2xl shadow-sm space-y-4">
-          <div className="flex justify-between items-center pb-2 border-b border-slate-50 font-sans">
-            <h3 className="text-base font-bold text-slate-800">
-              {monthNames[currentMonth]} {currentYear}
-            </h3>
-            <div className="flex space-x-1">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center pb-3 border-b border-slate-100 gap-3 font-sans">
+            <div className="flex items-center space-x-3">
+              <h3 className="text-base font-bold text-slate-800">
+                {monthNames[currentMonth]} {currentYear}
+              </h3>
+              <div className="flex space-x-1">
+                <button
+                  onClick={handlePrevMonth}
+                  className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 transition cursor-pointer"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={() => {
+                    setCurrentYear(2026);
+                    setCurrentMonth(5); // June
+                    setSelectedDay(10);
+                  }}
+                  className="text-[10px] font-bold text-indigo-600 hover:bg-indigo-50 border border-indigo-100 px-2.5 py-1 rounded cursor-pointer"
+                >
+                  Today
+                </button>
+                <button
+                  onClick={handleNextMonth}
+                  className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 transition cursor-pointer"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* View Mode Switcher corresponding with the section inside the button in the image */}
+            <div className="flex bg-slate-50 dark:bg-slate-900/60 p-1 rounded-xl border border-slate-150 dark:border-slate-800 self-start sm:self-auto">
               <button
-                onClick={handlePrevMonth}
-                className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 transition cursor-pointer"
+                onClick={() => setViewMode('weekly')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition select-none cursor-pointer ${
+                  viewMode === 'weekly'
+                    ? 'bg-white dark:bg-slate-800 text-indigo-600 shadow-xs border border-slate-200 dark:border-slate-700'
+                    : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+                }`}
               >
-                <ChevronLeft className="h-4 w-4" />
+                Weekly View
               </button>
               <button
-                onClick={() => {
-                  setCurrentYear(2026);
-                  setCurrentMonth(5); // June
-                  setSelectedDay(10);
-                }}
-                className="text-[10px] font-bold text-indigo-600 hover:bg-indigo-50 border border-indigo-100 px-2.5 py-1 rounded cursor-pointer"
+                onClick={() => setViewMode('monthly')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition select-none cursor-pointer ${
+                  viewMode === 'monthly'
+                    ? 'bg-white dark:bg-slate-800 text-indigo-600 shadow-xs border border-slate-200 dark:border-slate-700'
+                    : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+                }`}
               >
-                Today
-              </button>
-              <button
-                onClick={handleNextMonth}
-                className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 transition cursor-pointer"
-              >
-                <ChevronRight className="h-4 w-4" />
+                Monthly View
               </button>
             </div>
           </div>
@@ -419,7 +470,7 @@ export default function AICalendar({
 
           {/* Days Grid Rendering */}
           <div className="grid grid-cols-7 gap-2" id="grid-days-mesh">
-            {daysGrid.map((cell, idx) => {
+            {(viewMode === 'weekly' ? activeWeek : daysGrid).map((cell, idx) => {
               const occurrences = getEventsForDate(cell.dateString);
               const isSelected = selectedDay === cell.dayNumber && cell.isCurrentMonth;
               const isToday = cell.dateString === '2026-06-10';

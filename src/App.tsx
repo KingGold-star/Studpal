@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   UserProfile,
+  EducationLevel,
   Subject,
   Topic,
   StudyPlanItem,
@@ -386,7 +387,7 @@ export default function App() {
   const [user, setUser] = useState<UserProfile>({
     firstName: 'Alex',
     lastName: 'Miller',
-    email: 'alex.miller@studymaster.edu',
+    email: 'alex.miller@studpal.edu',
     educationLevel: 'Senior Secondary School',
     examGoal: 'Engineering track',
     examTargetDate: 'July 15, 2026',
@@ -444,15 +445,46 @@ export default function App() {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
         setUserUid(firebaseUser.uid);
-        const currentRole = localStorage.getItem('tm_auth_role') as any || 'student';
+        let currentRole = localStorage.getItem('tm_auth_role') as any;
+
+        if (!currentRole && firebaseUser.email) {
+          try {
+            const roleDocRef = doc(db, 'userRoles', firebaseUser.email.toLowerCase().trim());
+            const roleDocSnap = await getDoc(roleDocRef);
+            if (roleDocSnap.exists()) {
+              currentRole = roleDocSnap.data()?.role;
+              if (currentRole) {
+                localStorage.setItem('tm_auth_role', currentRole);
+              }
+            }
+          } catch (e) {
+            console.warn('Error verifying registered email role lookup in sandbox:', e);
+          }
+        }
+
+        if (!currentRole) {
+          // No role selected yet - keep student/parent role null so they are prompted with role selection page
+          setAuthRole(null);
+          setShowAuthGate(true);
+          setIsSyncing(false);
+          return;
+        }
+
         setAuthRole(currentRole);
 
         try {
           setIsSyncing(true);
           const docRef = doc(db, 'users', firebaseUser.uid);
-          const docSnap = await getDoc(docRef);
+          
+          let docSnap;
+          try {
+            docSnap = await getDoc(docRef);
+          } catch (getDocError) {
+            console.warn('Network getDoc failed/offline. Triggering graceful fallback to local storage:', getDocError);
+            throw getDocError;
+          }
 
-          const resolvedEmail = firebaseUser.email || 'learner@studymaster.edu';
+          const resolvedEmail = firebaseUser.email || 'learner@studpal.edu';
           const resolvedName = firebaseUser.displayName || resolvedEmail;
 
           if (docSnap.exists()) {
@@ -486,11 +518,15 @@ export default function App() {
             localStorage.setItem('tm_logs_v1', JSON.stringify(data.activityLogs || []));
             localStorage.setItem('tm_notifications_v1', JSON.stringify(data.notifications || []));
 
-            // Keep database sync in line with updated display parameters
-            await setDoc(docRef, { profile: mergedProfile }, { merge: true });
+            // Keep database sync in line with updated display parameters safely
+            try {
+              await setDoc(docRef, { profile: mergedProfile }, { merge: true });
+            } catch (setDocErr) {
+              console.warn('Could not write back profile updates (offline mode):', setDocErr);
+            }
           } else {
             // Seed defaults on Firestore for first-time login
-            const seedUser = {
+            const seedUser: UserProfile = {
               firstName: resolvedName,
               lastName: '',
               email: resolvedEmail,
@@ -504,22 +540,51 @@ export default function App() {
               badges: ['b-init', 'b-streak'],
               setupComplete: true,
             };
-            await setDoc(docRef, {
-              profile: seedUser,
-              subjects: INITIAL_SUBJECTS,
-              studyPlan: INITIAL_STUDY_PLAN,
-              activityLogs: [
-                { id: 'log-1', title: 'Earned Consistency Medal', description: 'Maintained study streak loops across 4 days', xpEarned: 250, type: 'badge', timestamp: '2026-06-10 14:32' }
-              ],
-              notifications: [
-                { id: 'n-1', title: 'Welcome to Cloud Sync!', description: 'Your academic workspace is now securely persistent in Google Firestore.', read: false, timestamp: new Date().toISOString().slice(0, 10), type: 'system' }
-              ],
-              updatedAt: new Date().toISOString()
-            });
+            try {
+              await setDoc(docRef, {
+                profile: seedUser,
+                subjects: INITIAL_SUBJECTS,
+                studyPlan: INITIAL_STUDY_PLAN,
+                activityLogs: [
+                  { id: 'log-1', title: 'Earned Consistency Medal', description: 'Maintained study streak loops across 4 days', xpEarned: 250, type: 'badge', timestamp: '2026-06-10 14:32' }
+                ],
+                notifications: [
+                  { id: 'n-1', title: 'Welcome to Cloud Sync!', description: 'Your academic workspace is now securely persistent in Google Firestore.', read: false, timestamp: new Date().toISOString().slice(0, 10), type: 'system' }
+                ],
+                updatedAt: new Date().toISOString()
+              });
+            } catch (setDocErr) {
+              console.warn('Failed to seed user document (offline):', setDocErr);
+            }
             setUser(seedUser);
           }
         } catch (error) {
-          console.error('Error hydrating states from Firestore:', error);
+          console.error('Error hydrating states from Firestore, performing local fallback hydration:', error);
+          try {
+            const localUser = localStorage.getItem('tm_user_v1');
+            const localSubjects = localStorage.getItem('tm_subjects_v1');
+            const localPlan = localStorage.getItem('tm_studyplan_v1');
+            const localLogs = localStorage.getItem('tm_logs_v1');
+            const localNotifs = localStorage.getItem('tm_notifications_v1');
+
+            if (localUser) {
+              setUser(JSON.parse(localUser));
+            }
+            if (localSubjects) {
+              setSubjects(JSON.parse(localSubjects));
+            }
+            if (localPlan) {
+              setStudyPlan(JSON.parse(localPlan));
+            }
+            if (localLogs) {
+              setActivityLogs(JSON.parse(localLogs));
+            }
+            if (localNotifs) {
+              setNotifications(JSON.parse(localNotifs));
+            }
+          } catch (localHydrateError) {
+            console.error('Failed to parse fallback cache:', localHydrateError);
+          }
         } finally {
           setIsSyncing(false);
         }
@@ -754,7 +819,7 @@ export default function App() {
     const updatedUser: UserProfile = {
       ...user,
       firstName: name.trim() || 'Learner',
-      educationLevel: level,
+      educationLevel: level as EducationLevel,
       examGoal: goal.trim() || 'Prepare for upcoming examinations',
     };
     setUser(updatedUser);
@@ -798,6 +863,7 @@ export default function App() {
         defaultRole={suggestedGateRole}
         onBackToLanding={() => setShowAuthGate(false)}
         darkMode={darkMode}
+        defaultRegistering={false}
       />
     );
   }
@@ -820,7 +886,7 @@ export default function App() {
           setUser(updatedUser);
           setIsOnboardingOpen(false);
           saveToDisk(updatedUser, subjects, studyPlan, activityLogs, notifications);
-          awardXp(150, 'Completed StudyMaster Academic Personalization Wizard!', updatedUser);
+          awardXp(150, 'Completed StudPal Academic Personalization Wizard!', updatedUser);
         }}
         onCancel={() => {
           setAuthRole(null);
@@ -1121,10 +1187,17 @@ export default function App() {
       </aside>
 
       {/* PRIMARY VIEWER WINDOW STAGE */}
-      <main className="flex-1 p-4 md:p-8 overflow-y-auto min-h-screen text-slate-700" id="primary-main-scroll-panel">
+      <main
+        className={`flex-1 text-slate-700 ${
+          activeTab === 'chat-coach'
+            ? 'p-0 overflow-hidden h-screen flex flex-col'
+            : 'p-4 md:p-8 overflow-y-auto min-h-screen'
+        }`}
+        id="primary-main-scroll-panel"
+      >
         
         {/* Banner notifying guardian supervision or active subscription upgrade suggestions */}
-        {authRole === 'parent' ? (
+        {activeTab !== 'chat-coach' && (authRole === 'parent' ? (
           <div className="mb-6 bg-slate-900 dark:bg-[#02040a] text-white border border-slate-900 dark:border-slate-800 p-4 rounded-xl flex flex-col sm:flex-row justify-between items-center text-xs animate-fade-in shadow-md">
             <span className="mb-2 sm:mb-0 text-left">
               💡 <strong>Authorized Guardian Mode:</strong> You are actively monitoring live grades, active syllabus items, study durations, and streak status for <strong>{user.firstName} {user.lastName}</strong>.
@@ -1145,9 +1218,9 @@ export default function App() {
               Upgrade for $14.99/mo
             </button>
           </div>
-        )}
+        ))}
 
-        <div className="max-w-7xl mx-auto h-full">
+        <div className={activeTab === 'chat-coach' ? 'w-full h-full flex flex-col' : 'max-w-7xl mx-auto h-full'}>
           <AnimatePresence mode="wait">
             {tabLoading ? (
               <motion.div
@@ -1259,6 +1332,7 @@ export default function App() {
                     }}
                     onReorderSubjects={handleReorderSubjects}
                     examGoal={user.examGoal}
+                    examProfiles={user.examProfiles}
                   />
                 )}
 
@@ -1276,6 +1350,14 @@ export default function App() {
                     studyPlan={studyPlan}
                     onToggleStudyPlanItem={handleToggleStudyItem}
                     onSetStudyPlan={handleSetStudyPlan}
+                    user={user}
+                    onUpdateUser={(updatedFields) => {
+                      setUser((prev) => {
+                        const updated = { ...prev, ...updatedFields };
+                        saveToDisk(updated, subjects, studyPlan, activityLogs, notifications);
+                        return updated;
+                      });
+                    }}
                   />
                 )}
 

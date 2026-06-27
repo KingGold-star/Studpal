@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Subject, Topic, StudyPlanItem, Quiz, QuizQuestion } from '../types';
+import { Subject, Topic, StudyPlanItem, Quiz, QuizQuestion, UserProfile } from '../types';
 import {
   Sparkles,
   Loader2,
@@ -35,6 +35,8 @@ import {
   Activity,
   Globe,
   ExternalLink,
+  GraduationCap,
+  Layers,
 } from 'lucide-react';
 
 const generateInstantQuestions = (
@@ -201,6 +203,8 @@ interface AICurriculumProps {
   studyPlan?: StudyPlanItem[];
   onToggleStudyPlanItem?: (id: string) => void;
   onSetStudyPlan?: (newPlan: StudyPlanItem[]) => void;
+  user?: UserProfile;
+  onUpdateUser?: (updatedFields: Partial<UserProfile>) => void;
 }
 
 export default function AICurriculum({
@@ -216,14 +220,16 @@ export default function AICurriculum({
   studyPlan = [],
   onToggleStudyPlanItem,
   onSetStudyPlan,
+  user,
+  onUpdateUser,
 }: AICurriculumProps) {
   const [activeSubTab, setActiveSubTab] = useState<string>(
-    selectedTopicForQuiz ? 'quiz' : initialActiveTab
+    selectedTopicForQuiz ? 'quiz' : (initialActiveTab === 'curriculum' ? 'plan' : initialActiveTab)
   );
 
   // Sync sub-tab if initialActiveTab prop changes
   useEffect(() => {
-    setActiveSubTab(selectedTopicForQuiz ? 'quiz' : initialActiveTab);
+    setActiveSubTab(selectedTopicForQuiz ? 'quiz' : (initialActiveTab === 'curriculum' ? 'plan' : initialActiveTab));
   }, [initialActiveTab, selectedTopicForQuiz]);
 
   // Curriculum Builder states
@@ -284,12 +290,27 @@ export default function AICurriculum({
   // Core AI Study Planner Interactive States
   const [plannerSelectedSubjectIds, setPlannerSelectedSubjectIds] = useState<string[]>([]);
   const [plannerSelectedTopicIds, setPlannerSelectedTopicIds] = useState<string[]>([]);
-  const [plannerExamDate, setPlannerExamDate] = useState<string>('2026-07-20');
+  const [plannerExamDate, setPlannerExamDate] = useState<string>(() => user?.examTargetDate || '2026-07-20');
   const [plannerDailyHours, setPlannerDailyHours] = useState<number>(3);
-  const [plannerBlockDuration, setPlannerBlockDuration] = useState<number>(45);
+  const [plannerBlockDuration, setPlannerBlockDuration] = useState<number>(15);
   const [plannerViewMode, setPlannerViewMode] = useState<'daily' | 'weekly' | 'monthly'>('daily');
   const [plannerSelectedDay, setPlannerSelectedDay] = useState<string>('2026-06-18');
   const [plannerAutoSync, setPlannerAutoSync] = useState<boolean>(true);
+
+  // Synchronize planner target date with user profile target exam date
+  useEffect(() => {
+    if (user?.examTargetDate && user.examTargetDate !== plannerExamDate) {
+      setPlannerExamDate(user.examTargetDate);
+    }
+  }, [user?.examTargetDate]);
+
+  // Propagate planner exam target date back to user profile when changed
+  const handlePlannerExamDateChange = (val: string) => {
+    setPlannerExamDate(val);
+    if (onUpdateUser) {
+      onUpdateUser({ examTargetDate: val });
+    }
+  };
 
   // Auto-populate checklist subjects and topics on load
   useEffect(() => {
@@ -448,7 +469,7 @@ export default function AICurriculum({
   useEffect(() => {
     if (selectedTopicForQuiz && selectedTopicForQuiz.immediateCount) {
       const runImmediateQuiz = () => {
-        const count = selectedTopicForQuiz.immediateCount || 10;
+        const count = selectedTopicForQuiz.immediateCount || 30;
         setUserAnswers({});
         setQuizSubmitted(false);
         setQuizScore(null);
@@ -884,37 +905,11 @@ export default function AICurriculum({
 
   return (
     <div className="space-y-6 text-left" id="ai-curriculum-root">
-      {/* Tab select bar */}
+      {/* Tab select bar / Header */}
       {initialActiveTab !== 'quiz' && (
-        <div className="flex border-b border-slate-100 bg-white p-2 rounded-xl shadow-sm space-x-1 font-sans">
-          <button
-            onClick={() => {
-              setActiveSubTab('curriculum');
-              if (onClearQuizSelection) onClearQuizSelection();
-            }}
-            className={`flex-1 py-2 text-xs font-semibold rounded-lg flex items-center justify-center space-x-1.5 transition cursor-pointer ${
-              activeSubTab === 'curriculum'
-                ? 'bg-indigo-600 text-white shadow'
-                : 'text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            <Compass className="h-4 w-4" />
-            <span>Syllabus Builder</span>
-          </button>
-          <button
-            onClick={() => {
-              setActiveSubTab('plan');
-              if (onClearQuizSelection) onClearQuizSelection();
-            }}
-            className={`flex-1 py-2 text-xs font-semibold rounded-lg flex items-center justify-center space-x-1.5 transition cursor-pointer ${
-              activeSubTab === 'plan'
-                ? 'bg-indigo-600 text-white shadow'
-                : 'text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            <Calendar className="h-4 w-4" />
-            <span>AI Study Planner</span>
-          </button>
+        <div className="flex items-center justify-center space-x-2 font-sans" id="planner-header">
+          <Calendar className="h-5 w-5 text-indigo-600" />
+          <h2 className="text-base font-bold text-slate-900">AI Study Planner</h2>
         </div>
       )}
 
@@ -1137,6 +1132,52 @@ export default function AICurriculum({
               </p>
             </div>
 
+            {/* Live Target Exam Connection Status Card */}
+            {user && (
+              <motion.div 
+                whileHover={{ y: -1 }}
+                className="bg-indigo-50/55 dark:bg-slate-900/40 p-4 rounded-2xl border border-indigo-100/50 dark:border-slate-800/60 text-xs space-y-3 shadow-xs"
+                id="study-planner-target-exam-sync-card"
+              >
+                <div className="flex items-center justify-between border-b border-indigo-100/30 dark:border-slate-800/40 pb-2">
+                  <span className="font-bold text-indigo-900 dark:text-indigo-300 uppercase tracking-widest font-sans text-[10px] flex items-center">
+                    <Target className="h-3.5 w-3.5 mr-1 text-indigo-500 animate-pulse" />
+                    Target Exam Connection
+                  </span>
+                  <button
+                    onClick={() => onSelectTab('target-exam')}
+                    className="text-[10px] text-indigo-650 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 font-bold underline cursor-pointer transition"
+                  >
+                    Edit Profile
+                  </button>
+                </div>
+                <div className="space-y-2 text-slate-600 dark:text-slate-400 leading-relaxed font-sans">
+                  <p className="flex items-start">
+                    <span className="text-slate-400 dark:text-slate-500 mr-1.5 shrink-0">🎯</span>
+                    <span>Focus: <strong className="text-slate-800 dark:text-slate-200">{user.examGoal || 'Not set'}</strong></span>
+                  </p>
+                  <p className="flex items-start">
+                    <span className="text-slate-400 dark:text-slate-500 mr-1.5 shrink-0">🎓</span>
+                    <span>Level: <span className="font-semibold text-slate-700 dark:text-slate-300">{user.educationLevel || 'Undergraduate'}</span></span>
+                  </p>
+                  <p className="flex items-start">
+                    <span className="text-slate-400 dark:text-slate-500 mr-1.5 shrink-0">⏰</span>
+                    <span>Commitments: <span className="font-semibold text-slate-700 dark:text-slate-300">{user.fixedCommitments?.length || 0} active constraints</span></span>
+                  </p>
+                  {user.learningStyles && user.learningStyles.length > 0 && (
+                    <p className="flex items-start">
+                      <span className="text-slate-400 dark:text-slate-500 mr-1.5 shrink-0">🧠</span>
+                      <span>Styles: <span className="font-semibold text-slate-700 dark:text-slate-300">{user.learningStyles.join(', ')}</span></span>
+                    </p>
+                  )}
+                </div>
+                <div className="pt-1 text-[10px] text-slate-400 font-mono italic flex items-center">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 mr-1.5 animate-ping" />
+                  Live synced with Target Exam Workspace
+                </div>
+              </motion.div>
+            )}
+
             {/* Custom Interactive Syllabus Checklist */}
             <div className="space-y-3">
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider font-mono">
@@ -1232,8 +1273,8 @@ export default function AICurriculum({
                   <input
                     type="date"
                     value={plannerExamDate}
-                    onChange={(e) => setPlannerExamDate(e.target.value)}
-                    className="w-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:border-indigo-500"
+                    onChange={(e) => handlePlannerExamDateChange(e.target.value)}
+                    className="w-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:border-indigo-500 cursor-pointer"
                   />
                 </div>
               </div>
@@ -1265,9 +1306,11 @@ export default function AICurriculum({
                     onChange={(e) => setPlannerBlockDuration(Number(e.target.value))}
                     className="w-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 text-slate-700 dark:text-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 cursor-pointer"
                   >
-                    <option value="30">30 mins</option>
-                    <option value="45">45 mins</option>
-                    <option value="60">60 mins</option>
+                    <option value="5">5 mins</option>
+                    <option value="10">10 mins</option>
+                    <option value="15">15 mins</option>
+                    <option value="20">20 mins</option>
+                    <option value="25">25 mins</option>
                   </select>
                 </div>
               </div>
@@ -1454,7 +1497,7 @@ export default function AICurriculum({
                     Visualizing scheduled blocks for the week of June 15, 2026 to June 21, 2026.
                   </p>
 
-                  <div className="grid grid-cols-1 md:grid-cols-7 gap-3">
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(110px,1fr))] gap-3">
                     {[
                       { name: 'Mon', date: '2026-06-15' },
                       { name: 'Tue', date: '2026-06-16' },
@@ -1476,7 +1519,7 @@ export default function AICurriculum({
                             setPlannerSelectedDay(dayItem.date);
                             setPlannerViewMode('daily');
                           }}
-                          className={`border p-3.5 rounded-xl text-left cursor-pointer transition select-none flex flex-col justify-between h-36 ${
+                          className={`border p-2.5 rounded-xl text-left cursor-pointer transition select-none flex flex-col justify-between aspect-square w-full ${
                             isToday
                               ? 'border-indigo-500 bg-indigo-50/10 dark:bg-indigo-950/10 relative shadow-sm ring-1 ring-indigo-500/20'
                               : 'border-slate-100 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-900 bg-slate-50/20 dark:bg-slate-900/10'
@@ -1575,7 +1618,7 @@ export default function AICurriculum({
                                 setPlannerSelectedDay(dStr);
                                 setPlannerViewMode('daily');
                               }}
-                              className={`h-11 rounded-lg flex flex-col items-center justify-between p-1.5 cursor-pointer hover:opacity-85 transition select-none ${bgTint} ${
+                              className={`aspect-square w-full rounded-lg flex flex-col items-center justify-between p-1.5 cursor-pointer hover:opacity-85 transition select-none ${bgTint} ${
                                 isToday ? 'ring-2 ring-indigo-500 ring-offset-1 dark:ring-offset-slate-900' : ''
                               }`}
                               title={`${dayTasks.length} study tasks scheduled on ${dStr}`}
@@ -1604,8 +1647,8 @@ export default function AICurriculum({
                       </h4>
                       <div className="grid grid-cols-7 gap-2">
                         {/* July starts on Wednesday, so let's insert 2 empty placeholders so days line up correctly under Mon/Tue/Wed columns! */}
-                        <div className="h-11 border border-dashed border-slate-50 dark:border-slate-850 opacity-10"></div>
-                        <div className="h-11 border border-dashed border-slate-50 dark:border-slate-850 opacity-10"></div>
+                        <div className="aspect-square w-full border border-dashed border-slate-50 dark:border-slate-800/20 opacity-10 rounded-lg"></div>
+                        <div className="aspect-square w-full border border-dashed border-slate-50 dark:border-slate-800/20 opacity-10 rounded-lg"></div>
                         {Array.from({ length: 31 }).map((_, index) => {
                           const dayNum = index + 1;
                           const dStr = `2026-07-${dayNum < 10 ? '0' + dayNum : dayNum}`;
@@ -1635,7 +1678,7 @@ export default function AICurriculum({
                                 setPlannerSelectedDay(dStr);
                                 setPlannerViewMode('daily');
                               }}
-                              className={`h-11 rounded-lg flex flex-col items-center justify-between p-1.5 cursor-pointer hover:opacity-85 transition select-none ${bgTint} ${
+                              className={`aspect-square w-full rounded-lg flex flex-col items-center justify-between p-1.5 cursor-pointer hover:opacity-85 transition select-none ${bgTint} ${
                                 isExamDay ? 'ring-2 ring-red-500 bg-red-50 dark:bg-red-950/10 text-red-650 animate-pulse font-bold' : ''
                               }`}
                               title={`${isExamDay ? 'EXAM DATE! ' : ''}${dayTasks.length} study tasks scheduled on ${dStr}`}

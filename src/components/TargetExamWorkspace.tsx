@@ -46,31 +46,102 @@ export default function TargetExamWorkspace({
   // 1. Core Profile Local States
   const [studentName, setStudentName] = useState(user.firstName || '');
   const [email, setEmail] = useState(user.email || '');
-  const [academicLevel, setAcademicLevel] = useState(user.educationLevel || 'University');
-  const [examGoal, setExamGoal] = useState(user.examGoal || '');
 
-  // 2. Fixed Commitments Local State
-  const [commitments, setCommitments] = useState(
-    user.fixedCommitments || [
-      { id: 'fc-1', label: 'Lectures', day: 'Mon-Fri', start: '9am', end: '12pm' },
-      { id: 'fc-2', label: 'Part-Time Job', day: 'Tue/Thu', start: '2pm', end: '6pm' }
-    ]
-  );
+  // 1b. Support for Multiple Exam Profiles
+  const [examProfiles, setExamProfiles] = useState(() => {
+    if (user.examProfiles && user.examProfiles.length > 0) {
+      return user.examProfiles;
+    }
+    return [
+      {
+        id: 'default-exam',
+        examGoal: user.examGoal || 'Engineering track',
+        academicLevel: user.educationLevel || 'University',
+        commitments: user.fixedCommitments || [
+          { id: 'fc-1', label: 'Lectures', day: 'Mon-Fri', start: '9am', end: '12pm' },
+          { id: 'fc-2', label: 'Part-Time Job', day: 'Tue/Thu', start: '2pm', end: '6pm' }
+        ],
+        learningStyles: user.learningStyles || ['Visual'],
+        studyEnvironment: user.studyEnvironment || ['Quiet'],
+        deadlines: user.upcomingDeadlines || [
+          { id: 'dl-1', description: 'Calculus Midterm', subject: 'Calculus III', dueDate: 'Oct 15', time: '11:59pm' },
+          { id: 'dl-2', description: 'Assignment/Exam', subject: 'Data Structures', dueDate: 'Nov 02', time: '11:59pm' }
+        ]
+      }
+    ];
+  });
+
+  const [activeProfileId, setActiveProfileId] = useState(() => {
+    return user.currentExamProfileId || (user.examProfiles && user.examProfiles[0]?.id) || 'default-exam';
+  });
+
+  const activeProfile = examProfiles.find(p => p.id === activeProfileId) || examProfiles[0] || {
+    id: 'default-exam',
+    examGoal: user.examGoal || 'Engineering track',
+    academicLevel: user.educationLevel || 'University',
+    commitments: [],
+    learningStyles: ['Visual'],
+    studyEnvironment: ['Quiet'],
+    deadlines: []
+  };
+
+  const [academicLevel, setAcademicLevel] = useState(activeProfile.academicLevel || 'University');
+  const [examGoal, setExamGoal] = useState(activeProfile.examGoal || '');
+  const [commitments, setCommitments] = useState(activeProfile.commitments || []);
+  const [learningStyles, setLearningStyles] = useState(activeProfile.learningStyles || ['Visual']);
+  const [studyEnvironment, setStudyEnvironment] = useState(activeProfile.studyEnvironment || ['Quiet']);
+  const [deadlines, setDeadlines] = useState(activeProfile.deadlines || []);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [limitError, setLimitError] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(null);
+
+  const validateForm = (): boolean => {
+    if (!examGoal || !examGoal.trim()) {
+      setValidationError("Academic target / Exam goal cannot be empty. Please enter your study focus.");
+      return false;
+    }
+    for (const c of commitments) {
+      if (!c.label || !c.label.trim()) {
+        setValidationError("Commitment label cannot be empty.");
+        return false;
+      }
+      if (!c.start || !c.start.trim()) {
+        setValidationError(`Start time for commitment '${c.label}' cannot be empty.`);
+        return false;
+      }
+      if (!c.end || !c.end.trim()) {
+        setValidationError(`End time for commitment '${c.label}' cannot be empty.`);
+        return false;
+      }
+    }
+    if (learningStyles.length === 0) {
+      setValidationError("At least one learning style preference must be selected.");
+      return false;
+    }
+    if (studyEnvironment.length === 0) {
+      setValidationError("At least one preferred study environment must be selected.");
+      return false;
+    }
+    for (const dl of deadlines) {
+      if (!dl.description || !dl.description.trim()) {
+        setValidationError("Deadline description cannot be empty.");
+        return false;
+      }
+      if (!dl.dueDate || !dl.dueDate.trim()) {
+        setValidationError(`Due date for deadline '${dl.description}' cannot be empty.`);
+        return false;
+      }
+      if (!dl.time || !dl.time.trim()) {
+        setValidationError(`Time for deadline '${dl.description}' cannot be empty.`);
+        return false;
+      }
+    }
+    setValidationError(null);
+    return true;
+  };
 
   // 3. Subjects to Cover Local State
   const [formSubjects, setFormSubjects] = useState<Subject[]>([]);
-
-  // 4. Learning Style Preferences Local State
-  const [learningStyles, setLearningStyles] = useState<string[]>(user.learningStyles || ['Visual']);
-  const [studyEnvironment, setStudyEnvironment] = useState<string[]>(user.studyEnvironment || ['Quiet']);
-
-  // 5. Upcoming Deadlines Local State
-  const [deadlines, setDeadlines] = useState(
-    user.upcomingDeadlines || [
-      { id: 'dl-1', description: 'Calculus Midterm', subject: 'Calculus III', dueDate: 'Oct 15', time: '11:59pm' },
-      { id: 'dl-2', description: 'Assignment/Exam', subject: 'Data Structures', dueDate: 'Nov 02', time: '11:59pm' }
-    ]
-  );
 
   // Auto-saved confirmation flash indicator
   const [isSaving, setIsSaving] = useState(false);
@@ -80,25 +151,29 @@ export default function TargetExamWorkspace({
   useEffect(() => {
     setStudentName(user.firstName || '');
     setEmail(user.email || '');
-    if (user.educationLevel) {
-      setAcademicLevel(user.educationLevel);
-    }
-    if (user.fixedCommitments) {
-      setCommitments(user.fixedCommitments);
-    }
-    if (user.learningStyles) {
-      setLearningStyles(user.learningStyles);
-    }
-    if (user.studyEnvironment) {
-      setStudyEnvironment(user.studyEnvironment);
-    }
-    if (user.upcomingDeadlines) {
-      setDeadlines(user.upcomingDeadlines);
-    }
-    if (user.examGoal !== undefined) {
-      setExamGoal(user.examGoal || '');
+    if (user.examProfiles && user.examProfiles.length > 0) {
+      if (JSON.stringify(user.examProfiles) !== JSON.stringify(examProfiles)) {
+        setExamProfiles(user.examProfiles);
+      }
+      if (user.currentExamProfileId && user.currentExamProfileId !== activeProfileId) {
+        setActiveProfileId(user.currentExamProfileId);
+      }
     }
   }, [user]);
+
+  // Synchronize deep local states when the active exam profile shifts
+  useEffect(() => {
+    const profile = examProfiles.find(p => p.id === activeProfileId) || examProfiles[0];
+    if (profile) {
+      setExamGoal(profile.examGoal || '');
+      if (profile.academicLevel) setAcademicLevel(profile.academicLevel);
+      if (profile.commitments) setCommitments(profile.commitments);
+      if (profile.learningStyles) setLearningStyles(profile.learningStyles);
+      if (profile.studyEnvironment) setStudyEnvironment(profile.studyEnvironment);
+      if (profile.deadlines) setDeadlines(profile.deadlines);
+      setValidationError(null);
+    }
+  }, [activeProfileId, examProfiles]);
 
   // Seeding default mock subjects if global subjects array has no elements
   useEffect(() => {
@@ -141,41 +216,50 @@ export default function TargetExamWorkspace({
     }, 380);
   }, [onUpdateUser, onUpdateSubjects]);
 
+  // Save changes specifically targeted to the currently active exam configuration model
+  const updateActiveProfile = (updatedFields: Partial<typeof examProfiles[0]>) => {
+    const nextProfiles = examProfiles.map(p => {
+      if (p.id === activeProfileId) {
+        return { ...p, ...updatedFields };
+      }
+      return p;
+    });
+    setExamProfiles(nextProfiles);
+
+    const active = nextProfiles.find(p => p.id === activeProfileId) || nextProfiles[0];
+
+    triggerAutoSave({
+      examProfiles: nextProfiles,
+      currentExamProfileId: activeProfileId,
+      examGoal: active.examGoal,
+      educationLevel: active.academicLevel as any,
+      fixedCommitments: active.commitments,
+      learningStyles: active.learningStyles,
+      studyEnvironment: active.studyEnvironment,
+      upcomingDeadlines: active.deadlines
+    }, formSubjects);
+  };
+
   // Handle updates to profile text controls
   const handleProfileChange = (field: string, val: string) => {
-    let nextUserFields: Partial<UserProfile> = {};
     if (field === 'name') {
       setStudentName(val);
-      nextUserFields = { firstName: val };
+      triggerAutoSave({ firstName: val }, formSubjects);
     } else if (field === 'email') {
       setEmail(val);
-      nextUserFields = { email: val };
+      triggerAutoSave({ email: val }, formSubjects);
     } else if (field === 'level') {
       setAcademicLevel(val as any);
-      nextUserFields = { educationLevel: val as any };
+      updateActiveProfile({ academicLevel: val as any });
     }
-
-    // Merge in unchanged array states
-    triggerAutoSave({
-      ...nextUserFields,
-      fixedCommitments: commitments,
-      learningStyles,
-      studyEnvironment,
-      upcomingDeadlines: deadlines,
-      examGoal: examGoal
-    }, formSubjects);
+    setValidationError(null);
   };
 
   // Handler for target exam input changes
   const handleExamGoalChange = (val: string) => {
     setExamGoal(val);
-    triggerAutoSave({
-      examGoal: val,
-      fixedCommitments: commitments,
-      learningStyles,
-      studyEnvironment,
-      upcomingDeadlines: deadlines
-    }, formSubjects);
+    updateActiveProfile({ examGoal: val });
+    setValidationError(null);
   };
 
   // Section 2: Fixed Commitments Handlers
@@ -187,7 +271,8 @@ export default function TargetExamWorkspace({
       return c;
     });
     setCommitments(updated);
-    triggerAutoSave({ fixedCommitments: updated }, formSubjects);
+    updateActiveProfile({ commitments: updated });
+    setValidationError(null);
   };
 
   const addCommitmentRow = () => {
@@ -200,7 +285,7 @@ export default function TargetExamWorkspace({
     };
     const updated = [...commitments, newRow];
     setCommitments(updated);
-    triggerAutoSave({ fixedCommitments: updated }, formSubjects);
+    updateActiveProfile({ commitments: updated });
     onAwardXp(15, 'Scheduled a new weekly commitment!');
   };
 
@@ -208,7 +293,7 @@ export default function TargetExamWorkspace({
     if (commitments.length <= 1) return;
     const updated = commitments.slice(0, -1);
     setCommitments(updated);
-    triggerAutoSave({ fixedCommitments: updated }, formSubjects);
+    updateActiveProfile({ commitments: updated });
   };
 
   // Section 3: Subject Handlers
@@ -248,23 +333,33 @@ export default function TargetExamWorkspace({
   const toggleLearningStyle = (style: string) => {
     let updated: string[];
     if (learningStyles.includes(style)) {
+      if (learningStyles.length <= 1) {
+        // Enforce that at least one selection is required (not optional)
+        return;
+      }
       updated = learningStyles.filter(s => s !== style);
     } else {
       updated = [...learningStyles, style];
     }
     setLearningStyles(updated);
-    triggerAutoSave({ learningStyles: updated }, formSubjects);
+    updateActiveProfile({ learningStyles: updated });
+    setValidationError(null);
   };
 
   const toggleStudyEnv = (env: string) => {
     let updated: string[];
     if (studyEnvironment.includes(env)) {
+      if (studyEnvironment.length <= 1) {
+        // Enforce that at least one selection is required (not optional)
+        return;
+      }
       updated = studyEnvironment.filter(e => e !== env);
     } else {
       updated = [...studyEnvironment, env];
     }
     setStudyEnvironment(updated);
-    triggerAutoSave({ studyEnvironment: updated }, formSubjects);
+    updateActiveProfile({ studyEnvironment: updated });
+    setValidationError(null);
   };
 
   // Section 5: Upcoming Deadlines Handlers
@@ -276,7 +371,8 @@ export default function TargetExamWorkspace({
       return dl;
     });
     setDeadlines(updated);
-    triggerAutoSave({ upcomingDeadlines: updated }, formSubjects);
+    updateActiveProfile({ deadlines: updated });
+    setValidationError(null);
   };
 
   const addDeadlineRow = () => {
@@ -289,7 +385,7 @@ export default function TargetExamWorkspace({
     };
     const updated = [...deadlines, newDl];
     setDeadlines(updated);
-    triggerAutoSave({ upcomingDeadlines: updated }, formSubjects);
+    updateActiveProfile({ deadlines: updated });
     onAwardXp(15, 'Added academic tracker milestone target deadline!');
   };
 
@@ -297,7 +393,7 @@ export default function TargetExamWorkspace({
     if (deadlines.length <= 1) return;
     const updated = deadlines.filter(dl => dl.id !== id);
     setDeadlines(updated);
-    triggerAutoSave({ upcomingDeadlines: updated }, formSubjects);
+    updateActiveProfile({ deadlines: updated });
   };
 
   return (
@@ -334,64 +430,223 @@ export default function TargetExamWorkspace({
         </div>
       </div>
 
-      {/* Main Single Card Box target selector */}
-      <div 
-        id="personal-academic-form-master-box" 
-        className="bg-[#FAF9F5] dark:bg-[#0c1017] border border-[#EBEAE4] dark:border-slate-800/90 rounded-[2.5rem] p-6 sm:p-10 shadow-2xl shadow-amber-950/5 space-y-12 relative overflow-hidden text-left"
-      >
+      {/* Dynamic Exam Tracks Swapper and Floating Add Button */}
+      <div className="relative">
+        {limitError && (
+          <div className="mb-4 p-3.5 rounded-2xl bg-indigo-50/90 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 text-indigo-800 dark:text-indigo-300 text-xs font-semibold font-sans flex items-center justify-between shadow-sm animate-in fade-in slide-in-from-top-2 duration-200">
+            <span className="flex items-center">
+              <span className="mr-2 text-sm">⚠️</span>
+              {limitError}
+            </span>
+            <button
+              type="button"
+              onClick={() => setLimitError(null)}
+              className="ml-3 font-extrabold text-indigo-500 hover:text-indigo-700 dark:hover:text-indigo-200 px-2 cursor-pointer transition-all hover:scale-110"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+          {/* Exam tabs swapper */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mr-1.5 font-sans">
+              Active Study Tracks:
+            </span>
+            {examProfiles.map((p) => {
+              const isCurrent = p.id === activeProfileId;
+              return (
+                <div key={p.id} className="relative group flex items-center">
+                  <button
+                    type="button"
+                    onClick={() => setActiveProfileId(p.id)}
+                    className={`px-4 py-2 text-xs font-bold font-sans rounded-2xl transition-all duration-150 cursor-pointer ${
+                      isCurrent
+                        ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/10'
+                        : 'bg-slate-100 hover:bg-slate-200/80 dark:bg-[#0c1017] dark:hover:bg-slate-900 text-slate-650 dark:text-slate-300 border border-slate-200/60 dark:border-slate-800/50'
+                    }`}
+                  >
+                    {p.examGoal || 'Untitled Goal'}
+                  </button>
+                  {examProfiles.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeleteConfirmId(p.id);
+                      }}
+                      className="absolute -top-2 -right-2 h-5 w-5 bg-rose-500 hover:bg-rose-600 text-white rounded-full flex items-center justify-center text-xs font-black cursor-pointer shadow-md transition-all duration-150 hover:scale-110 z-10"
+                      title="Remove this exam tracker"
+                    >
+                      ×
+                    </button>
+                  )}
+                  {/* Sleek inline custom speech-bubble confirmation popup */}
+                  {deleteConfirmId === p.id && (
+                    <div className="absolute left-1/2 -translate-x-1/2 -top-16 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2.5 rounded-xl flex flex-col items-center justify-center space-y-1.5 z-40 shadow-xl min-w-[155px] animate-in fade-in zoom-in-95 duration-150">
+                      <span className="text-[10px] font-extrabold font-sans text-slate-705 dark:text-slate-300 text-center leading-tight">
+                        Delete this track?
+                      </span>
+                      <div className="flex items-center space-x-2 w-full justify-center">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const remaining = examProfiles.filter(item => item.id !== p.id);
+                            setExamProfiles(remaining);
+                            const nextActive = remaining[0]?.id || 'default-exam';
+                            setActiveProfileId(nextActive);
+                            
+                            const active = remaining[0] || {
+                              id: 'default-exam',
+                              examGoal: 'Engineering track',
+                              academicLevel: 'University',
+                              commitments: [],
+                              learningStyles: ['Visual'],
+                              studyEnvironment: ['Quiet'],
+                              deadlines: []
+                            };
+                            
+                            triggerAutoSave({
+                              examProfiles: remaining,
+                              currentExamProfileId: nextActive,
+                              examGoal: active.examGoal,
+                              educationLevel: active.academicLevel as any,
+                              fixedCommitments: active.commitments,
+                              learningStyles: active.learningStyles,
+                              studyEnvironment: active.studyEnvironment,
+                              upcomingDeadlines: active.deadlines
+                            }, formSubjects);
+                            
+                            setDeleteConfirmId(null);
+                          }}
+                          className="px-2 py-1 bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold rounded-lg cursor-pointer transition-colors"
+                        >
+                          Delete
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDeleteConfirmId(null);
+                          }}
+                          className="px-2 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-bold rounded-lg cursor-pointer transition-colors"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                      {/* Small arrow bubble pointer pointing down to the delete button */}
+                      <div className="w-2 h-2 bg-white dark:bg-slate-900 border-r border-b border-slate-200 dark:border-slate-800 rotate-45 absolute -bottom-1 left-1/2 -translate-x-1/2" />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Plus Button to create another exam track profile */}
+          <button
+            type="button"
+            id="add-new-exam-form-floating-btn"
+            onClick={() => {
+              if (examProfiles.length >= 6) {
+                setLimitError("Maximum of 6 active study tracks reached (1 initial + 5 additional). Please delete a track if you need to add a new one!");
+                return;
+              }
+              setLimitError(null);
+
+              const newId = `exam-${Date.now()}`;
+              const newProfile = {
+                id: newId,
+                examGoal: 'New Exam Goal',
+                academicLevel: 'University' as any,
+                commitments: [
+                  { id: `fc-1-${newId}`, label: 'Lectures', day: 'Mon-Fri', start: '9am', end: '12pm' },
+                  { id: `fc-2-${newId}`, label: 'Part-Time Job', day: 'Tue/Thu', start: '2pm', end: '6pm' }
+                ],
+                learningStyles: ['Visual'],
+                studyEnvironment: ['Quiet'],
+                deadlines: [
+                  { id: `dl-1-${newId}`, description: 'Preparation Target', subject: 'Custom Subject', dueDate: 'Oct 15', time: '11:59pm' }
+                ]
+              };
+
+              const nextProfiles = [...examProfiles, newProfile];
+              setExamProfiles(nextProfiles);
+              setActiveProfileId(newId);
+
+              // Set local states immediately
+              setExamGoal(newProfile.examGoal);
+              setAcademicLevel(newProfile.academicLevel);
+              setCommitments(newProfile.commitments);
+              setLearningStyles(newProfile.learningStyles);
+              setStudyEnvironment(newProfile.studyEnvironment);
+              setDeadlines(newProfile.deadlines);
+
+              triggerAutoSave({
+                examProfiles: nextProfiles,
+                currentExamProfileId: newId,
+                examGoal: newProfile.examGoal,
+                educationLevel: newProfile.academicLevel,
+                fixedCommitments: newProfile.commitments,
+                learningStyles: newProfile.learningStyles,
+                studyEnvironment: newProfile.studyEnvironment,
+                upcomingDeadlines: newProfile.deadlines
+              }, formSubjects);
+
+              onAwardXp(30, 'Created a brand new target exam preparation track folder!');
+            }}
+            className="sm:self-center self-start bg-indigo-50 hover:bg-indigo-100/90 dark:bg-indigo-950/20 dark:hover:bg-indigo-900/40 text-indigo-700 dark:text-indigo-400 border border-indigo-100/80 dark:border-indigo-900/60 px-3.5 py-1.5 rounded-full shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer active:scale-95 flex items-center justify-center space-x-1.5 z-20 text-xs font-sans font-extrabold tracking-tight select-none shrink-0"
+            title="Add another study track"
+          >
+            <Plus className="h-4 w-4 stroke-[3]" />
+            <span className="text-[11px] font-sans font-extrabold tracking-tight select-none">
+              Add Study Track
+            </span>
+          </button>
+        </div>
+
+        {/* Main Single Card Box target selector */}
+        <div 
+          id="personal-academic-form-master-box" 
+          className="bg-white dark:bg-[#0c1017] border border-[#EBEAE4] dark:border-slate-800/90 rounded-[2.5rem] p-6 sm:p-10 shadow-2xl shadow-amber-950/5 space-y-12 relative overflow-hidden text-left"
+        >
         <div className="absolute top-0 right-0 h-40 w-40 bg-radial from-amber-500/5 dark:from-indigo-505/10 to-transparent pointer-events-none rounded-full" />
         
+        {validationError && (
+          <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 text-rose-800 dark:text-rose-300 text-xs font-semibold font-sans flex items-center justify-between shadow-xs animate-in fade-in slide-in-from-top-2 duration-200">
+            <span className="flex items-center">
+              <span className="text-base mr-2">❌</span>
+              <span><strong>Form Validation Failed:</strong> {validationError} All fields are necessary and none of them is optional.</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setValidationError(null)}
+              className="ml-3 font-extrabold text-rose-500 hover:text-rose-700 dark:hover:text-rose-200 px-2 cursor-pointer transition-all"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
         <form onSubmit={(e) => e.preventDefault()} className="space-y-12" id="personalization-academic-input-form">
-          
-          {/* SECTION 1: PERSONAL INFORMATION */}
+                    {/* SECTION 1: PERSONAL INFORMATION */}
           <section className="space-y-6" id="wizard-section-1">
             <div className="flex items-center space-x-3.5">
               <span className="h-8 w-8 rounded-full bg-[#111827] text-white font-extrabold flex items-center justify-center text-sm shadow-md" id="s1-badge">
                 1
               </span>
               <h2 className="text-base sm:text-lg font-black tracking-wider text-slate-900 dark:text-white uppercase font-sans">
-                Personal Information
+                Academic Level
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-1">
-              {/* Name Input */}
-              <div className="space-y-2">
-                <label className="flex items-center text-xs font-bold text-slate-505 dark:text-slate-400 uppercase tracking-widest font-sans" htmlFor="student-name-input">
-                  <User className="h-4 w-4 mr-1.5 text-slate-400 shrink-0" />
-                  Student Name
-                </label>
-                <input
-                  type="text"
-                  id="student-name-input"
-                  value={studentName}
-                  onChange={(e) => handleProfileChange('name', e.target.value)}
-                  placeholder="Full Name"
-                  className="w-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#07090e] px-4 py-3 rounded-2xl text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all font-medium text-sm"
-                />
-              </div>
-
-              {/* Email Input */}
-              <div className="space-y-2">
-                <label className="flex items-center text-xs font-bold text-slate-505 dark:text-slate-400 uppercase tracking-widest font-sans" htmlFor="student-email-input">
-                  <Mail className="h-4 w-4 mr-1.5 text-slate-400 shrink-0" />
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  id="student-email-input"
-                  value={email}
-                  onChange={(e) => handleProfileChange('email', e.target.value)}
-                  placeholder="email@example.com"
-                  className="w-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#07090e] px-4 py-3 rounded-2xl text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all font-medium text-sm"
-                />
-              </div>
-
+            <div className="max-w-md pt-1">
               {/* Academic Level dropdown select */}
               <div className="space-y-2">
-                <label className="flex items-center text-xs font-bold text-slate-505 dark:text-slate-400 uppercase tracking-widest font-sans" htmlFor="student-academic-level-select">
+                <label className="flex items-center text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest font-sans" htmlFor="student-academic-level-select">
                   <GraduationCap className="h-4 w-4 mr-1.5 text-slate-400 shrink-0" />
-                  Academic Level
+                  Select Academic Level <span className="text-red-500 ml-1 text-sm font-bold">*</span>
                 </label>
                 <select
                   id="student-academic-level-select"
@@ -415,7 +670,7 @@ export default function TargetExamWorkspace({
                 2
               </span>
               <h2 className="text-base sm:text-lg font-black tracking-wider text-slate-900 dark:text-white uppercase font-sans">
-                Fixed Commitments (Weekly)
+                Fixed Commitments (Weekly) <span className="text-red-500 ml-1 text-sm font-bold">*</span>
               </h2>
             </div>
 
@@ -443,11 +698,16 @@ export default function TargetExamWorkspace({
                       </div>
                       <input
                         type="text"
+                        required
                         id={`commitment-label-input-${c.id}`}
                         value={c.label}
                         onChange={(e) => handleCommitmentChange(c.id, 'label', e.target.value)}
                         placeholder="Commitment"
-                        className="w-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#07090e] pl-10 pr-3.5 py-2.5 rounded-2xl text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 text-sm font-medium transition-all"
+                        className={`w-full border bg-white dark:bg-[#07090e] pl-10 pr-3.5 py-2.5 rounded-2xl text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 text-sm font-medium transition-all ${
+                          !c.label || !c.label.trim()
+                            ? 'border-red-300 dark:border-red-900/60 focus:ring-red-500/20 focus:border-red-500'
+                            : 'border-slate-200 dark:border-slate-800 focus:ring-cyan-500/20 focus:border-cyan-500'
+                        }`}
                       />
                     </div>
 
@@ -478,11 +738,16 @@ export default function TargetExamWorkspace({
                     <div>
                       <input
                         type="text"
+                        required
                         id={`commitment-start-input-${c.id}`}
                         value={c.start}
                         onChange={(e) => handleCommitmentChange(c.id, 'start', e.target.value)}
                         placeholder="9am"
-                        className="w-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#07090e] px-4 py-2.5 rounded-2xl text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 text-sm font-medium transition-all"
+                        className={`w-full border bg-white dark:bg-[#07090e] px-4 py-2.5 rounded-2xl text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 text-sm font-medium transition-all ${
+                          !c.start || !c.start.trim()
+                            ? 'border-red-300 dark:border-red-900/60 focus:ring-red-500/20 focus:border-red-500'
+                            : 'border-slate-200 dark:border-slate-800 focus:ring-cyan-500/20 focus:border-cyan-500'
+                        }`}
                       />
                     </div>
 
@@ -490,11 +755,16 @@ export default function TargetExamWorkspace({
                     <div>
                       <input
                         type="text"
+                        required
                         id={`commitment-end-input-${c.id}`}
                         value={c.end}
                         onChange={(e) => handleCommitmentChange(c.id, 'end', e.target.value)}
                         placeholder="12pm"
-                        className="w-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#07090e] px-4 py-2.5 rounded-2xl text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 text-sm font-medium transition-all"
+                        className={`w-full border bg-white dark:bg-[#07090e] px-4 py-2.5 rounded-2xl text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 text-sm font-medium transition-all ${
+                          !c.end || !c.end.trim()
+                            ? 'border-red-300 dark:border-red-900/60 focus:ring-red-500/20 focus:border-red-500'
+                            : 'border-slate-200 dark:border-slate-800 focus:ring-cyan-500/20 focus:border-cyan-500'
+                        }`}
                       />
                     </div>
                   </div>
@@ -535,23 +805,50 @@ export default function TargetExamWorkspace({
                 3
               </span>
               <h2 className="text-base sm:text-lg font-black tracking-wider text-slate-900 dark:text-white uppercase font-sans">
-                Target Exam To Write
+                Target Exam To Write <span className="text-red-500 ml-1 text-sm font-bold">*</span>
               </h2>
             </div>
 
-            <div className="space-y-3">
-              <label className="flex items-center text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest font-sans" htmlFor="student-exam-goal-input">
-                <Target className="h-4 w-4 mr-1.5 text-slate-400 shrink-0" />
-                What exam do you plan to crush?
-              </label>
-              <input
-                type="text"
-                id="student-exam-goal-input"
-                value={examGoal}
-                onChange={(e) => handleExamGoalChange(e.target.value)}
-                placeholder="e.g. SAT, WAEC, UTME, JAMB, GCE, Calculus III Final"
-                className="w-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#07090e] px-4 py-3.5 rounded-2xl text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-medium text-sm"
-              />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-3">
+                <label className="flex items-center text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest font-sans" htmlFor="student-exam-goal-input">
+                  <Target className="h-4 w-4 mr-1.5 text-slate-400 shrink-0" />
+                  What exam do you plan to crush? <span className="text-red-500 ml-1 text-sm font-bold">*</span>
+                  {(!examGoal || !examGoal.trim()) && (
+                    <span className="text-red-500 ml-2 font-mono text-[10px] uppercase font-bold tracking-normal">(Cannot be empty)</span>
+                  )}
+                </label>
+                <input
+                  type="text"
+                  required
+                  id="student-exam-goal-input"
+                  value={examGoal}
+                  onChange={(e) => handleExamGoalChange(e.target.value)}
+                  placeholder="e.g. SAT, WAEC, UTME, JAMB, GCE, Calculus III Final"
+                  className={`w-full border bg-white dark:bg-[#07090e] px-4 py-3.5 rounded-2xl text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-all font-medium text-sm ${
+                    !examGoal || !examGoal.trim()
+                      ? 'border-red-300 dark:border-red-900/60 focus:ring-red-500/20 focus:border-red-500'
+                      : 'border-slate-200 dark:border-slate-800 focus:ring-indigo-500/20 focus:border-indigo-500'
+                  }`}
+                />
+              </div>
+
+              <div className="space-y-3">
+                <label className="flex items-center text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest font-sans" htmlFor="student-exam-date-input">
+                  <Calendar className="h-4 w-4 mr-1.5 text-slate-400 shrink-0" />
+                  Exam Target Date <span className="text-red-500 ml-1 text-sm font-bold">*</span>
+                </label>
+                <input
+                  type="date"
+                  required
+                  id="student-exam-date-input"
+                  value={user.examTargetDate || '2026-07-20'}
+                  onChange={(e) => {
+                    triggerAutoSave({ examTargetDate: e.target.value }, formSubjects);
+                  }}
+                  className="w-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#07090e] px-4 py-3.5 rounded-2xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-medium text-sm cursor-pointer"
+                />
+              </div>
             </div>
           </section>
 
@@ -563,7 +860,7 @@ export default function TargetExamWorkspace({
                 4
               </span>
               <h2 className="text-base sm:text-lg font-black tracking-wider text-slate-900 dark:text-white uppercase font-sans">
-                Learning Style Preferences
+                Learning Style Preferences <span className="text-red-500 ml-1 text-sm font-bold">*</span>
               </h2>
             </div>
 
@@ -644,7 +941,7 @@ export default function TargetExamWorkspace({
                 5
               </span>
               <h2 className="text-base sm:text-lg font-black tracking-wider text-slate-900 dark:text-white uppercase font-sans">
-                Upcoming Deadlines
+                Upcoming Deadlines <span className="text-red-500 ml-1 text-sm font-bold">*</span>
               </h2>
             </div>
 
@@ -670,11 +967,16 @@ export default function TargetExamWorkspace({
                     <div className="col-span-5 relative">
                       <input
                         type="text"
+                        required
                         id={`dl-desc-input-${dl.id}`}
                         value={dl.description}
                         onChange={(e) => handleDeadlineChange(dl.id, 'description', e.target.value)}
                         placeholder="e.g. Calculus Midterm"
-                        className="w-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#07090e] px-4 py-2.5 rounded-2xl text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 text-sm font-medium transition-all"
+                        className={`w-full border bg-white dark:bg-[#07090e] px-4 py-2.5 rounded-2xl text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 text-sm font-medium transition-all ${
+                          !dl.description || !dl.description.trim()
+                            ? 'border-red-300 dark:border-red-900/60 focus:ring-red-500/20 focus:border-red-500'
+                            : 'border-slate-200 dark:border-slate-800 focus:ring-cyan-500/20 focus:border-cyan-500'
+                        }`}
                       />
                     </div>
 
@@ -699,11 +1001,16 @@ export default function TargetExamWorkspace({
                     <div className="col-span-2">
                       <input
                         type="text"
+                        required
                         id={`dl-date-input-${dl.id}`}
                         value={dl.dueDate}
                         onChange={(e) => handleDeadlineChange(dl.id, 'dueDate', e.target.value)}
                         placeholder="Oct 15"
-                        className="w-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#07090e] px-4 py-2.5 rounded-2xl text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 text-xs font-semibold text-center transition-all"
+                        className={`w-full border bg-white dark:bg-[#07090e] px-4 py-2.5 rounded-2xl text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 text-xs font-semibold text-center transition-all ${
+                          !dl.dueDate || !dl.dueDate.trim()
+                            ? 'border-red-300 dark:border-red-900/60 focus:ring-red-500/20 focus:border-red-500'
+                            : 'border-slate-200 dark:border-slate-800 focus:ring-cyan-500/20 focus:border-cyan-500'
+                        }`}
                       />
                     </div>
 
@@ -711,11 +1018,16 @@ export default function TargetExamWorkspace({
                     <div className="col-span-2 flex items-center space-x-1.5 justify-end">
                       <input
                         type="text"
+                        required
                         id={`dl-time-input-${dl.id}`}
                         value={dl.time}
                         onChange={(e) => handleDeadlineChange(dl.id, 'time', e.target.value)}
                         placeholder="11:59pm"
-                        className="w-full max-w-[80px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#07090e] px-3 py-2.5 rounded-2xl text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 text-xs text-center font-medium transition-all"
+                        className={`w-full max-w-[80px] border bg-white dark:bg-[#07090e] px-3 py-2.5 rounded-2xl text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 text-xs text-center font-medium transition-all ${
+                          !dl.time || !dl.time.trim()
+                            ? 'border-red-300 dark:border-red-900/60 focus:ring-red-500/20 focus:border-red-500'
+                            : 'border-slate-200 dark:border-slate-800 focus:ring-cyan-500/20 focus:border-cyan-500'
+                        }`}
                       />
 
                       {/* Explicit row deletion */}
@@ -767,7 +1079,16 @@ export default function TargetExamWorkspace({
           <button
             type="button"
             id="wizard-form-complete-btn"
-            onClick={() => onSelectTab('subjects')}
+            onClick={() => {
+              if (validateForm()) {
+                onSelectTab('subjects');
+              } else {
+                const element = document.getElementById('personal-academic-form-master-box');
+                if (element) {
+                  element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+              }
+            }}
             className="w-full sm:w-auto bg-[#111827] hover:bg-[#1E293B] dark:bg-[#E2E8F0] dark:hover:bg-white text-white dark:text-[#111827] font-bold py-2.5 px-6 rounded-xl transition cursor-pointer text-center text-sm shadow-md"
           >
             Go to Syllabus & Subjects
@@ -775,6 +1096,8 @@ export default function TargetExamWorkspace({
         </div>
 
       </div>
+
+    </div>
 
     </div>
   );

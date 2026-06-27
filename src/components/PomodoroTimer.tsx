@@ -31,7 +31,7 @@ export default function PomodoroTimer({ onAwardXp }: PomodoroTimerProps) {
   const [completedSessions, setCompletedSessions] = useState(0);
   const [motivationalIndex, setMotivationalIndex] = useState(0);
 
-  const totalDuration = sessionType === 'study' ? 1500 : sessionType === 'shortBreak' ? 300 : 900;
+  const totalDuration = sessionType === 'study' ? 1500 : sessionType === 'shortBreak' ? 300 : 1500;
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -181,7 +181,7 @@ export default function PomodoroTimer({ onAwardXp }: PomodoroTimerProps) {
 
     if (mode === 'study') setTimeLeft(1500);
     else if (mode === 'shortBreak') setTimeLeft(300);
-    else setTimeLeft(900);
+    else setTimeLeft(1500);
   };
 
   const formatTime = (seconds: number) => {
@@ -257,7 +257,7 @@ export default function PomodoroTimer({ onAwardXp }: PomodoroTimerProps) {
           }`}
         >
           <Timer className="h-3 w-3 text-blue-500" />
-          <span>15m Break</span>
+          <span>25m Focus</span>
         </button>
       </div>
 

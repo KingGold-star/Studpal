@@ -26,8 +26,75 @@ import {
   GripVertical,
   Zap,
   Folder,
-  FolderOpen
+  FolderOpen,
+  Pencil
 } from 'lucide-react';
+
+const getDetailedDescription = (topicName: string, fallbackDesc: string) => {
+  const nameLower = topicName.toLowerCase();
+  if (nameLower.includes('essay') || nameLower.includes('writing')) {
+    return 'This topic focuses on the key components of essay writing, including creating a strong thesis statement, using effective transition sentences, and developing well-structured body paragraphs to support ideas clearly and logically.';
+  }
+  if (nameLower.includes('algebra') || nameLower.includes('functions')) {
+    return 'This topic focuses on the key components of algebra and algebraic functions, including solving quadratic expressions, analyzing coordinate graphs, factoring polynomials, and understanding systems of equations to model real-world relationships.';
+  }
+  if (nameLower.includes('matrices') || nameLower.includes('determinants')) {
+    return 'This topic focuses on the core mathematical properties of matrices and determinants, including matrix multiplication, inverse matrices, solving systems of linear equations, and performing row-reduction calculations.';
+  }
+  if (nameLower.includes('trigonometry') || nameLower.includes('identities')) {
+    return 'This topic focuses on the fundamentals of trigonometry, covering right-triangle definitions, key trigonometric identities, sine and cosine laws, coordinate proofs, and the unit circle relations.';
+  }
+  return fallbackDesc || `This topic focuses on the key concepts of ${topicName.toLowerCase()}, including mastering its core terminology, practical applications, and developing a structured analytical framework to address problems logically and effectively.`;
+};
+
+const calculateStudentEfficiency = (topic: Topic) => {
+  // Base efficiency heavily correlates with mastery
+  let base = topic.masteryScore;
+  
+  // Boost/penalize based on confidence level (scale of 1 to 5, center around 3)
+  const confidenceBonus = ((topic.confidenceScore || 3) - 3) * 6; // up to +/- 12%
+  base += confidenceBonus;
+  
+  // Adjusted by active study duration efficiency (quality over simple quantity)
+  if (topic.studyTime > 0) {
+    const ratio = topic.masteryScore / topic.studyTime;
+    if (ratio > 1.8) {
+      base += 6; // highly efficient acquisition
+    } else if (ratio < 0.25) {
+      base -= 8; // high efforts, slow consolidation
+    }
+  }
+
+  // Boost for active revision history
+  if (topic.revisionHistory && topic.revisionHistory.length > 0) {
+    base += Math.min(8, topic.revisionHistory.length * 2);
+  }
+  
+  // Ensure boundaries (min 15%, max 100%)
+  return Math.max(15, Math.min(100, Math.round(base)));
+};
+
+const calculatePassingProbability = (topic: Topic) => {
+  // Heavy weight on mastery score
+  let score = topic.masteryScore * 0.82;
+  
+  // Extra weight based on syllabus status
+  if (topic.status === 'Mastered') {
+    score += 15;
+  } else if (topic.status === 'Strong') {
+    score += 10;
+  } else if (topic.status === 'Learning') {
+    score += 4;
+  } else if (topic.status === 'Not Started') {
+    score = Math.min(score, 20);
+  }
+
+  // Bonus for high active study confidence score
+  score += ((topic.confidenceScore || 3) - 1) * 2.5; // up to +10%
+
+  // Ensure logical limits
+  return Math.max(8, Math.min(99, Math.round(score)));
+};
 
 interface SubjectsProps {
   subjects: Subject[];
@@ -40,6 +107,7 @@ interface SubjectsProps {
   onSelectTopicForChat: (subject: Subject, topic: Topic) => void;
   onReorderSubjects: (reordered: Subject[]) => void;
   examGoal?: string;
+  examProfiles?: { id: string; examGoal: string }[];
 }
 
 export default function Subjects({
@@ -53,6 +121,7 @@ export default function Subjects({
   onSelectTopicForChat,
   onReorderSubjects,
   examGoal,
+  examProfiles,
 }: SubjectsProps) {
   const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null);
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
@@ -119,8 +188,10 @@ export default function Subjects({
   const activeTopic = activeSubject?.topics.find((t) => t.id === selectedTopicId);
 
   const currentExamFolder = examGoal || '';
+  const profileGoalNames = examProfiles ? examProfiles.map(p => p.examGoal).filter(Boolean) : [];
   const uniqueFolders = Array.from(new Set([
     ...(currentExamFolder ? [currentExamFolder] : []),
+    ...profileGoalNames,
     ...subjects.map(s => s.examFolder).filter(Boolean) as string[]
   ]));
 
@@ -435,9 +506,9 @@ export default function Subjects({
                     key={sub.id}
                     whileHover={{ y: -3 }}
                     draggable={dragEnabledId === sub.id && isEditingSubject !== sub.id}
-                    onDragStart={(e) => handleDragStart(e, index)}
-                    onDragOver={(e) => handleDragOver(e, index)}
-                    onDragEnd={handleDragEnd}
+                    onDragStart={((e: any) => handleDragStart(e, index)) as any}
+                    onDragOver={((e: any) => handleDragOver(e, index)) as any}
+                    onDragEnd={handleDragEnd as any}
                     className={`bg-white border rounded-2xl shadow-sm hover:shadow-md transition duration-200 overflow-hidden flex flex-col justify-between text-left ${
                       draggedIndex === index
                         ? 'border-indigo-400 bg-indigo-50/10 opacity-50 ring-2 ring-indigo-500/20'
@@ -499,7 +570,7 @@ export default function Subjects({
                                 }}
                                 className="p-1 text-slate-400 hover:text-indigo-600 rounded cursor-pointer"
                               >
-                                <Sparkles className="h-3.5 w-3.5" />
+                                <Pencil className="h-3.5 w-3.5" />
                               </button>
                               <button
                                 onClick={(e) => {
@@ -509,17 +580,6 @@ export default function Subjects({
                                 className="p-1 text-slate-400 hover:text-amber-600 rounded cursor-pointer"
                               >
                                 <Archive className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  if (confirm('Delete this subject and all its topics?')) {
-                                    onDeleteSubject(sub.id);
-                                  }
-                                }}
-                                className="p-1 text-slate-400 hover:text-red-600 rounded cursor-pointer"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
                               </button>
                             </div>
                           </div>
@@ -583,13 +643,26 @@ export default function Subjects({
                       </div>
                     </div>
 
-                    <button
+                    <motion.button
                       onClick={() => setSelectedSubjectId(sub.id)}
-                      className="w-full bg-slate-50 border-t border-slate-100 py-3 text-xs font-semibold text-indigo-600 hover:bg-indigo-50/50 flex items-center justify-center space-x-1 cursor-pointer transition"
+                      animate={{
+                        scale: [1, 1.02, 1],
+                      }}
+                      transition={{
+                        duration: 2.5,
+                        repeat: Infinity,
+                        repeatType: "reverse",
+                        ease: "easeInOut"
+                      }}
+                      className="w-full bg-indigo-50/70 dark:bg-indigo-950/40 border-t border-indigo-100 dark:border-indigo-950/50 py-3 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100/80 dark:hover:bg-indigo-900/60 flex items-center justify-center space-x-2 cursor-pointer transition-all shadow-inner relative overflow-hidden"
                     >
-                      <span>Explore Curriculum Topics</span>
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </button>
+                      <span className="relative flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 dark:bg-indigo-500 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-600 dark:bg-indigo-400"></span>
+                      </span>
+                      <span className="tracking-wide">Explore Curriculum Topics</span>
+                      <ChevronRight className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400 animate-bounce-horizontal" />
+                    </motion.button>
                   </motion.div>
                 );
               })}
@@ -605,17 +678,30 @@ export default function Subjects({
               <span className="text-xs font-bold text-slate-500 uppercase tracking-wider font-mono">
                 Topics List ({activeSubject?.topics.length || 0})
               </span>
-              <button
+              <motion.button
                 onClick={() => {
                   setNewTopicName('');
                   setNewTopicDesc('');
                   setIsAddingTopic(true);
                 }}
-                className="flex items-center space-x-1 text-xs bg-indigo-50 hover:bg-slate-200 text-indigo-700 py-1 px-2.5 rounded-lg font-semibold cursor-pointer"
+                animate={{
+                  scale: [1, 1.06, 1],
+                }}
+                transition={{
+                  duration: 2,
+                  repeat: Infinity,
+                  repeatType: "reverse",
+                  ease: "easeInOut"
+                }}
+                className="flex items-center space-x-1.5 text-xs bg-indigo-600 hover:bg-indigo-700 text-white py-1.5 px-3 rounded-lg font-bold cursor-pointer transition-all shadow-md shadow-indigo-200 dark:shadow-indigo-950/50 hover:shadow-lg relative overflow-hidden"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Topic</span>
-              </button>
+                <span className="relative flex h-2 w-2 ml-1">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-300 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+                </span>
+              </motion.button>
             </div>
 
             <div className="space-y-3 max-h-160 overflow-y-auto pr-1">
@@ -655,8 +741,8 @@ export default function Subjects({
                         </div>
                         <p className="text-[10px] text-slate-400 line-clamp-1">{topic.description}</p>
                       </div>
-                      <span className="text-[10px] font-semibold bg-slate-100 text-slate-500 font-mono py-0.5 px-2 rounded">
-                        {topic.masteryScore}% Match
+                      <span className="text-[10px] font-semibold bg-indigo-50 text-indigo-600 font-mono py-0.5 px-2 rounded" title="Passing Probability based on current mastery level, status, and learning consistency.">
+                        {calculatePassingProbability(topic)}% Pass Prob
                       </span>
                     </div>
 
@@ -676,7 +762,7 @@ export default function Subjects({
                         onClick={(e) => {
                           e.stopPropagation();
                           if (activeSubject) {
-                            onSelectTopicForQuiz(activeSubject, topic, 10);
+                            onSelectTopicForQuiz(activeSubject, topic, 30);
                           }
                         }}
                         className="flex items-center space-x-1 py-1 px-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-bold text-[10px] cursor-pointer transition active:scale-95 shrink-0"
@@ -695,220 +781,110 @@ export default function Subjects({
           <div className="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
             {activeTopic ? (
               <div className="space-y-6" id="topic-detail-canvas">
-                {/* Meta header details */}
-                <div className="flex justify-between items-start border-b border-slate-100 pb-4">
-                  <div>
-                    <span className="bg-indigo-50 border border-indigo-100 text-indigo-700 font-mono text-[9px] px-2 py-0.5 rounded uppercase font-semibold">
-                      {activeTopic.status}
-                    </span>
-                    <h2 className="text-lg font-bold text-slate-900 mt-2 font-sans">{activeTopic.name}</h2>
-                    <p className="text-xs text-slate-500 mt-1">{activeTopic.description}</p>
-                  </div>
-
-                  <div className="flex flex-col items-end">
-                    <span className="text-sm font-mono text-slate-400">Mastery Index</span>
-                    <span className="text-4xl font-extrabold text-slate-800 tracking-tight font-sans mt-0.5">
-                      {activeTopic.masteryScore}%
-                    </span>
-                  </div>
-                </div>
-
-                {/* Status Toggle Grid */}
-                <div>
-                  <h3 className="text-xs font-mono text-slate-400 tracking-wider uppercase mb-2">
-                    Override Maturity Level
-                  </h3>
-                  <div className="grid grid-cols-5 gap-2">
-                    {(['Not Started', 'Learning', 'Improving', 'Strong', 'Mastered'] as TopicStatus[]).map(
-                      (st) => (
-                        <button
-                          key={st}
-                          onClick={() => handleQuickStatusChange(st)}
-                          className={`text-[10px] py-2 rounded-xl text-center font-medium transition border cursor-pointer ${
-                            activeTopic.status === st
-                              ? 'bg-indigo-600 text-white border-indigo-600'
-                              : 'bg-white text-slate-600 border-slate-100 hover:bg-slate-50'
-                          }`}
-                        >
-                          {st}
-                        </button>
-                      )
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Notes & drafting */}
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center text-xs text-slate-400 font-mono uppercase tracking-wider">
-                      <span>Personal Learning Notes</span>
-                      <span className="text-slate-300">Autosave</span>
+                {/* Meta header details with status indicator and circular progress */}
+                <div className="flex justify-between items-start border-b border-slate-100 pb-5">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center space-x-2">
+                      <span className="h-3 w-3 rounded-full bg-emerald-500 shrink-0" />
+                      <h2 className="text-2xl font-bold text-slate-800 tracking-tight font-sans">{activeTopic.name}</h2>
                     </div>
+                    <p className="text-sm text-slate-500 leading-normal">{activeTopic.description}</p>
+                    <div className="flex items-center space-x-2 flex-wrap gap-y-1 pt-1">
+                      <span className="bg-indigo-50 border border-indigo-100 text-indigo-700 font-mono text-[10px] px-2.5 py-0.5 rounded-full font-bold shadow-sm">
+                        {calculateStudentEfficiency(activeTopic)}% Student Efficiency
+                      </span>
+                    </div>
+                  </div>
+ 
+                  {/* Circular Mastery Indicator */}
+                  {(() => {
+                    const passingProb = calculatePassingProbability(activeTopic);
+                    return (
+                      <div className="relative flex items-center justify-center h-[72px] w-[72px] shrink-0" title={`Probability of passing: ${passingProb}%`}>
+                        <svg className="w-full h-full transform -rotate-90">
+                          {/* Background Circle */}
+                          <circle
+                            cx="36"
+                            cy="36"
+                            r="28"
+                            stroke="currentColor"
+                            strokeWidth="5"
+                            fill="transparent"
+                            className="text-slate-100 dark:text-slate-800"
+                          />
+                          {/* Progress Circle */}
+                          <circle
+                            cx="36"
+                            cy="36"
+                            r="28"
+                            stroke="currentColor"
+                            strokeWidth="6"
+                            fill="transparent"
+                            strokeDasharray={2 * Math.PI * 28}
+                            strokeDashoffset={2 * Math.PI * 28 - (passingProb / 100) * 2 * Math.PI * 28}
+                            className="text-emerald-400 stroke-linecap-round transition-all duration-500"
+                          />
+                        </svg>
+                        <div className="absolute flex flex-col items-center justify-center text-center">
+                          <span className="text-base font-extrabold text-slate-800 leading-none">{passingProb}%</span>
+                          <span className="text-[10px] font-bold text-emerald-600 mt-0.5 leading-none">Passed</span>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {/* My Study Notes Area */}
+                <div className="space-y-3">
+                  <h3 className="text-sm font-bold text-slate-800 font-sans">My Study Notes</h3>
+                  <div className="border border-slate-200 rounded-xl bg-white overflow-hidden shadow-sm">
                     <textarea
                       value={notesDraft}
                       onChange={(e) => setNotesDraft(e.target.value)}
-                      placeholder="Write your study notes, formulas, theorems, and definitions here. Stud Pal can help you simplify these notes in the study coach."
-                      className="w-full h-44 text-xs text-slate-600 p-3 rounded-xl border border-slate-150 focus:outline-none focus:border-indigo-500 font-sans"
+                      placeholder="Write your personal study notes here..."
+                      className="w-full h-48 text-sm text-slate-600 p-4 focus:outline-none border-0 resize-none font-sans leading-relaxed"
+                      maxLength={2000}
                     />
-                    <button
-                      onClick={() => {
-                        if (!activeSubject) return;
-                        onUpdateTopic(activeSubject.id, activeTopic.id, { notes: notesDraft });
-                        showToast('Notes updated successfully!', 'success');
-                      }}
-                      className="w-full flex justify-center items-center space-x-1 bg-slate-800 text-white hover:bg-slate-700 py-1.5 px-3 rounded-xl text-xs font-semibold cursor-pointer transition"
-                    >
-                      <Save className="h-3.5 w-3.5" />
-                      <span>Save Study Notes</span>
-                    </button>
-                  </div>
-
-                  {/* Log Study Session Space rep scheduler */}
-                  <div className="space-y-4 py-4 px-5 bg-gradient-to-br from-indigo-50/30 to-slate-50 border border-slate-100 rounded-2xl">
-                    <div className="flex items-center space-x-1 text-slate-700 font-sans font-bold text-xs">
-                      <RotateCcw className="h-4 w-4 text-indigo-600" />
-                      <span>Record Active Study Session</span>
-                    </div>
-
-                    <div className="space-y-3 font-sans text-left">
-                      {/* Duration */}
-                      <div>
-                        <label className="block text-[11px] text-slate-500 font-medium">
-                          Duration spent (Minutes)
-                        </label>
-                        <select
-                          value={studyTimeLogged}
-                          onChange={(e) => setStudyTimeLogged(e.target.value)}
-                          className="w-full mt-1 p-2 rounded-lg border border-slate-200 text-xs text-slate-700 bg-white"
-                        >
-                          <option value="15">15 Minutes (Micro Session)</option>
-                          <option value="30">30 Minutes (Standard Interval)</option>
-                          <option value="45">45 Minutes (Deep Focus)</option>
-                          <option value="60">60 Minutes (Full Block)</option>
-                          <option value="120">120 Minutes (Exam Run)</option>
-                        </select>
-                      </div>
-
-                      {/* Confidence Level */}
-                      <div>
-                        <label className="block text-[11px] text-slate-500 font-medium select-none">
-                          Rate Confidence (defines spaced repetition)
-                        </label>
-                        <div className="flex justify-between items-center space-x-1.5 mt-1.5">
-                          {['1', '2', '3', '4', '5'].map((num) => (
-                            <button
-                              key={num}
-                              type="button"
-                              onClick={() => setConfidenceLogged(num as any)}
-                              className={`h-8 w-8 rounded-full border text-xs font-extrabold flex items-center justify-center cursor-pointer transition ${
-                                confidenceLogged === num
-                                  ? 'bg-indigo-600 text-white border-indigo-600'
-                                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                              }`}
-                            >
-                              {num}
-                            </button>
-                          ))}
-                        </div>
-                        <div className="flex justify-between text-[9px] text-slate-400 mt-1">
-                          <span>1 = Completely Lost (Tomorrow)</span>
-                          <span>5 = Excellent (30 days)</span>
-                        </div>
-                      </div>
-
+                    <div className="flex justify-between items-center px-4 py-3 border-t border-slate-100 bg-slate-50/50">
                       <button
-                        onClick={handleRecordSession}
-                        className="w-full mt-2 bg-indigo-600 hover:bg-indigo-500 text-white py-2 rounded-xl text-xs font-semibold shadow-md cursor-pointer transition duration-150"
-                      >
-                        Log Study & Schedule
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Subtopic checklists */}
-                <div className="border-t border-slate-100 pt-5 grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Left subtopics list */}
-                  <div className="space-y-3">
-                    <h3 className="text-xs font-mono text-slate-400 uppercase tracking-wider flex items-center">
-                      <BookMarked className="h-3.5 w-3.5 mr-1" /> Syllabus Subtopics
-                    </h3>
-                    <div className="space-y-2 max-h-40 overflow-y-auto">
-                      {activeTopic.subtopics.length === 0 ? (
-                        <p className="text-[11px] text-slate-400 italic">No subtopics logged yet.</p>
-                      ) : (
-                        activeTopic.subtopics.map((sub, i) => (
-                          <div
-                            key={i}
-                            className="flex justify-between items-center bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100 text-xs"
-                          >
-                            <span className="text-slate-700 truncate w-4/5">{sub}</span>
-                            <button
-                              onClick={() => handleRemoveSubtopic(sub)}
-                              className="text-red-500 hover:text-red-700 hover:underline text-[10px] cursor-pointer"
-                            >
-                              Remove
-                            </button>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                    <div className="flex space-x-2">
-                      <input
-                        type="text"
-                        placeholder="Add subtopic..."
-                        value={newSubtopicInput}
-                        onChange={(e) => setNewSubtopicInput(e.target.value)}
-                        className="flex-1 text-xs border border-slate-200 p-1.5 rounded-lg focus:outline-none focus:border-indigo-500"
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') handleAddSubtopic();
+                        onClick={() => {
+                          if (!activeSubject) return;
+                          onUpdateTopic(activeSubject.id, activeTopic.id, { notes: notesDraft });
+                          showToast('Notes updated successfully!', 'success');
                         }}
-                      />
-                      <button
-                        onClick={handleAddSubtopic}
-                        className="bg-indigo-600 text-white hover:bg-indigo-500 text-xs px-3 rounded-lg cursor-pointer font-bold"
+                        className="p-2.5 bg-slate-100/80 hover:bg-slate-200/80 text-slate-600 hover:text-indigo-600 rounded-lg border border-slate-200/50 transition cursor-pointer"
+                        title="Save Notes"
                       >
-                        +
+                        <Save className="h-4 w-4" />
                       </button>
-                    </div>
-                  </div>
-
-                  {/* AI Recommendations */}
-                  <div className="space-y-3">
-                    <h3 className="text-xs font-mono text-slate-400 uppercase tracking-wider flex items-center">
-                      <Sparkles className="h-3.5 w-3.5 mr-1 text-indigo-500 animate-pulse" /> Tutor Recommendations
-                    </h3>
-                    <div className="bg-gradient-to-br from-slate-900 to-indigo-950 p-4 rounded-xl text-white text-[11px] space-y-2 max-h-44 overflow-y-auto">
-                      {activeTopic.aiRecommendations.map((rec, i) => (
-                        <div key={i} className="flex items-start space-x-2">
-                          <CheckCircle className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                          <p className="text-slate-200 leading-normal">{rec}</p>
-                        </div>
-                      ))}
-                      {activeTopic.aiRecommendations.length === 0 && (
-                        <p className="text-slate-400 italic">No instructions processed yet. Generate curriculum or perform mock quizzes to feed recommendations.</p>
-                      )}
+                      <span className="text-xs text-slate-400 font-mono">
+                        {notesDraft ? notesDraft.length : 0}/2000
+                      </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Quiz and Chat triggers */}
-                <div className="border-t border-slate-100 pt-5 flex justify-end space-x-3">
+                {/* Quick Quiz Inline Callout */}
+                <div className="flex justify-between items-center py-4 border-t border-b border-slate-150 my-6">
+                  <div className="flex items-center space-x-2 text-slate-700">
+                    <Zap className="h-4 w-4 text-slate-400 fill-current" />
+                    <span className="text-sm font-semibold">Quick Quiz</span>
+                  </div>
                   <button
-                    onClick={() => onSelectTopicForChat(activeSubject, activeTopic)}
-                    className="flex justify-center items-center space-x-1.5 bg-slate-800 hover:bg-slate-700 text-white font-sans text-xs font-semibold px-4 py-2.5 rounded-xl transition cursor-pointer"
+                    onClick={() => onSelectTopicForQuiz(activeSubject, activeTopic, 30)}
+                    className="flex items-center space-x-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-sans text-xs font-bold px-4 py-2 rounded-xl transition cursor-pointer shadow-md shadow-indigo-100"
                   >
-                    <MessageSquare className="h-4 w-4 text-indigo-400" />
-                    <span>Ask Study Coach</span>
+                    <Zap className="h-3.5 w-3.5 fill-current text-white" />
+                    <span>Quick Quiz</span>
                   </button>
+                </div>
 
-                  <button
-                    onClick={() => onSelectTopicForQuiz(activeSubject, activeTopic)}
-                    className="flex justify-center items-center space-x-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-sans text-xs font-semibold px-4 py-2.5 rounded-xl transition cursor-pointer shadow-md shadow-indigo-600/10"
-                  >
-                    <Play className="h-4 w-4" />
-                    <span>Generate Topic Quiz</span>
-                  </button>
+                {/* Detailed Description */}
+                <div className="space-y-2">
+                  <h3 className="text-sm font-bold text-slate-800 font-sans">Description</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed font-sans">
+                    {getDetailedDescription(activeTopic.name, activeTopic.description)}
+                  </p>
                 </div>
               </div>
             ) : (

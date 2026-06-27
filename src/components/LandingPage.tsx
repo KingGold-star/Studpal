@@ -464,6 +464,8 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
   const [showPortalContent, setShowPortalContent] = useState(false);
   const [showTncModal, setShowTncModal] = useState(false);
   const [showTncPage, setShowTncPage] = useState(false);
+  const [showPrivacyPage, setShowPrivacyPage] = useState(false);
+  const [showTermsPage, setShowTermsPage] = useState(false);
 
   // Accordion state for FAQs
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -495,6 +497,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
   // Contact form submission status
   const [contactSubmitted, setContactSubmitted] = useState(false);
+  const [isSendingContact, setIsSendingContact] = useState(false);
   const [contactName, setContactName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [contactMsg, setContactMsg] = useState('');
@@ -570,7 +573,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
   const faqs = [
     {
-      q: "How does the Socratic AI Study Coach operate?",
+      q: "How does the StudPal AI Study Coach operate?",
       a: "The AI Coach runs fully server-side. It breaks down any chosen WAEC, University, or secondary syllabus topic using a series of conversational questions. Instead of simply dictating answers, it guides students to describe and derive core solutions themselves, updating their live diagnostic scores instantly."
     },
     {
@@ -587,16 +590,230 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
     }
   ];
 
-  const handleContactSubmit = (e: React.FormEvent) => {
+  const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setContactSubmitted(true);
-    setTimeout(() => {
-      setContactSubmitted(false);
-      setContactName('');
-      setContactEmail('');
-      setContactMsg('');
-    }, 4000);
+    setIsSendingContact(true);
+    try {
+      const response = await fetch("https://formspree.io/f/xnjkdzak", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          name: contactName,
+          email: contactEmail,
+          message: contactMsg
+        })
+      });
+      if (response.ok) {
+        setContactSubmitted(true);
+        setContactName('');
+        setContactEmail('');
+        setContactMsg('');
+        setTimeout(() => {
+          setContactSubmitted(false);
+        }, 6000);
+      } else {
+        alert("There was a problem submitting your request. Please try again or email us directly.");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Network error: Could not submit inquiry. Please try again later.");
+    } finally {
+      setIsSendingContact(false);
+    }
   };
+
+  if (showPrivacyPage) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-[#1E0E3D] font-sans antialiased animate-fade-in" id="privacy-page-root">
+        {/* Navigation header */}
+        <header className="sticky top-0 z-50 backdrop-blur-md bg-white/95 border-b border-slate-100 shadow-sm animate-fade-in" id="privacy-header">
+          <div className="max-w-7xl mx-auto px-6 h-18 flex items-center justify-between">
+            <button
+              onClick={() => {
+                setShowPrivacyPage(false);
+                window.scrollTo({ top: 0, behavior: 'auto' });
+              }}
+              className="group flex items-center space-x-2 text-xs font-black text-slate-705 hover:text-[#E05A36] transition bg-slate-100 hover:bg-slate-200/60 px-4 py-2.5 rounded-xl cursor-pointer"
+              id="back-to-home-btn-privacy"
+            >
+              <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+              <span>Back to StudPal</span>
+            </button>
+            
+            <div className="flex items-center space-x-3">
+              <div className="h-12 w-24 flex items-center justify-center">
+                <StudPalLogo darkMode={darkMode} className="h-11 w-22 filter drop-shadow-[0_2px_8px_rgba(59,130,246,0.15)]" />
+              </div>
+              <div className="text-left">
+                <span className="font-sans font-black text-slate-900 tracking-tight text-lg block font-sans">
+                  STUDPAL
+                </span>
+                <span className="text-[9.5px] text-slate-400 font-mono tracking-widest uppercase block leading-none font-extrabold">
+                  StudPal AI
+                </span>
+              </div>
+            </div>
+
+            <div className="w-24"></div>
+          </div>
+        </header>
+
+        {/* Content of Privacy Policy */}
+        <div className="max-w-3xl mx-auto px-6 py-16 text-left">
+          <span className="text-[10px] text-indigo-600 uppercase tracking-wider font-extrabold font-mono block mb-2">Effective: June 2026</span>
+          <h1 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight mb-4">Privacy Policy</h1>
+          <p className="text-sm text-slate-500 mb-8 leading-relaxed">
+            At StudPal, we are committed to safeguarding the privacy and digital well-being of our students, guardians, and educators. This Privacy Policy details our practices concerning data collection, usage, transparency, and data sovereignty.
+          </p>
+
+          <div className="space-y-8 text-slate-750 text-sm leading-relaxed font-sans">
+            <div className="space-y-3">
+              <h3 className="text-base font-bold text-slate-900">1. Information We Collect</h3>
+              <p>
+                We only collect minimum necessary datasets required to deliver custom socratic training, offline diagnostic assessments, and portal accounts:
+              </p>
+              <ul className="list-disc pl-5 space-y-1.5 text-slate-600">
+                <li><strong>Account Credentials:</strong> Full name, email addresses, phone contact data, and password hashes.</li>
+                <li><strong>Syllabus Metrics:</strong> Diagnostic scores, topic completion rates, card reorder priorities, and mock test histories.</li>
+                <li><strong>Anonymized Telemetry:</strong> Study session duration, platform interactions, and hardware descriptors for server performance profiling.</li>
+              </ul>
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-base font-bold text-slate-900">2. How We Utilize Your Information</h3>
+              <p>
+                Collected data points are exclusively dedicated to custom-tailoring your academic progress metrics. Specifically:
+              </p>
+              <ul className="list-disc pl-5 space-y-1.5 text-slate-600">
+                <li>Personalizing Socratic AI conversational difficulty triggers.</li>
+                <li>Populating Parent Gateway dashboard statistics for parent transparency.</li>
+                <li>Administering and paying referral bonuses securely via integrated, secure processors.</li>
+                <li>Resolving inbound inquiries sent through our customer service desk.</li>
+              </ul>
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-base font-bold text-slate-900">3. Data Integrity and Protection</h3>
+              <p>
+                All data in transit is encrypted using validated SSL connections. Datasets stored at rest are locked using military-grade AES-256 protocols within our secure regional databases. We never share, sell, lease, or lease access to student personal information to any third-party marketing or profiling agencies.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-base font-bold text-slate-900">4. Cookies and Web Storage</h3>
+              <p>
+                Our platform utilizes secure client-side cookies and browser localStorage to preserve active login states, selected academic curriculums, offline progress logs, and card configurations. This is essential for our modern offline-first experience.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-base font-bold text-slate-900">5. Contact and Inquiry Authority</h3>
+              <p>
+                For questions or complete account deletion requests under personal data sovereignty regulations, please contact us through our main support panel or reach out at <span className="font-semibold text-indigo-600">privacy@studpal.edu</span>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (showTermsPage) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-[#1E0E3D] font-sans antialiased animate-fade-in" id="terms-page-root">
+        {/* Navigation header */}
+        <header className="sticky top-0 z-50 backdrop-blur-md bg-white/95 border-b border-slate-100 shadow-sm animate-fade-in" id="terms-header">
+          <div className="max-w-7xl mx-auto px-6 h-18 flex items-center justify-between">
+            <button
+              onClick={() => {
+                setShowTermsPage(false);
+                window.scrollTo({ top: 0, behavior: 'auto' });
+              }}
+              className="group flex items-center space-x-2 text-xs font-black text-slate-750 hover:text-[#E05A36] transition bg-slate-100 hover:bg-slate-200/60 px-4 py-2.5 rounded-xl cursor-pointer"
+              id="back-to-home-btn-terms"
+            >
+              <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+              <span>Back to StudPal</span>
+            </button>
+            
+            <div className="flex items-center space-x-3">
+              <div className="h-12 w-24 flex items-center justify-center">
+                <StudPalLogo darkMode={darkMode} className="h-11 w-22 filter drop-shadow-[0_2px_8px_rgba(59,130,246,0.15)]" />
+              </div>
+              <div className="text-left">
+                <span className="font-sans font-black text-slate-900 tracking-tight text-lg block font-sans">
+                  STUDPAL
+                </span>
+                <span className="text-[9.5px] text-slate-400 font-mono tracking-widest uppercase block leading-none font-extrabold">
+                  StudPal AI
+                </span>
+              </div>
+            </div>
+
+            <div className="w-24"></div>
+          </div>
+        </header>
+
+        {/* Content of Terms of Service */}
+        <div className="max-w-3xl mx-auto px-6 py-16 text-left">
+          <span className="text-[10px] text-indigo-600 uppercase tracking-wider font-extrabold font-mono block mb-2">Effective: June 2026</span>
+          <h1 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight mb-4">Terms of Service</h1>
+          <p className="text-sm text-slate-500 mb-8 leading-relaxed">
+            Welcome to StudPal. These Terms of Service ("Agreement") establish a legally binding contractual link between you and StudPal. Please review these rules carefully before activating any academic syllabus packages or interacting with our Socratic training algorithms.
+          </p>
+
+          <div className="space-y-8 text-slate-750 text-sm leading-relaxed font-sans">
+            <div className="space-y-3">
+              <h3 className="text-base font-bold text-slate-900">1. Acceptance of Terms</h3>
+              <p>
+                By registering an account, purchasing premium access memberships, submitting custom inquiries, or using the interactive workspace, you explicitly acknowledge complete acceptance of these terms. If you do not accept these terms, you are not authorized to use the platform.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-base font-bold text-slate-900">2. Account Responsibility and Access</h3>
+              <p>
+                Users are solely responsible for protecting credential confidentiality. You must:
+              </p>
+              <ul className="list-disc pl-5 space-y-1.5 text-slate-600">
+                <li>Maintain a single unique active profile representing a verified student or guardian.</li>
+                <li>Prevent unauthorized sharing of diagnostic dashboards or learning materials with external accounts.</li>
+                <li>Provide accurate, genuine names and valid contact details when registering or requesting support.</li>
+              </ul>
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-base font-bold text-slate-900">3. Intellectual Property Rights</h3>
+              <p>
+                All proprietary algorithms, Socratic question trees, custom diagnostic matrices, vector graphic assets, interface components, and logos are the sole intellectual property of StudPal. You are granted a limited, personal, non-transferable, revocable license to view and interact with learning content solely for educational, non-commercial self-study.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-base font-bold text-slate-900">4. Subscription Billing and Cancellations</h3>
+              <p>
+                Access to priority curriculum activators and comprehensive diagnostic simulators is subject to premium membership terms:
+              </p>
+              <ul className="list-disc pl-5 space-y-1.5 text-slate-600">
+                <li>Subscription billings are securely charged and renew according to chosen periods unless cancelled 24 hours prior to renewal dates.</li>
+                <li>Bonus credits earned through the StudPal Referral Program are subject to our verified partner anti-spam terms.</li>
+              </ul>
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-base font-bold text-slate-900">5. Service Limitations and Disclaimer</h3>
+              <p>
+                StudPal is designed as an interactive diagnostic study companion. While our curators and AI models strive to maintain precise alignment with standard academic curriculums (including WAEC and college level syllabuses), we do not guarantee specific target score outcomes on external official examinations. The services are provided "as is" and "as available".
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (showTncPage) {
     return (
@@ -900,10 +1117,10 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               </div>
               <div className="text-left font-sans">
                 <span className="font-sans font-black text-white tracking-tight text-lg block font-sans">
-                  STUD PAL
+                  STUDPAL
                 </span>
                 <span className="text-[9.5px] text-indigo-200/70 font-mono tracking-widest uppercase block leading-none font-extrabold">
-                  Stud Pal AI
+                  StudPal AI
                 </span>
               </div>
             </div>
@@ -911,7 +1128,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               Leading Artificial Intelligence Syllabus Helpers. Offline-First nationwide.
             </p>
             <div className="text-[10px] font-mono tracking-widest uppercase text-indigo-300">
-              © 2026 Stud Pal Inc. All Rights Reserved.
+              © 2026 StudPal Inc. All Rights Reserved.
             </div>
           </div>
         </footer>
@@ -1045,7 +1262,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                     onClick={() => {
                       setActivePartnerTab('signup');
                     }}
-                    className="bg-[#1E0E3D] hover:bg-slate-800 text-center text-white font-extrabold text-sm sm:text-base px-8 py-4 rounded-xl shadow-lg hover:shadow-xl active:scale-[0.98] transition-all cursor-pointer"
+                    className="clay-btn-indigo text-center text-white font-extrabold text-sm sm:text-base px-8 py-4 rounded-xl shadow-lg active:scale-[0.98] transition-all cursor-pointer block sm:inline-block"
                   >
                     Start Earning
                   </a>
@@ -1058,7 +1275,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                         setActivePartnerTab('login');
                       }
                     }}
-                    className="bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[#1E0E3D] text-center font-bold text-sm sm:text-base px-7 py-4 rounded-xl active:scale-[0.98] transition cursor-pointer"
+                    className="clay-btn-white text-[#1E0E3D] text-center font-bold text-sm sm:text-base px-7 py-4 rounded-xl active:scale-[0.98] transition cursor-pointer block sm:inline-block"
                   >
                     Partner Login
                   </a>
@@ -1085,49 +1302,49 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
               {/* Step 1 */}
-              <div className="bg-white p-7 rounded-3xl shadow-sm border border-slate-100 relative text-left">
-                <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-black mb-6">
+              <div className="clay-card-indigo p-7 relative text-left transition-all duration-300 hover:scale-[1.03] hover:shadow-lg">
+                <div className="w-12 h-12 rounded-2xl bg-white text-indigo-600 flex items-center justify-center font-black mb-6 shadow-sm">
                   <UserPlus className="h-5.5 w-5.5" />
                 </div>
-                <span className="absolute top-7 right-7 text-3xl font-black text-slate-100 select-none">01</span>
-                <h3 className="text-base font-black text-[#1E0E3D] mb-3 font-sans">Sign Up</h3>
-                <p className="text-xs text-slate-500 leading-relaxed font-sans">
+                <span className="absolute top-7 right-7 text-3xl font-black text-indigo-300/40 select-none">01</span>
+                <h3 className="text-base font-black text-indigo-950 mb-3 font-sans">Sign Up</h3>
+                <p className="text-xs text-indigo-900/80 leading-relaxed font-sans">
                   Get started with the Stud Pal Referral Programme by creating your portal partner account below.
                 </p>
               </div>
 
               {/* Step 2 */}
-              <div className="bg-white p-7 rounded-3xl shadow-sm border border-slate-100 relative text-left">
-                <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center font-black mb-6">
+              <div className="clay-card-blue p-7 relative text-left transition-all duration-300 hover:scale-[1.03] hover:shadow-lg">
+                <div className="w-12 h-12 rounded-2xl bg-white text-blue-600 flex items-center justify-center font-black mb-6 shadow-sm">
                   <Link className="h-5.5 w-5.5" />
                 </div>
-                <span className="absolute top-7 right-7 text-3xl font-black text-slate-100 select-none">02</span>
-                <h3 className="text-base font-black text-[#1E0E3D] mb-3 font-sans">Unique Code</h3>
-                <p className="text-xs text-slate-500 leading-relaxed font-sans">
+                <span className="absolute top-7 right-7 text-3xl font-black text-blue-300/40 select-none">02</span>
+                <h3 className="text-base font-black text-blue-950 mb-3 font-sans">Unique Code</h3>
+                <p className="text-xs text-blue-900/80 leading-relaxed font-sans">
                   Get a custom referral code and tracking URL from the dashboard that's uniquely mapped to you.
                 </p>
               </div>
 
               {/* Step 3 */}
-              <div className="bg-white p-7 rounded-3xl shadow-sm border border-slate-100 relative text-left">
-                <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center font-black mb-6">
+              <div className="clay-card-amber p-7 relative text-left transition-all duration-300 hover:scale-[1.03] hover:shadow-lg">
+                <div className="w-12 h-12 rounded-2xl bg-white text-amber-600 flex items-center justify-center font-black mb-6 shadow-sm">
                   <Share2 className="h-5.5 w-5.5" />
                 </div>
-                <span className="absolute top-7 right-7 text-3xl font-black text-slate-100 select-none">03</span>
-                <h3 className="text-base font-black text-[#1E0E3D] mb-3 font-sans font-sans">Spread the Word</h3>
-                <p className="text-xs text-slate-500 leading-relaxed font-sans">
+                <span className="absolute top-7 right-7 text-3xl font-black text-amber-300/40 select-none">03</span>
+                <h3 className="text-base font-black text-amber-950 mb-3 font-sans">Spread the Word</h3>
+                <p className="text-xs text-amber-900/80 leading-relaxed font-sans">
                   Promote Stud Pal to learners, parents, schools, and tutoring networks with your custom code link.
                 </p>
               </div>
 
               {/* Step 4 */}
-              <div className="bg-white p-7 rounded-3xl shadow-sm border border-slate-100 relative text-left">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-black mb-6">
+              <div className="clay-card-emerald p-7 relative text-left transition-all duration-300 hover:scale-[1.03] hover:shadow-lg">
+                <div className="w-12 h-12 rounded-2xl bg-white text-emerald-600 flex items-center justify-center font-black mb-6 shadow-sm">
                   <DollarSign className="h-5.5 w-5.5" />
                 </div>
-                <span className="absolute top-7 right-7 text-3xl font-black text-slate-100 select-none">04</span>
-                <h3 className="text-base font-black text-[#1E0E3D] mb-3 font-sans">Earn Rewards</h3>
-                <p className="text-xs text-slate-500 leading-relaxed font-sans">
+                <span className="absolute top-7 right-7 text-3xl font-black text-emerald-300/40 select-none">04</span>
+                <h3 className="text-base font-black text-emerald-950 mb-3 font-sans">Earn Rewards</h3>
+                <p className="text-xs text-emerald-900/80 leading-relaxed font-sans">
                   Earn 5% for every successful active subscriber who registers through your code. Clear and passive.
                 </p>
               </div>
@@ -1147,11 +1364,11 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
               {/* Card 1: Students */}
               <div className="group flex flex-col items-center">
-                <div className="w-full aspect-square rounded-[36px] overflow-hidden shadow-lg shadow-indigo-950/5 border border-slate-100 transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-indigo-950/10 hover:border-indigo-200 bg-white">
+                <div className="w-full aspect-square p-4 clay-card-white overflow-hidden transition-all duration-300 hover:scale-[1.03] hover:rotate-1">
                   <img
                     src="/src/assets/images/students_role_image_1781319491946.jpg"
                     alt="Students"
-                    className="w-full h-full object-cover select-none"
+                    className="w-full h-full object-cover rounded-2xl select-none"
                     referrerPolicy="no-referrer"
                   />
                 </div>
@@ -1162,11 +1379,11 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
               {/* Card 2: Education and Tech Enthusiasts */}
               <div className="group flex flex-col items-center">
-                <div className="w-full aspect-square rounded-[36px] overflow-hidden shadow-lg shadow-indigo-950/5 border border-slate-100 transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-indigo-950/10 hover:border-indigo-200 bg-white">
+                <div className="w-full aspect-square p-4 clay-card-white overflow-hidden transition-all duration-300 hover:scale-[1.03] hover:-rotate-1">
                   <img
                     src="/src/assets/images/tech_enthusiast_image_1781319106510.jpg"
                     alt="Education and Tech Enthusiasts"
-                    className="w-full h-full object-cover select-none"
+                    className="w-full h-full object-cover rounded-2xl select-none"
                     referrerPolicy="no-referrer"
                   />
                 </div>
@@ -1177,11 +1394,11 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
               {/* Card 3: Influencers */}
               <div className="group flex flex-col items-center">
-                <div className="w-full aspect-square rounded-[36px] overflow-hidden shadow-lg shadow-indigo-950/5 border border-slate-100 transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-indigo-950/10 hover:border-indigo-200 bg-white">
+                <div className="w-full aspect-square p-4 clay-card-white overflow-hidden transition-all duration-300 hover:scale-[1.03] hover:rotate-1">
                   <img
                     src="/src/assets/images/influencer_stream_image_1781319117517.jpg"
                     alt="Influencers"
-                    className="w-full h-full object-cover select-none"
+                    className="w-full h-full object-cover rounded-2xl select-none"
                     referrerPolicy="no-referrer"
                   />
                 </div>
@@ -1192,11 +1409,11 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
               {/* Card 4: Parents */}
               <div className="group flex flex-col items-center">
-                <div className="w-full aspect-square rounded-[36px] overflow-hidden shadow-lg shadow-indigo-950/5 border border-slate-100 transition-all duration-300 hover:scale-[1.02] hover:shadow-xl hover:shadow-indigo-950/10 hover:border-indigo-200 bg-white">
+                <div className="w-full aspect-square p-4 clay-card-white overflow-hidden transition-all duration-300 hover:scale-[1.03] hover:-rotate-1">
                   <img
                     src="/src/assets/images/parents_role_image_1781319511453.jpg"
                     alt="Parents"
-                    className="w-full h-full object-cover select-none"
+                    className="w-full h-full object-cover rounded-2xl select-none"
                     referrerPolicy="no-referrer"
                   />
                 </div>
@@ -1249,7 +1466,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                         }
                       }, 100);
                     }}
-                    className="bg-[#1E0E3D]/95 hover:bg-[#1E0E3D] text-white font-extrabold text-sm sm:text-base px-9 py-4 rounded-full shadow-lg shadow-[#1E0E3D]/10 hover:shadow-xl transition-all duration-200 active:scale-[0.98] cursor-pointer inline-flex items-center space-x-2"
+                    className="clay-btn-indigo text-white font-extrabold text-sm sm:text-base px-9 py-4 rounded-2xl cursor-pointer inline-flex items-center space-x-2"
                   >
                     <span>Start Earning</span>
                   </button>
@@ -1323,7 +1540,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
                   {/* PORTAL TAB: SIGNUP AFFILIATE */}
                   {activePartnerTab === 'signup' && (
-                    <div className="bg-slate-50 border border-slate-150 p-6 md:p-10 rounded-3xl shadow-sm text-left max-w-xl mx-auto">
+                    <div className="clay-card-white p-6 md:p-10 text-left max-w-xl mx-auto">
                       <h3 className="text-base sm:text-lg font-black text-[#1E0E3D] mb-2 flex items-center font-sans">
                         <UserPlus className="h-5 w-5 mr-2 text-indigo-600" />
                         Create Your Free Affiliate Account
@@ -1342,7 +1559,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                               placeholder="e.g. Blessing Williams"
                               value={partnerName}
                               onChange={(e) => setPartnerName(e.target.value)}
-                              className="w-full border border-slate-200 bg-white p-3 rounded-xl focus:outline-none focus:border-indigo-500 font-sans"
+                              className="w-full clay-input p-3 rounded-xl focus:outline-none font-sans"
                             />
                           </div>
                           <div>
@@ -1353,7 +1570,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                               placeholder="blessing@example.com"
                               value={partnerEmail}
                               onChange={(e) => setPartnerEmail(e.target.value)}
-                              className="w-full border border-slate-200 bg-white p-3 rounded-xl focus:outline-none focus:border-indigo-500 font-sans"
+                              className="w-full clay-input p-3 rounded-xl focus:outline-none font-sans"
                             />
                           </div>
                         </div>
@@ -1367,7 +1584,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                               placeholder="+1 (555)..."
                               value={partnerPhone}
                               onChange={(e) => setPartnerPhone(e.target.value)}
-                              className="w-full border border-slate-200 bg-white p-3 rounded-xl focus:outline-none focus:border-indigo-500 font-sans"
+                              className="w-full clay-input p-3 rounded-xl focus:outline-none font-sans"
                             />
                           </div>
                           <div>
@@ -1375,7 +1592,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                             <select
                               value={partnerAudience}
                               onChange={(e) => setPartnerAudience(e.target.value)}
-                              className="w-full border border-slate-200 bg-white p-3 rounded-xl focus:outline-none font-sans font-semibold text-slate-700 cursor-pointer"
+                              className="w-full clay-input p-3 rounded-xl focus:outline-none font-sans font-semibold text-slate-700 cursor-pointer"
                             >
                               <option value="Primary & Secondary Students">Primary & Secondary Students</option>
                               <option value="Parents & Guardians">Parents & Guardians</option>
@@ -1394,8 +1611,8 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                                 key={method}
                                 type="button"
                                 onClick={() => setPartnerPayoutMethod(method)}
-                                className={`p-3 rounded-xl border text-center transition font-extrabold block w-full text-xs cursor-pointer ${
-                                  partnerPayoutMethod === method ? 'bg-indigo-650 text-white border-indigo-650' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                                className={`p-3 rounded-xl text-center transition font-extrabold block w-full text-xs cursor-pointer ${
+                                  partnerPayoutMethod === method ? 'clay-btn-indigo text-white' : 'clay-btn-white text-slate-600'
                                 }`}
                               >
                                 {method}
@@ -1406,7 +1623,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
                         <button
                           type="submit"
-                          className="w-full bg-[#1E0E3D] hover:bg-slate-800 text-white font-extrabold py-4 rounded-xl shadow-lg transition duration-200 mt-6 cursor-pointer text-sm font-sans"
+                          className="w-full clay-btn-indigo text-white font-extrabold py-4 rounded-xl shadow-lg mt-6 cursor-pointer text-sm font-sans"
                         >
                           Generate My Referral Code & Link
                         </button>
@@ -1416,7 +1633,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
                   {/* PORTAL TAB: LOGIN SEGMENT */}
                   {activePartnerTab === 'login' && !isReferrerRegistered && (
-                    <div className="bg-slate-50 border border-slate-150 p-6 md:p-10 rounded-3xl shadow-sm text-left max-w-md mx-auto">
+                    <div className="clay-card-white p-6 md:p-10 text-left max-w-md mx-auto">
                       <h3 className="text-base sm:text-lg font-black text-[#1E0E3D] mb-1 font-sans">Partner Portal Login</h3>
                       <p className="text-xs text-slate-500 leading-normal mb-6 font-sans">
                         Enter your registered affiliate details to check live performance metrics.
@@ -1439,12 +1656,12 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                             type="email"
                             required
                             placeholder="adeyemi@example.com"
-                            className="w-full border border-slate-200 bg-white p-3 rounded-xl focus:outline-none focus:border-indigo-500 font-sans"
+                            className="w-full clay-input p-3 rounded-xl focus:outline-none font-sans"
                           />
                         </div>
                         <button
                           type="submit"
-                          className="w-full bg-[#1E0E3D] hover:bg-slate-800 text-white font-extrabold py-3.5 rounded-xl cursor-pointer text-xs font-sans mt-2"
+                          className="w-full clay-btn-indigo text-white font-extrabold py-3.5 rounded-xl cursor-pointer text-xs font-sans mt-2"
                         >
                           Enter My Live Dashboard
                         </button>
@@ -1457,12 +1674,12 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                     <div className="space-y-8 text-left animate-fade-in">
                       
                       {/* Stats Header Card */}
-                      <div className="bg-gradient-to-r from-indigo-900 to-indigo-950 text-white rounded-3xl p-6 md:p-8 shadow-xl relative overflow-hidden">
+                      <div className="clay-card-dark-indigo text-white p-6 md:p-8 relative overflow-hidden shadow-xl">
                         <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full blur-2xl pointer-events-none" />
                         
                         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 relative z-10 font-sans">
                           <div>
-                            <span className="font-mono text-[9px] uppercase tracking-widest text-indigo-300 font-black block">Live Partner Workspace</span>
+                            <span className="font-mono text-[9px] uppercase tracking-widest text-indigo-350 font-black block">Live Partner Workspace</span>
                             <h3 className="text-lg sm:text-xl font-black mt-1">Hello, {partnerName || 'Blessing Williams'}!</h3>
                             <p className="text-xs text-indigo-200/80 mt-1 font-sans">Tracking Code: <span className="font-mono font-bold text-amber-300 select-all font-sans">{partnerMockCode || 'BLESSING472'}</span></p>
                           </div>
@@ -1472,7 +1689,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                               setIsReferrerRegistered(false);
                               setActivePartnerTab('signup');
                             }}
-                            className="text-[10px] font-bold text-indigo-200 hover:text-white bg-white/10 hover:bg-white/20 px-3.5 py-1.8 rounded-xl transition cursor-pointer"
+                            className="text-[10px] font-bold text-indigo-250 hover:text-white bg-white/10 hover:bg-white/20 px-3.5 py-1.8 rounded-xl transition cursor-pointer"
                           >
                             Sign Out Portal
                           </button>
@@ -1500,14 +1717,14 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                       </div>
 
                       {/* Copiable active URL */}
-                      <div className="bg-slate-50 border border-slate-150 p-6 rounded-3xl text-left">
+                      <div className="clay-card-white p-6 text-left">
                         <h4 className="text-sm font-black text-[#1E0E3D]">Your Personal Tracking Link</h4>
                         <p className="text-xs text-slate-400 mb-4 font-sans mt-0.5">Share this customized address. Once they purchase their priority syllabus subscription, you get $20 directly paid out.</p>
                         
                         <div className="flex flex-col sm:flex-row gap-3">
                           <input
                             type="text"
-                            className="flex-1 bg-white border border-[#E2E8F0] p-4 rounded-xl text-xs font-mono text-indigo-650 font-semibold focus:outline-none select-all"
+                            className="flex-1 clay-input p-4 text-xs font-mono text-indigo-650 font-semibold focus:outline-none select-all"
                             readOnly
                             value={`https://studpal.app/join?ref=${partnerMockCode || 'BLESSING472'}`}
                           />
@@ -1515,7 +1732,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                             type="button"
                             onClick={handleCopyReferralLink}
                             className={`px-6 py-3 px-4 text-xs font-bold rounded-xl transition-all duration-200 flex items-center justify-center space-x-2 shrink-0 cursor-pointer ${
-                              copiedCodeSuccess ? 'bg-emerald-600 text-white shadow shadow-emerald-600/10' : 'bg-indigo-600 text-white hover:bg-indigo-500'
+                              copiedCodeSuccess ? 'clay-btn-emerald text-white' : 'clay-btn-indigo text-white'
                             }`}
                           >
                             {copiedCodeSuccess ? (
@@ -1718,10 +1935,10 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               </div>
               <div className="text-left font-sans">
                 <span className="font-sans font-black text-white tracking-tight text-lg block font-sans">
-                  STUD PAL
+                  STUDPAL
                 </span>
                 <span className="text-[9.5px] text-indigo-200/70 font-mono tracking-widest uppercase block leading-none font-extrabold">
-                  Stud Pal AI
+                  StudPal AI
                 </span>
               </div>
             </div>
@@ -1729,7 +1946,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               Connect primary and secondary school learners with advanced artificial intelligence syllabus helpers. Built offline-first, trusted nationwide.
             </p>
             <div className="text-[10px] font-mono tracking-widest uppercase text-indigo-300">
-              © 2026 Stud Pal Inc. All Rights Reserved.
+              © 2026 StudPal Inc. All Rights Reserved.
             </div>
           </div>
         </footer>
@@ -1754,10 +1971,10 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
             </div>
             <div className="text-left">
               <span className="font-sans font-black text-slate-900 tracking-tight text-lg block font-sans">
-                STUD PAL
+                STUDPAL
               </span>
               <span className="text-[9.5px] text-slate-400 font-mono tracking-widest uppercase block leading-none font-extrabold">
-                Stud Pal AI
+                StudPal AI
               </span>
             </div>
           </div>
@@ -1794,11 +2011,10 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               Log in
             </button>
             <motion.button
-              whileHover={{ scale: 1.025, y: -1, boxShadow: "0 10px 15px -3px rgba(37, 99, 235, 0.25)" }}
               whileTap={{ scale: 0.985 }}
               transition={{ type: "spring", stiffness: 400, damping: 25 }}
               onClick={() => onJoinGateway()}
-              className="px-5 py-2.5 text-xs font-black text-white bg-blue-600 hover:bg-blue-500 rounded-xl shadow-md cursor-pointer transition-all flex items-center space-x-1.5 border border-blue-500/10 will-change-transform"
+              className="clay-btn-indigo px-5 py-2.5 text-xs font-black text-white cursor-pointer flex items-center space-x-1.5"
             >
               <span>Start Now</span>
               <ArrowRight className="h-3.5 w-3.5 text-white" />
@@ -1822,7 +2038,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: "spring", stiffness: 100, delay: 0.1 }}
             whileHover={{ scale: 1.04 }}
-            className="inline-flex items-center space-x-1.5 bg-white border border-indigo-100 rounded-full px-4 py-1.5 text-indigo-650 text-[11px] sm:text-xs font-semibold tracking-wide shadow-sm transition duration-200"
+            className="inline-flex items-center space-x-1.5 clay-badge-indigo px-4 py-2 font-black transition duration-200"
           >
             <Sparkles className="h-3.5 w-3.5 text-indigo-500 animate-pulse" />
             <span>AI-Powered Learning Platform</span>
@@ -1857,51 +2073,57 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ type: "spring", stiffness: 100, delay: 0.5 }}
-              whileHover={{ scale: 1.025, y: -1, boxShadow: "0 15px 25px -4px rgba(79, 70, 229, 0.25)" }}
+              whileHover={{ 
+                y: -6, 
+                scale: 1.05,
+                transition: { type: "spring", stiffness: 450, damping: 12 }
+              }}
               whileTap={{ scale: 0.985 }}
               onClick={() => onJoinGateway('student')}
-              className="w-full sm:w-auto px-8 py-4 text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-2xl shadow-xl cursor-pointer transition-all duration-200 flex items-center justify-center space-x-2 will-change-transform"
+              className="w-full sm:w-auto clay-btn-indigo px-8 py-4 text-xs sm:text-sm font-black text-white cursor-pointer flex items-center justify-center space-x-2"
             >
               <span>Start Passing Now</span>
               <ArrowRight className="h-4 w-4 text-white" />
             </motion.button>
           </div>
 
-          {/* Centered Stats / Metrics Row matching image precisely (50K+, 250K+, 94%) */}
+          {/* Centered Stats / Metrics Row matching image precisely (75K+, 150K+, 95%) with elegant vertical dividers */}
           <motion.div 
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.65 }}
-            className="grid grid-cols-3 gap-8 pt-16 mt-16"
+            className="grid grid-cols-3 max-w-4xl mx-auto divide-x divide-slate-200 pt-16 mt-16"
           >
             {/* Stat 1 */}
             <motion.div 
-              whileHover={{ y: -5, scale: 1.03 }}
+              whileHover={{ y: -4, scale: 1.02 }}
               transition={{ type: "spring", stiffness: 300, damping: 15 }}
-              className="cursor-default"
+              className="cursor-default px-4 flex flex-col items-center justify-center text-center"
             >
-              <span className="block text-3xl sm:text-4.5xl font-black text-slate-900 tracking-tight">50K+</span>
-              <span className="block text-[10px] sm:text-xs text-slate-400 font-medium tracking-normal mt-1 leading-none">Active Learners</span>
+              <span className="block text-4xl md:text-[54px] font-black text-slate-900 tracking-tight leading-none">92%</span>
+              <span className="block text-xs sm:text-sm text-slate-500 font-medium tracking-normal mt-3 leading-tight max-w-[150px]">
+                Students Improved<br />Their Grades
+              </span>
             </motion.div>
             
             {/* Stat 2 */}
             <motion.div 
-              whileHover={{ y: -5, scale: 1.03 }}
+              whileHover={{ y: -4, scale: 1.02 }}
               transition={{ type: "spring", stiffness: 300, damping: 15 }}
-              className="cursor-default"
+              className="cursor-default px-4 flex flex-col items-center justify-center"
             >
-              <span className="block text-3xl sm:text-4.5xl font-black text-slate-900 tracking-tight">250K+</span>
-              <span className="block text-[10px] sm:text-xs text-slate-400 font-medium tracking-normal mt-1 leading-none">Topics Mastered</span>
+              <span className="block text-4xl md:text-[54px] font-black text-slate-900 tracking-tight leading-none">150K+</span>
+              <span className="block text-xs sm:text-sm text-slate-500 font-medium tracking-normal mt-3 leading-tight">Practice Questions Solved</span>
             </motion.div>
             
             {/* Stat 3 */}
             <motion.div 
-              whileHover={{ y: -5, scale: 1.03 }}
+              whileHover={{ y: -4, scale: 1.02 }}
               transition={{ type: "spring", stiffness: 300, damping: 15 }}
-              className="cursor-default"
+              className="cursor-default px-4 flex flex-col items-center justify-center"
             >
-              <span className="block text-3xl sm:text-4.5xl font-black text-slate-900 tracking-tight">94%</span>
-              <span className="block text-[10px] sm:text-xs text-slate-400 font-medium tracking-normal mt-1 leading-none">Exam Pass Rate</span>
+              <span className="block text-4xl md:text-[54px] font-black text-slate-900 tracking-tight leading-none">95%</span>
+              <span className="block text-xs sm:text-sm text-slate-500 font-medium tracking-normal mt-3 leading-tight">Exam Pass Rate</span>
             </motion.div>
           </motion.div>
 
@@ -1926,57 +2148,107 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                 examSlides[activeExamIndex % 6],
                 examSlides[(activeExamIndex + 1) % 6],
                 examSlides[(activeExamIndex + 2) % 6]
-              ].map((slide, i) => (
-                <motion.div
-                  key={`${slide.abbrev}-${activeExamIndex}`}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.4, delay: i * 0.05, ease: "easeOut" }}
-                  className="bg-white rounded-2xl p-4 md:p-5 border border-slate-100/80 shadow-sm hover:shadow-md hover:border-slate-200/60 transition-all duration-300 flex flex-col items-center text-center justify-between"
-                >
-                  <div className="flex flex-col items-center w-full">
-                    {/* Logo Icon of the exam using ExamLogo helper */}
-                    <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border ${slide.logoBg} mb-3 p-1.5 shadow-sm shrink-0 overflow-hidden`}>
-                      <ExamLogo logoType={slide.logoType} className="max-w-full max-h-full" />
+              ].map((slide, i) => {
+                const colors = [
+                  {
+                    cardBg: "clay-card-indigo",
+                    textClass: "text-indigo-900/80",
+                    titleClass: "text-indigo-950"
+                  },
+                  {
+                    cardBg: "clay-card-blue",
+                    textClass: "text-blue-900/80",
+                    titleClass: "text-blue-950"
+                  },
+                  {
+                    cardBg: "clay-card-amber",
+                    textClass: "text-amber-900/80",
+                    titleClass: "text-amber-950"
+                  },
+                  {
+                    cardBg: "clay-card-emerald",
+                    textClass: "text-emerald-900/80",
+                    titleClass: "text-emerald-950"
+                  }
+                ];
+                const theme = colors[(activeExamIndex + i) % colors.length];
+                return (
+                  <motion.div
+                    key={`${slide.abbrev}-${activeExamIndex}`}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.4, delay: i * 0.05, ease: "easeOut" }}
+                    className={`${theme.cardBg} p-4 md:p-5 hover:scale-[1.02] hover:-translate-y-1 transition-all duration-300 flex flex-col items-center text-center justify-between`}
+                  >
+                    <div className="flex flex-col items-center w-full">
+                      {/* Logo Icon of the exam using ExamLogo helper */}
+                      <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-white mb-3 p-1.5 shadow-sm shrink-0 overflow-hidden">
+                        <ExamLogo logoType={slide.logoType} className="max-w-full max-h-full" />
+                      </div>
+                      <h3 className={`text-sm md:text-base font-black ${theme.titleClass} line-clamp-1`}>
+                        {slide.title}
+                      </h3>
+                      <p className={`text-[11px] sm:text-xs ${theme.textClass} mt-2 leading-relaxed font-semibold line-clamp-2`}>
+                        {slide.description}
+                      </p>
                     </div>
-                    <h3 className="text-sm md:text-base font-bold text-[#1E0E3D] line-clamp-1">
-                      {slide.title}
-                    </h3>
-                    <p className="text-[11px] sm:text-xs text-slate-500 mt-2 leading-relaxed font-normal line-clamp-2">
-                      {slide.description}
-                    </p>
-                  </div>
-                </motion.div>
-              ))}
+                  </motion.div>
+                );
+              })}
             </AnimatePresence>
           </div>
 
           {/* Mobile View Card - 1 item visible at a time - Tight styling */}
           <div className="block md:hidden min-h-[135px] mb-3">
             <AnimatePresence mode="wait">
-              {[examSlides[activeExamIndex % 6]].map((slide) => (
-                <motion.div
-                  key={`${slide.abbrev}-mobile-${activeExamIndex}`}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.3, ease: "easeOut" }}
-                  className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col items-center text-center justify-between min-h-[135px]"
-                >
-                  <div className="flex flex-col items-center w-full">
-                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border ${slide.logoBg} mb-2 p-1 shrink-0 overflow-hidden`}>
-                      <ExamLogo logoType={slide.logoType} className="max-w-full max-h-full" />
+              {[examSlides[activeExamIndex % 6]].map((slide) => {
+                const colors = [
+                  {
+                    cardBg: "clay-card-indigo",
+                    textClass: "text-indigo-900/80",
+                    titleClass: "text-indigo-950"
+                  },
+                  {
+                    cardBg: "clay-card-blue",
+                    textClass: "text-blue-900/80",
+                    titleClass: "text-blue-950"
+                  },
+                  {
+                    cardBg: "clay-card-amber",
+                    textClass: "text-amber-900/80",
+                    titleClass: "text-amber-950"
+                  },
+                  {
+                    cardBg: "clay-card-emerald",
+                    textClass: "text-emerald-900/80",
+                    titleClass: "text-emerald-950"
+                  }
+                ];
+                const theme = colors[activeExamIndex % colors.length];
+                return (
+                  <motion.div
+                    key={`${slide.abbrev}-mobile-${activeExamIndex}`}
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -20 }}
+                    transition={{ duration: 0.3, ease: "easeOut" }}
+                    className={`${theme.cardBg} p-4 flex flex-col items-center text-center justify-between min-h-[135px]`}
+                  >
+                    <div className="flex flex-col items-center w-full">
+                      <div className="w-12 h-12 rounded-2xl flex items-center justify-center bg-white mb-2 p-1 shrink-0 overflow-hidden">
+                        <ExamLogo logoType={slide.logoType} className="max-w-full max-h-full" />
+                      </div>
+                      <h3 className={`text-sm font-black ${theme.titleClass}`}>
+                        {slide.title}
+                      </h3>
+                      <p className={`text-[11px] ${theme.textClass} mt-1 leading-relaxed font-semibold`}>
+                        {slide.description}
+                      </p>
                     </div>
-                    <h3 className="text-sm font-bold text-[#1E0E3D]">
-                      {slide.title}
-                    </h3>
-                    <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-                      {slide.description}
-                    </p>
-                  </div>
-                </motion.div>
-              ))}
+                  </motion.div>
+                );
+              })}
             </AnimatePresence>
           </div>
 
@@ -2026,7 +2298,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               <motion.div 
                 className="flex items-start space-x-4 p-4 rounded-2xl transition-all duration-300 cursor-default"
               >
-                <div className="flex-shrink-0 bg-[#E6F4EA] text-emerald-500 p-3 rounded-full mt-1">
+                <div className="flex-shrink-0 clay-icon-green text-emerald-500 p-3 mt-1">
                   <BookOpen className="h-6 w-6 text-[#10B981]" />
                 </div>
                 <div className="text-left">
@@ -2043,7 +2315,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               <motion.div 
                 className="flex items-start space-x-4 p-4 rounded-2xl transition-all duration-300 cursor-default"
               >
-                <div className="flex-shrink-0 bg-[#E6F4EA] text-emerald-500 p-3 rounded-full mt-1">
+                <div className="flex-shrink-0 clay-icon-green text-emerald-500 p-3 mt-1">
                   <Sparkles className="h-6 w-6 text-[#10B981]" />
                 </div>
                 <div className="text-left">
@@ -2067,7 +2339,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               className="lg:col-span-4 flex flex-col items-center"
             >
               <div 
-                className="w-full max-w-[360px] bg-slate-900 text-white rounded-3xl p-5 shadow-2xl border border-slate-800 relative select-none overflow-hidden hover:shadow-cyan-950/20 hover:shadow-2xl transition-all duration-500" 
+                className="w-full max-w-[360px] clay-card-mockup text-white p-5 relative select-none overflow-hidden hover:scale-[1.01] transition-all duration-500" 
                 id="interactive-academic-mockup"
               >
                 {/* Simulated device/window header */}
@@ -2305,7 +2577,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               <motion.div 
                 className="flex items-start space-x-4 p-4 rounded-2xl transition-all duration-300 cursor-default"
               >
-                <div className="flex-shrink-0 bg-[#E6F4EA] text-emerald-500 p-3 rounded-full mt-1">
+                <div className="flex-shrink-0 clay-icon-green text-emerald-500 p-3 mt-1">
                   <GraduationCap className="h-6 w-6 text-[#10B981]" strokeWidth={2} />
                 </div>
                 <div className="text-left">
@@ -2322,7 +2594,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               <motion.div 
                 className="flex items-start space-x-4 p-4 rounded-2xl transition-all duration-300 cursor-default"
               >
-                <div className="flex-shrink-0 bg-[#E6F4EA] text-emerald-500 p-3 rounded-full mt-1">
+                <div className="flex-shrink-0 clay-icon-green text-emerald-500 p-3 mt-1">
                   <Star className="h-6 w-6 text-[#10B981]" />
                 </div>
                 <div className="text-left">
@@ -2361,7 +2633,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
             
             {/* Primary Card */}
             <div 
-              className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm flex flex-col justify-start cursor-pointer hover:-translate-y-2 hover:scale-[1.025] hover:shadow-[0_25px_50px_-12px_rgba(30,14,61,0.12)] transition-all duration-300"
+              className="clay-card-white p-6 flex flex-col justify-start cursor-pointer hover:-translate-y-2 hover:scale-[1.025] transition-all duration-300"
             >
               <div className="relative rounded-2xl overflow-hidden aspect-[4/3] mb-6 bg-slate-100">
                 <img 
@@ -2382,7 +2654,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
             {/* Junior Secondary Card */}
             <div 
-              className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm flex flex-col justify-start cursor-pointer hover:-translate-y-2 hover:scale-[1.025] hover:shadow-[0_25px_50px_-12px_rgba(30,14,61,0.12)] transition-all duration-300"
+              className="clay-card-white p-6 flex flex-col justify-start cursor-pointer hover:-translate-y-2 hover:scale-[1.025] transition-all duration-300"
             >
               <div className="relative rounded-2xl overflow-hidden aspect-[4/3] mb-6 bg-slate-100">
                 <img 
@@ -2403,7 +2675,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
             {/* Senior Secondary Card */}
             <div 
-              className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm flex flex-col justify-start cursor-pointer hover:-translate-y-2 hover:scale-[1.025] hover:shadow-[0_25px_50px_-12px_rgba(30,14,61,0.12)] transition-all duration-300"
+              className="clay-card-white p-6 flex flex-col justify-start cursor-pointer hover:-translate-y-2 hover:scale-[1.025] transition-all duration-300"
             >
               <div className="relative rounded-2xl overflow-hidden aspect-[4/3] mb-6 bg-slate-100">
                 <img 
@@ -2424,7 +2696,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
             {/* University Card */}
             <div 
-              className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm flex flex-col justify-start cursor-pointer hover:-translate-y-2 hover:scale-[1.025] hover:shadow-[0_25px_50px_-12px_rgba(30,14,61,0.12)] transition-all duration-300"
+              className="clay-card-white p-6 flex flex-col justify-start cursor-pointer hover:-translate-y-2 hover:scale-[1.025] transition-all duration-300"
             >
               <div className="relative rounded-2xl overflow-hidden aspect-[4/3] mb-6 bg-slate-100">
                 <img 
@@ -2447,8 +2719,8 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
         </div>
       </section>
 
-      {/* 6.1 STUDYMASTER BRAND REVERES FAILURE SECTION (Dark glowing tech visual presentation) */}
-      <section className="relative bg-[#050A18] py-24 px-6 md:px-12 border-b border-t border-slate-950 overflow-hidden text-white" id="studymaster-preview">
+      {/* 6.1 STUDPAL BRAND REVERES FAILURE SECTION (Dark glowing tech visual presentation) */}
+      <section className="relative bg-[#050A18] py-24 px-6 md:px-12 border-b border-t border-slate-950 overflow-hidden text-white" id="studpal-preview">
         {/* Subtle radial/grid background decoration representing a modern web platform */}
         <div className="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:20px_20px] opacity-25 pointer-events-none" />
         <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-[120px] pointer-events-none" />
@@ -2461,10 +2733,10 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
             className="max-w-3xl mb-16 md:mb-20 animate-fade-in"
           >
             <h2 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight leading-tight">
-              Stud Pal: built to rewrite your academic journey
+              StudPal: built to rewrite your academic journey
             </h2>
             <p className="text-slate-400 text-sm md:text-lg mt-6 leading-relaxed font-normal max-w-2xl">
-              We designed an ecosystem focused on overcoming common learning obstacles. Stud Pal delivers tailored curriculum structures, authentic exam simulators, and real-time guidance to elevate your performance.
+              We designed an ecosystem focused on overcoming common learning obstacles. StudPal delivers tailored curriculum structures, authentic exam simulators, and real-time guidance to elevate your performance.
             </p>
           </div>
 
@@ -2476,7 +2748,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               className="flex items-start cursor-default p-2 rounded-xl transition-all duration-300 hover:translate-x-1.5"
             >
               <div className="flex-shrink-0 mr-4 md:mr-5">
-                <div className="w-12 h-12 rounded-full bg-[#0a1226] border border-blue-500/20 flex items-center justify-center text-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.15)]">
+                <div className="w-12 h-12 clay-icon-blue flex items-center justify-center text-blue-400">
                   <Calendar className="w-5 h-5 stroke-[2]" />
                 </div>
               </div>
@@ -2495,7 +2767,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               className="flex items-start cursor-default p-2 rounded-xl transition-all duration-300 hover:translate-x-1.5"
             >
               <div className="flex-shrink-0 mr-4 md:mr-5">
-                <div className="w-12 h-12 rounded-full bg-[#041512] border border-emerald-500/20 flex items-center justify-center text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.15)]">
+                <div className="w-12 h-12 clay-icon-emerald flex items-center justify-center text-emerald-400">
                   <FlaskConical className="w-5 h-5 stroke-[2]" />
                 </div>
               </div>
@@ -2514,7 +2786,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               className="flex items-start cursor-default p-2 rounded-xl transition-all duration-300 hover:translate-x-1.5"
             >
               <div className="flex-shrink-0 mr-4 md:mr-5">
-                <div className="w-12 h-12 rounded-full bg-[#12071d] border border-fuchsia-500/20 flex items-center justify-center text-fuchsia-400 shadow-[0_0_15px_rgba(217,70,239,0.15)]">
+                <div className="w-12 h-12 clay-icon-fuchsia flex items-center justify-center text-fuchsia-400">
                   <LineChart className="w-5 h-5 stroke-[2]" />
                 </div>
               </div>
@@ -2533,7 +2805,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               className="flex items-start cursor-default p-2 rounded-xl transition-all duration-300 hover:translate-x-1.5"
             >
               <div className="flex-shrink-0 mr-4 md:mr-5">
-                <div className="w-12 h-12 rounded-full bg-[#051415] border border-teal-500/20 flex items-center justify-center text-teal-400 shadow-[0_0_15px_rgba(20,184,166,0.15)]">
+                <div className="w-12 h-12 clay-icon-teal flex items-center justify-center text-teal-400">
                   <Headphones className="w-5 h-5 stroke-[2]" />
                 </div>
               </div>
@@ -2571,60 +2843,64 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
             
             {/* 1. Unstructured Study Plans */}
             <div 
-              className="bg-white rounded-3xl p-7 border border-slate-200/50 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] flex flex-col justify-start cursor-pointer hover:-translate-y-2 hover:scale-[1.025] hover:shadow-[0_25px_50px_-12px_rgba(30,14,61,0.08)] transition-all duration-300"
+              className="clay-card-indigo p-7 flex flex-col justify-start cursor-pointer hover:-translate-y-2 hover:scale-[1.025] transition-all duration-300 relative text-left animate-fade-in"
             >
-              <div className="h-12 w-12 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-700 mb-6 shrink-0 shadow-sm">
-                <Compass className="h-5 w-5 text-slate-600 stroke-[2]" />
+              <div className="h-12 w-12 rounded-2xl bg-white flex items-center justify-center text-indigo-650 mb-6 shrink-0 shadow-sm">
+                <Compass className="h-5.5 w-5.5 text-indigo-600 stroke-[2.5]" />
               </div>
-              <h3 className="text-lg font-bold text-[#1E0E3D] text-left tracking-tight font-sans mb-3">
+              <span className="absolute top-7 right-7 text-3xl font-black text-indigo-300/40 select-none">01</span>
+              <h3 className="text-lg font-bold text-indigo-950 text-left tracking-tight font-sans mb-3">
                 Unstructured Study Plans
               </h3>
-              <p className="text-xs sm:text-[13px] text-slate-500 mt-1 text-left leading-relaxed font-normal font-sans">
+              <p className="text-xs sm:text-[13px] text-indigo-900/80 mt-1 text-left leading-relaxed font-normal font-sans">
                 Reviewing topics randomly leads to major gaps in coverage, leaving vital portions of the syllabus untouched before exam day.
               </p>
             </div>
 
             {/* 2. Disconnected Test Prep */}
             <div 
-              className="bg-white rounded-3xl p-7 border border-slate-200/50 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] flex flex-col justify-start cursor-pointer hover:-translate-y-2 hover:scale-[1.025] hover:shadow-[0_25px_50px_-12px_rgba(30,14,61,0.08)] transition-all duration-300"
+              className="clay-card-blue p-7 flex flex-col justify-start cursor-pointer hover:-translate-y-2 hover:scale-[1.025] transition-all duration-300 relative text-left animate-fade-in"
             >
-              <div className="h-12 w-12 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-700 mb-6 shrink-0 shadow-sm">
-                <Monitor className="h-5 w-5 text-slate-600 stroke-[2]" />
+              <div className="h-12 w-12 rounded-2xl bg-white flex items-center justify-center text-blue-650 mb-6 shrink-0 shadow-sm">
+                <Monitor className="h-5.5 w-5.5 text-blue-600 stroke-[2.5]" />
               </div>
-              <h3 className="text-lg font-bold text-[#1E0E3D] text-left tracking-tight font-sans mb-3">
+              <span className="absolute top-7 right-7 text-3xl font-black text-blue-300/40 select-none">02</span>
+              <h3 className="text-lg font-bold text-blue-950 text-left tracking-tight font-sans mb-3">
                 Disconnected Test Prep
               </h3>
-              <p className="text-xs sm:text-[13px] text-slate-500 mt-1 text-left leading-relaxed font-normal font-sans">
+              <p className="text-xs sm:text-[13px] text-blue-900/80 mt-1 text-left leading-relaxed font-normal font-sans">
                 Failing to simulate actual testing constraints (CBT layouts or written exam time slots) causes avoidable panic under real exam pressure.
               </p>
             </div>
 
             {/* 3. Absence of Real-Time Metrics */}
             <div 
-              className="bg-white rounded-3xl p-7 border border-slate-200/50 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] flex flex-col justify-start cursor-pointer hover:-translate-y-2 hover:scale-[1.025] hover:shadow-[0_25px_50px_-12px_rgba(30,14,61,0.08)] transition-all duration-300"
+              className="clay-card-amber p-7 flex flex-col justify-start cursor-pointer hover:-translate-y-2 hover:scale-[1.025] transition-all duration-300 relative text-left animate-fade-in"
             >
-              <div className="h-12 w-12 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-700 mb-6 shrink-0 shadow-sm">
-                <LineChart className="h-5 w-5 text-slate-600 stroke-[2]" />
+              <div className="h-12 w-12 rounded-2xl bg-white flex items-center justify-center text-amber-650 mb-6 shrink-0 shadow-sm">
+                <LineChart className="h-5.5 w-5.5 text-amber-600 stroke-[2.5]" />
               </div>
-              <h3 className="text-lg font-bold text-[#1E0E3D] text-left tracking-tight font-sans mb-3">
+              <span className="absolute top-7 right-7 text-3xl font-black text-amber-300/40 select-none">03</span>
+              <h3 className="text-lg font-bold text-amber-950 text-left tracking-tight font-sans mb-3">
                 Absence of Real-Time Metrics
               </h3>
-              <p className="text-xs sm:text-[13px] text-slate-500 mt-1 text-left leading-relaxed font-normal font-sans">
+              <p className="text-xs sm:text-[13px] text-amber-900/80 mt-1 text-left leading-relaxed font-normal font-sans">
                 Without granular diagnostics and performance metrics, learners remain blind to their weak spots until results are released.
               </p>
             </div>
 
             {/* 4. Isolated Problem Solving */}
             <div 
-              className="bg-white rounded-3xl p-7 border border-slate-200/50 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] flex flex-col justify-start cursor-pointer hover:-translate-y-2 hover:scale-[1.025] hover:shadow-[0_25px_50px_-12px_rgba(30,14,61,0.08)] transition-all duration-300"
+              className="clay-card-emerald p-7 flex flex-col justify-start cursor-pointer hover:-translate-y-2 hover:scale-[1.025] transition-all duration-300 relative text-left animate-fade-in"
             >
-              <div className="h-12 w-12 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-700 mb-6 shrink-0 shadow-sm">
-                <Users className="h-5 w-5 text-slate-600 stroke-[2]" />
+              <div className="h-12 w-12 rounded-2xl bg-white flex items-center justify-center text-emerald-650 mb-6 shrink-0 shadow-sm">
+                <Users className="h-5.5 w-5.5 text-emerald-600 stroke-[2.5]" />
               </div>
-              <h3 className="text-lg font-bold text-[#1E0E3D] text-left tracking-tight font-sans mb-3">
+              <span className="absolute top-7 right-7 text-3xl font-black text-emerald-300/40 select-none">04</span>
+              <h3 className="text-lg font-bold text-emerald-950 text-left tracking-tight font-sans mb-3">
                 Isolated Problem Solving
               </h3>
-              <p className="text-xs sm:text-[13px] text-slate-500 mt-1 text-left leading-relaxed font-normal font-sans">
+              <p className="text-xs sm:text-[13px] text-emerald-900/80 mt-1 text-left leading-relaxed font-normal font-sans">
                 When complex formulas or concepts prove difficult, a lack of access to direct mentor guidance leads candidates to abandon critical topics.
               </p>
             </div>
@@ -2697,7 +2973,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
               <div className="mt-8">
                 <button 
-                  className="bg-[#1E0E3D] text-white font-extrabold text-sm sm:text-base px-8 py-3.5 rounded-full shadow-lg hover:scale-105 hover:shadow-2xl active:scale-95 transition-all duration-250 cursor-pointer"
+                  className="clay-btn-dark px-8 py-4 text-sm sm:text-base cursor-pointer"
                   id="referral-learn-more-btn"
                   onClick={() => {
                     setShowReferralPage(true);
@@ -2743,87 +3019,112 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
             >
               {[
                 {
-                  text: "Math had been hard for me, but when I was introduced to uLesson, it was great for me and I got better grades.",
+                  text: "Math had been hard for me, but when I was introduced to this platform, it was great for me and I got better grades.",
                   name: "Olusola Abayomi"
                 },
                 {
-                  text: "Best app ever! If you ever want to top your class or learn more, I advise you to use this app.",
+                  text: "Best app ever! If you ever want to top your class or learn more, I advise you to use this application.",
                   name: "Faleye Bunmi"
                 },
                 {
-                  text: "This app makes learning so easy for me. It's so understandable.",
+                  text: "This software makes learning so easy for me. Every topic is broken down and so understandable.",
                   name: "Mmesoma Onwudinjo"
                 },
                 {
-                  text: "I love the app. It's easy to use and user-friendly. The only issue would be the fees being increased.",
+                  text: "I love the app! This platform is super easy to use, incredibly friendly, and has helped me master my curriculum.",
                   name: "Allabout Nuella"
                 },
                 {
-                  text: "I have never seen any app like this in my entire life before! Learning is made easy with this app.",
+                  text: "I have never seen any learning app as interactive as this software! Excelling in exams has never been this simple.",
                   name: "Rita Ebugosi"
                 },
                 {
-                  text: "Well, it is the best app that is good for a student—to pass with flying colours. It's the best among the best.",
+                  text: "This application is the best tool for any student to pass with flying colours. It is truly the absolute best among the best.",
                   name: "Emmanuel Adediran"
                 },
                 {
-                  text: "It is a really nice app. I really enjoyed it, and I learned so much from it.",
+                  text: "This app is a fantastic learning platform! I really enjoyed using the customized syllabus and learned so much.",
                   name: "Inioluwa Oluwafunto"
                 }
               ].concat([
                 {
-                  text: "Math had been hard for me, but when I was introduced to uLesson, it was great for me and I got better grades.",
+                  text: "Math had been hard for me, but when I was introduced to this platform, it was great for me and I got better grades.",
                   name: "Olusola Abayomi"
                 },
                 {
-                  text: "Best app ever! If you ever want to top your class or learn more, I advise you to use this app.",
+                  text: "Best app ever! If you ever want to top your class or learn more, I advise you to use this application.",
                   name: "Faleye Bunmi"
                 },
                 {
-                  text: "This app makes learning so easy for me. It's so understandable.",
+                  text: "This software makes learning so easy for me. Every topic is broken down and so understandable.",
                   name: "Mmesoma Onwudinjo"
                 },
                 {
-                  text: "I love the app. It's easy to use and user-friendly. The only issue would be the fees being increased.",
+                  text: "I love the app! This platform is super easy to use, incredibly friendly, and has helped me master my curriculum.",
                   name: "Allabout Nuella"
                 },
                 {
-                  text: "I have never seen any app like this in my entire life before! Learning is made easy with this app.",
+                  text: "I have never seen any learning app as interactive as this software! Excelling in exams has never been this simple.",
                   name: "Rita Ebugosi"
                 },
                 {
-                  text: "Well, it is the best app that is good for a student—to pass with flying colours. It's the best among the best.",
+                  text: "This application is the best tool for any student to pass with flying colours. It is truly the absolute best among the best.",
                   name: "Emmanuel Adediran"
                 },
                 {
-                  text: "It is a really nice app. I really enjoyed it, and I learned so much from it.",
+                  text: "This app is a fantastic learning platform! I really enjoyed using the customized syllabus and learned so much.",
                   name: "Inioluwa Oluwafunto"
                 }
-              ]).map((t, idx) => (
-                <div 
-                  key={idx}
-                  className="bg-white rounded-2xl border border-slate-150 p-6 shadow-sm min-w-[280px] md:min-w-[325px] flex flex-col justify-between cursor-pointer hover:-translate-y-1.5 hover:scale-[1.02] hover:shadow-[0_15px_30px_-5px_rgba(30,14,61,0.06)] transition-all duration-300"
-                >
-                  <p className="text-slate-600 text-xs sm:text-sm leading-relaxed font-normal text-left">
-                    "{t.text}"
-                  </p>
-                  
-                  <div className="mt-6 pt-4">
-                    <h4 className="font-bold text-slate-800 text-sm text-left">
-                      {t.name}
-                    </h4>
+              ]).map((t, idx) => {
+                const colors = [
+                  {
+                    cardBg: "clay-card-indigo",
+                    textClass: "text-indigo-900/85",
+                    nameClass: "text-indigo-950"
+                  },
+                  {
+                    cardBg: "clay-card-blue",
+                    textClass: "text-blue-900/85",
+                    nameClass: "text-blue-950"
+                  },
+                  {
+                    cardBg: "clay-card-amber",
+                    textClass: "text-amber-900/85",
+                    nameClass: "text-amber-950"
+                  },
+                  {
+                    cardBg: "clay-card-emerald",
+                    textClass: "text-emerald-900/85",
+                    nameClass: "text-emerald-950"
+                  }
+                ];
+                const theme = colors[idx % colors.length];
+                return (
+                  <div 
+                    key={idx}
+                    className={`${theme.cardBg} p-6 min-w-[280px] md:min-w-[325px] flex flex-col justify-between cursor-pointer hover:scale-[1.025] hover:-translate-y-1 transition-all duration-300`}
+                  >
+                    <p className={`${theme.textClass} text-xs sm:text-sm leading-relaxed font-semibold text-left`}>
+                      "{t.text}"
+                    </p>
                     
-                    {/* Golden Stars matching video stars exactly in hue and star shape */}
-                    <div className="flex items-center space-x-0.5 text-amber-400 mt-2">
-                      <Star className="h-3.5 w-3.5 fill-current text-amber-400" />
-                      <Star className="h-3.5 w-3.5 fill-current text-amber-400" />
-                      <Star className="h-3.5 w-3.5 fill-current text-amber-400" />
-                      <Star className="h-3.5 w-3.5 fill-current text-amber-400" />
-                      <Star className="h-3.5 w-3.5 fill-current text-amber-400" />
+                    <div className="mt-6 pt-4">
+                      <h4 className={`font-black ${theme.nameClass} text-sm text-left`}>
+                        {t.name}
+                      </h4>
+                      
+                      {/* Golden Stars matching video stars exactly in hue and star shape */}
+                      <div className="flex items-center space-x-0.5 text-amber-400 mt-2">
+                        <Star className="h-3.5 w-3.5 fill-current text-amber-400" />
+                        <Star className="h-3.5 w-3.5 fill-current text-amber-400" />
+                        <Star className="h-3.5 w-3.5 fill-current text-amber-400" />
+                        <Star className="h-3.5 w-3.5 fill-current text-amber-400" />
+                        <Star className="h-3.5 w-3.5 fill-current text-amber-400" />
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             {/* Right Button */}
@@ -2871,7 +3172,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
             
             {/* PLAN 1: BASIC PLAN */}
             <div 
-              className="bg-black border border-slate-800 rounded-3xl p-8 text-left hover:border-slate-700 outline-none hover:shadow-2xl hover:shadow-emerald-500/5 hover:-translate-y-1.5 hover:scale-[1.02] flex flex-col justify-between shadow-xl transition-all duration-300"
+              className="clay-card-dark-emerald p-8 text-left hover:scale-[1.025] hover:-translate-y-1.5 flex flex-col justify-between transition-all duration-300"
             >
               <div>
                 <h4 className="text-xs font-mono font-extrabold uppercase tracking-widest text-[#10B981] mb-2 font-black">
@@ -2911,7 +3212,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
               <button 
                 onClick={() => onJoinGateway('student')}
-                className="w-full py-3 text-xs font-black rounded-xl bg-amber-400 text-slate-950 hover:bg-amber-300 hover:scale-[1.03] active:scale-[0.98] cursor-pointer transition-all duration-200 text-center"
+                className="w-full py-3.5 text-xs font-black clay-btn-emerald cursor-pointer text-center text-slate-950"
               >
                 Enroll Now
               </button>
@@ -2919,7 +3220,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
             {/* PLAN 2: ADVANCED PLAN */}
             <div 
-              className="bg-black border-2 border-indigo-600 rounded-3xl p-8 text-left relative shadow-2xl flex flex-col justify-between transform md:-translate-y-2 hover:shadow-indigo-500/10 hover:-translate-y-3.5 hover:scale-[1.025] transition-all duration-300"
+              className="clay-card-dark-indigo p-8 text-left relative flex flex-col justify-between transform md:-translate-y-2 hover:scale-[1.025] hover:-translate-y-3.5 transition-all duration-300"
             >
               <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-indigo-650 bg-indigo-600 text-white font-mono text-[9px] uppercase tracking-widest font-extrabold py-1 px-4 rounded-full shadow-md shadow-indigo-600/35">
                 MOST POPULAR
@@ -2963,7 +3264,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
               <button 
                 onClick={() => onJoinGateway('student')}
-                className="w-full py-3 text-xs font-black rounded-xl bg-indigo-600 text-white hover:bg-indigo-500 hover:scale-[1.03] active:scale-[0.98] shadow-lg shadow-indigo-650/15 cursor-pointer transition-all duration-200 text-center"
+                className="w-full py-3.5 text-xs font-black clay-btn-indigo cursor-pointer text-center text-white"
               >
                 Enroll Now
               </button>
@@ -2971,7 +3272,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
             {/* PLAN 3: MASTER PLAN */}
             <div 
-              className="bg-black border border-slate-800 rounded-3xl p-8 text-left hover:border-slate-700 outline-none hover:shadow-2xl hover:shadow-sky-500/5 hover:-translate-y-1.5 hover:scale-[1.02] flex flex-col justify-between shadow-xl transition-all duration-300"
+              className="clay-card-dark-blue p-8 text-left hover:scale-[1.025] hover:-translate-y-1.5 flex flex-col justify-between transition-all duration-300"
             >
               <div>
                 <h4 className="text-xs font-mono font-extrabold uppercase tracking-widest text-[#10B981] mb-2 font-black">
@@ -3011,7 +3312,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
               <button 
                 onClick={() => onJoinGateway('student')}
-                className="w-full py-3 text-xs font-black rounded-xl bg-sky-500 text-white hover:bg-sky-400 hover:scale-[1.03] active:scale-[0.98] shadow-lg shadow-sky-505/15 cursor-pointer transition-all duration-200 text-center"
+                className="w-full py-3.5 text-xs font-black clay-btn-indigo cursor-pointer text-center text-white"
               >
                 Enroll Now
               </button>
@@ -3074,7 +3375,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
           {/* Contact Form Side matching image form aesthetics */}
           <div 
-            className="bg-white p-8 rounded-3xl border border-slate-100 hover:border-slate-200 shadow-md flex flex-col justify-between"
+            className="clay-card-white p-8 flex flex-col justify-between"
           >
             <div>
               <h3 className="text-xl font-extrabold text-slate-900 tracking-tight">Have Questions or Need Assistance?</h3>
@@ -3084,7 +3385,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                 <div className="p-6 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl flex items-center space-x-3 text-xs mb-4">
                   <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
                   <div>
-                    <strong>Message Dispatch Successful:</strong> Thank you for contacting LearnWell Academy. Our curators will respond within 12 hours.
+                    <strong>Message Dispatch Successful:</strong> Thank you for contacting Studpal. Our curators will respond within 12 hours.
                   </div>
                 </div>
               ) : null}
@@ -3098,7 +3399,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                     placeholder="Enter your name"
                     value={contactName}
                     onChange={(e) => setContactName(e.target.value)}
-                    className="block w-full border border-slate-200 p-3.5 rounded-xl focus:outline-none focus:border-indigo-500 text-xs text-slate-850 bg-slate-50/50"
+                    className="block w-full clay-input p-3.5 text-xs text-slate-850 focus:outline-none"
                   />
                 </div>
 
@@ -3110,7 +3411,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                     placeholder="e.g. parent.monitor@email.com"
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
-                    className="block w-full border border-slate-200 p-3.5 rounded-xl focus:outline-none focus:border-indigo-500 text-xs text-slate-850 bg-slate-50/50"
+                    className="block w-full clay-input p-3.5 text-xs text-slate-850 focus:outline-none"
                   />
                 </div>
 
@@ -3122,16 +3423,23 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                     placeholder="Describe how we can support your institutional or home study targets..."
                     value={contactMsg}
                     onChange={(e) => setContactMsg(e.target.value)}
-                    className="block w-full border border-slate-200 p-3.5 rounded-xl focus:outline-none focus:border-indigo-500 text-xs text-slate-850 bg-slate-50/50"
+                    className="block w-full clay-input p-3.5 text-xs text-slate-850 focus:outline-none"
                   />
                 </div>
 
-                <button
+                <motion.button
                   type="submit"
-                  className="w-full py-3.5 text-xs font-black text-white bg-indigo-600 hover:bg-indigo-550 rounded-2xl transition-all duration-200 hover:scale-[1.01] hover:shadow-lg active:scale-[0.99] cursor-pointer shadow-lg shadow-indigo-650/15"
+                  disabled={isSendingContact}
+                  whileHover={isSendingContact ? {} : { 
+                    y: -4, 
+                    scale: 1.025,
+                    transition: { type: "spring", stiffness: 450, damping: 12 }
+                  }}
+                  whileTap={isSendingContact ? {} : { scale: 0.98 }}
+                  className={`w-full py-4 text-xs font-black text-white clay-btn-indigo block ${isSendingContact ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}
                 >
-                  Send Inquiry Message
-                </button>
+                  {isSendingContact ? 'Sending Inquiry...' : 'Send Inquiry Message'}
+                </motion.button>
               </form>
             </div>
           </div>
@@ -3167,9 +3475,9 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                 className="relative w-full max-w-[420px] transition-all duration-500 cursor-pointer hover:-translate-y-1.5 hover:scale-[1.01]"
               >
                 {/* Screen outer bezel */}
-                <div className="bg-[#111827] rounded-t-2xl p-2.5 border border-slate-700 shadow-xl">
+                <div className="clay-laptop-bezel p-2.5 shadow-xl">
                   {/* Screen viewport */}
-                  <div className="bg-slate-50 rounded-lg overflow-hidden border border-slate-200 aspect-[1.6/1]">
+                  <div className="bg-slate-50 rounded-lg overflow-hidden border border-slate-200 aspect-[1.6/1] clay-inner-viewport">
                     {/* Browser Address Bar */}
                     <div className="bg-white border-b border-slate-100 px-3 py-1.5 flex items-center space-x-1.5 shrink-0">
                       <div className="flex space-x-1">
@@ -3196,30 +3504,22 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
                       {/* Fake mini subject tiles */}
                       <div className="grid grid-cols-3 gap-1.5">
-                        <div className="bg-white border border-slate-150 p-1.5 rounded-md flex flex-col items-center justify-center text-center">
-                          <span className="text-[12px] mb-0.5">🌾</span>
-                          <span className="font-bold text-slate-700 text-[6.5px] scale-90">Agriculture</span>
-                        </div>
-                        <div className="bg-white border border-slate-150 p-1.5 rounded-md flex flex-col items-center justify-center text-center">
-                          <span className="text-[12px] mb-0.5">🧬</span>
-                          <span className="font-bold text-slate-700 text-[6.5px] scale-90">Biology</span>
-                        </div>
-                        <div className="bg-white border border-slate-150 p-1.5 rounded-md flex flex-col items-center justify-center text-center">
-                          <span className="text-[12px] mb-0.5">💼</span>
-                          <span className="font-bold text-slate-700 text-[6.5px] scale-90">Commerce</span>
-                        </div>
-                        <div className="bg-white border border-slate-150 p-1.5 rounded-md flex flex-col items-center justify-center text-center">
-                          <span className="text-[12px] mb-0.5">💻</span>
-                          <span className="font-bold text-slate-700 text-[6.5px] scale-90">Computer</span>
-                        </div>
-                        <div className="bg-white border border-slate-150 p-1.5 rounded-md flex flex-col items-center justify-center text-center">
-                          <span className="text-[12px] mb-0.5">✝️</span>
-                          <span className="font-bold text-slate-700 text-[6.5px] scale-90">CRK</span>
-                        </div>
-                        <div className="bg-white border border-slate-150 p-1.5 rounded-md flex flex-col items-center justify-center text-center">
-                          <span className="text-[12px] mb-0.5">📈</span>
-                          <span className="font-bold text-slate-700 text-[6.5px] scale-90">Economics</span>
-                        </div>
+                        {[
+                          { icon: "🌾", name: "Agriculture", clayClass: "clay-tile-indigo", textClass: "text-indigo-950" },
+                          { icon: "🧬", name: "Biology", clayClass: "clay-tile-blue", textClass: "text-blue-950" },
+                          { icon: "💼", name: "Commerce", clayClass: "clay-tile-amber", textClass: "text-amber-950" },
+                          { icon: "💻", name: "Computer", clayClass: "clay-tile-emerald", textClass: "text-emerald-950" },
+                          { icon: "✝️", name: "CRK", clayClass: "clay-tile-indigo", textClass: "text-indigo-950" },
+                          { icon: "📈", name: "Economics", clayClass: "clay-tile-blue", textClass: "text-blue-950" }
+                        ].map((sub, idx) => (
+                          <div 
+                            key={idx}
+                            className={`${sub.clayClass} p-1.5 flex flex-col items-center justify-center text-center cursor-pointer`}
+                          >
+                            <span className="text-[12px] mb-0.5">{sub.icon}</span>
+                            <span className={`font-black ${sub.textClass} text-[6.5px] scale-90`}>{sub.name}</span>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   </div>
@@ -3241,34 +3541,29 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                   <span className="w-1 h-1 bg-slate-600 rounded-full block" />
                 </div>
                 {/* Screen Viewport */}
-                <div className="bg-white h-full w-full rounded-[18px] overflow-hidden border border-slate-900 flex flex-col pt-1.5">
+                <div className="clay-phone-screen h-full w-full overflow-hidden flex flex-col pt-1.5">
                   {/* Phone Header App Bar */}
                   <div className="bg-emerald-600 text-white p-2 text-[8px] font-bold text-left flex items-center space-x-1 shrink-0">
                     <span>📱</span>
                     <span>Select Subject</span>
                   </div>
                   {/* Subject vertical items replicating phone screen */}
-                  <div className="flex-1 p-1 bg-slate-50 overflow-y-auto space-y-1 text-left">
-                    <div className="bg-white border border-slate-150 p-1 rounded flex items-center space-x-1.5">
-                      <span className="text-xs">🌿</span>
-                      <span className="text-[6.5px] font-bold text-slate-700">Agriculture</span>
-                    </div>
-                    <div className="bg-white border border-slate-150 p-1 rounded flex items-center space-x-1.5">
-                      <span className="text-xs">🧬</span>
-                      <span className="text-[6.5px] font-bold text-slate-700">Biology</span>
-                    </div>
-                    <div className="bg-white border border-slate-150 p-1 rounded flex items-center space-x-1.5">
-                      <span className="text-xs">💼</span>
-                      <span className="text-[6.5px] font-bold text-slate-700">Commerce</span>
-                    </div>
-                    <div className="bg-white border border-slate-150 p-1 rounded flex items-center space-x-1.5">
-                      <span className="text-xs">💻</span>
-                      <span className="text-[6.5px] font-bold text-slate-700">Computer</span>
-                    </div>
-                    <div className="bg-white border border-slate-150 p-1 rounded flex items-center space-x-1.5">
-                      <span className="text-xs">📈</span>
-                      <span className="text-[6.5px] font-bold text-slate-700">Economics</span>
-                    </div>
+                  <div className="flex-1 p-1 bg-slate-50/50 overflow-y-auto space-y-1 text-left">
+                    {[
+                      { icon: "🌿", name: "Agriculture", clayClass: "clay-list-item-indigo", textClass: "text-indigo-950" },
+                      { icon: "🧬", name: "Biology", clayClass: "clay-list-item-blue", textClass: "text-blue-950" },
+                      { icon: "💼", name: "Commerce", clayClass: "clay-list-item-amber", textClass: "text-amber-950" },
+                      { icon: "💻", name: "Computer", clayClass: "clay-list-item-emerald", textClass: "text-emerald-950" },
+                      { icon: "📈", name: "Economics", clayClass: "clay-list-item-indigo", textClass: "text-indigo-950" }
+                    ].map((sub, idx) => (
+                      <div 
+                        key={idx}
+                        className={`${sub.clayClass} p-1 flex items-center space-x-1.5 cursor-pointer`}
+                      >
+                        <span className="text-xs">{sub.icon}</span>
+                        <span className={`text-[6.5px] font-black ${sub.textClass} font-sans`}>{sub.name}</span>
+                      </div>
+                    ))}
                   </div>
                   {/* Home soft indicator */}
                   <div className="pt-0.5 pb-1 flex justify-center bg-white shrink-0">
@@ -3309,10 +3604,10 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                 
                 {/* Replicated Google Play Store Badge */}
                 <motion.button 
-                  whileHover={{ scale: 1.05, bg: "#111" }}
+                  whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => alert("Stud Pal for Android is undergoing final testing in Google Play Console. Stay tuned!")}
-                  className="bg-black hover:bg-slate-900 text-white flex items-center space-x-2.5 px-4 py-2 border border-slate-800 rounded-xl shadow-lg transition duration-200 cursor-pointer text-left h-[48px] w-[148px] shrink-0 font-sans"
+                  className="clay-btn-black-store text-white flex items-center space-x-2.5 px-4 py-2 transition duration-200 cursor-pointer text-left h-[48px] w-[148px] shrink-0 font-sans"
                 >
                   {/* SVG Play Store Icon */}
                   <svg viewBox="0 0 512 512" className="w-[18px] h-[18px]" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -3328,10 +3623,10 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
                 {/* Replicated App Store Badge */}
                 <motion.button 
-                  whileHover={{ scale: 1.05, bg: "#111" }}
+                  whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => alert("Stud Pal iOS client is completing review inside Apple TestFlight. Available on the App Store soon!")}
-                  className="bg-black hover:bg-slate-900 text-white flex items-center space-x-2.5 px-4 py-2 border border-slate-800 rounded-xl shadow-lg transition duration-200 cursor-pointer text-left h-[48px] w-[148px] shrink-0 font-sans"
+                  className="clay-btn-black-store text-white flex items-center space-x-2.5 px-4 py-2 transition duration-200 cursor-pointer text-left h-[48px] w-[148px] shrink-0 font-sans"
                 >
                   {/* SVG Apple Icon */}
                   <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" fill="white" xmlns="http://www.w3.org/2000/svg">
@@ -3355,7 +3650,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
       <footer className="bg-slate-950 text-slate-400 py-16 px-6" id="landing-footer">
         <div className="max-w-7xl mx-auto">
           
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 pb-10 border-b border-slate-800 text-left">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-10 border-b border-slate-800 text-left">
             
             {/* Branding Column */}
             <div className="space-y-4">
@@ -3364,7 +3659,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                   <StudPalLogo darkMode={darkMode} className="h-9 w-18 filter drop-shadow-[0_2px_8px_rgba(124,58,237,0.3)]" />
                 </div>
                 <span className="font-extrabold text-white tracking-tight text-base font-sans">
-                  STUD PAL
+                  STUDPAL
                 </span>
               </div>
               <p className="text-[11.5px] text-slate-500 leading-relaxed font-sans">
@@ -3391,49 +3686,68 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               </ul>
             </div>
 
-            {/* Column 3: Tools */}
+            {/* Column 3: Platform Features */}
             <div>
               <h5 className="text-[11px] font-mono font-extrabold text-slate-300 uppercase tracking-widest mb-4">
-                Syllabus Verification
+                Platform Features
               </h5>
               <ul className="space-y-2 text-xs">
-                <li className="hover:text-white transition cursor-default">WAEC General Science</li>
-                <li className="hover:text-white transition cursor-default">Joint Admission Prep</li>
-                <li className="hover:text-white transition cursor-default">Advanced College Calculus</li>
-                <li className="hover:text-white transition cursor-default">University Grading Standard</li>
+                <li>
+                  <a href="#courses" className="hover:text-amber-400 text-slate-400 transition cursor-pointer">
+                    Socratic AI Tutor
+                  </a>
+                </li>
+                <li>
+                  <a href="#studpal-preview" className="hover:text-amber-400 text-slate-400 transition cursor-pointer">
+                    Interactive Workspace
+                  </a>
+                </li>
+                <li>
+                  <a href="#diagnostics-fail" className="hover:text-amber-400 text-slate-400 transition cursor-pointer">
+                    Diagnostic Assessments
+                  </a>
+                </li>
+                <li>
+                  <a href="#referral-program" className="hover:text-amber-400 text-slate-400 transition cursor-pointer">
+                    Referral Program
+                  </a>
+                </li>
+                <li>
+                  <a href="#pricing-grid" className="hover:text-amber-400 text-slate-400 transition cursor-pointer">
+                    Membership Pricing
+                  </a>
+                </li>
               </ul>
-            </div>
-
-            {/* Column 4: Compliance */}
-            <div>
-              <h5 className="text-[11px] font-mono font-extrabold text-slate-300 uppercase tracking-widest mb-4">
-                Secure SSL Gateway
-              </h5>
-              <p className="text-[11.5px] text-slate-500 leading-relaxed mb-3">
-                All credentials and student telemetry points are encrypted with certified AES-256 protocols.
-              </p>
-              <div className="inline-flex items-center space-x-1 text-slate-400 text-[10.5px] font-mono">
-                <span>Verification ID:</span>
-                <span className="text-slate-300">WSCI-2026-SSL</span>
-              </div>
             </div>
 
           </div>
 
           <div className="pt-8 flex flex-col md:flex-row justify-between items-center text-[11px] font-mono gap-4">
             <div>
-              <span>Guiding Your Learning Journey &copy; 2026 LearnWell. All and any prospective rights verified.</span>
+              <span>Guiding Your Learning Journey &copy; 2026 Studpal. All rights reserved.</span>
             </div>
             
             <div className="flex space-x-4">
-              <span className="hover:text-white transition cursor-pointer">SSL Privacy</span>
-              <span className="hover:text-white transition cursor-pointer">Guardian Regulations</span>
-              <span className="hover:text-white transition cursor-pointer">API Keys</span>
+              <button 
+                onClick={() => {
+                  setShowPrivacyPage(true);
+                  window.scrollTo({ top: 0, behavior: 'auto' });
+                }}
+                className="hover:text-white transition cursor-pointer text-[11px] font-mono bg-transparent border-none p-0 inline-block focus:outline-none"
+              >
+                Privacy Policy
+              </button>
+              <button 
+                onClick={() => {
+                  setShowTermsPage(true);
+                  window.scrollTo({ top: 0, behavior: 'auto' });
+                }}
+                className="hover:text-white transition cursor-pointer text-[11px] font-mono bg-transparent border-none p-0 inline-block focus:outline-none"
+              >
+                Terms of Service
+              </button>
+              <a href="#contact-faq" className="hover:text-white transition cursor-pointer">Contact Us</a>
             </div>
-          </div>
-
-          <div className="mt-6 text-center text-slate-650 text-[10px] font-mono">
-            www.DownloadNewThemes.com
           </div>
 
         </div>

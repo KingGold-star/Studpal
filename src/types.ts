@@ -34,6 +34,16 @@ export interface UserProfile {
   learningStyles?: string[];
   studyEnvironment?: string[];
   upcomingDeadlines?: { id: string; description: string; subject: string; dueDate: string; time: string }[];
+  examProfiles?: {
+    id: string;
+    examGoal: string;
+    academicLevel?: EducationLevel;
+    commitments?: { id: string; label: string; day: string; start: string; end: string }[];
+    learningStyles?: string[];
+    studyEnvironment?: string[];
+    deadlines?: { id: string; description: string; subject: string; dueDate: string; time: string }[];
+  }[];
+  currentExamProfileId?: string;
 }
 
 export type TopicStatus =

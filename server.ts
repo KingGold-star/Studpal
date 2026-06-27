@@ -290,7 +290,7 @@ Return the output strictly matching the requested JSON structure. No outer markd
     const data = JSON.parse(text);
     return res.json(data);
   } catch (error: any) {
-    console.error('Curriculum Generation Error (initiating intelligent fallback recovery):', error);
+    console.warn('Curriculum Generation (initiating fallback):', error.message || error);
     const sanitizedGoal = typeof goal === 'string' ? goal.trim().slice(0, 50) : "My Target Study";
     return res.json({
       useFallback: true,
@@ -437,7 +437,7 @@ Return the response strictly matching the requested JSON schema. Include any hig
     return res.json(data);
 
   } catch (error: any) {
-    console.error('Realtime Exam Search Grounding Error (initiating elegant fallback):', error);
+    console.warn('Realtime Exam Search (initiating fallback):', error.message || error);
     return res.json({
       examFound: true,
       insights: `Here are optimized focus criteria compiled for: "${trimmedExam}" after review:\n\n1. **Outline Mapping**: Familiarize yourself with the exam blueprint immediately.\n2. **Targeted Drill Practice**: Practice answering core exam templates multiple times.\n3. **Clarify Weaknesses**: Spend 60% of your time addressing sub-optimal study areas.`,
@@ -514,7 +514,7 @@ Return the output strictly in the requested JSON structure.`;
     const data = JSON.parse(text);
     return res.json(data);
   } catch (error: any) {
-    console.error('Topic Generation Error (initiating custom fallback recovery):', error);
+    console.warn('Topic Generation (initiating fallback):', error.message || error);
     const sanitizedSubject = typeof subjectName === 'string' ? subjectName.trim() : "My Course Subject";
     return res.json({
       topics: [
@@ -644,7 +644,7 @@ Return response STRICTLY as JSON.`;
 
     return res.json({ questions: questionsAndIds });
   } catch (error: any) {
-    console.error('Quiz Generation Error (initiating custom fallback recovery):', error);
+    console.warn('Quiz Generation (initiating fallback):', error.message || error);
     const simulatedQuestions = [];
     for (let i = 1; i <= numQs; i++) {
       if (i % 3 === 1) {
@@ -759,7 +759,7 @@ Return STRICTLY in JSON format.`;
 
     return res.json({ plan: planItems });
   } catch (error: any) {
-    console.error('Study Plan Generation Error (initiating custom fallback recovery):', error);
+    console.warn('Study Plan Generation (initiating fallback):', error.message || error);
     const firstSubject = (subjects && subjects[0]) || 'General Studies';
     const secondSubject = (subjects && subjects[1]) || 'Mindset & Habits';
     return res.json({
@@ -780,7 +780,7 @@ Return STRICTLY in JSON format.`;
  */
 app.post('/api/chat-coach', enforceMaintenanceModeCheck, async (req, res) => {
   systemStats.totalChatMessagesProcessed++;
-  const { message, educationLevel, history, currentContext } = req.body;
+  const { message, educationLevel, history, currentContext, coachingMode } = req.body;
   if (!message) {
     return res.status(400).json({ error: 'Message content is required.' });
   }
@@ -809,7 +809,23 @@ app.post('/api/chat-coach', enforceMaintenanceModeCheck, async (req, res) => {
   }
 
   systemContext += ` Stud Pal AI System: You can also generate study flashcards, simplify index systems, write sample quizzes, and explain topic concepts. 
-Always stay friendly and keep replies organized with neat bullet points or numbers. Keep formatting clean.`;
+Always stay extremely friendly, fun, cheerful, encouraging, and enthusiastic to chat with! 🌟🎈🎉
+Please include an abundance of expressive emojis (at least 8 to 15 emojis per response) naturally sprinkled throughout the message to make the chat incredibly lively, positive, and visually engaging! 🥳🚀✨
+To make your responses fast and delightful, keep your explanations extremely concise, direct, and focused, avoiding extra fluff. ⚡💪
+Always write important sentences, highlights, and key facts in bold by wrapping them in double asterisks **like this**. Ensure all headers and subheaders are bold and stand out clearly! 🏆🎯`;
+
+  // Append coachingMode instructions
+  if (coachingMode) {
+    if (coachingMode === 'reasoning') {
+      systemContext += `\n\nCOACHING MODE: DETAILED REASONING / THINKING MODE. Break down concepts deeply with progressive chain-of-thought, explaining the core 'why' and 'how' step-by-step. Analyze all aspects meticulously.`;
+    } else if (coachingMode === 'quick') {
+      systemContext += `\n\nCOACHING MODE: TURBO SPEED. Give super fast, lightning quick, highly abbreviated bullet points. Skip long preambles and deliver immediate high-yield facts.`;
+    } else if (coachingMode === 'socratic') {
+      systemContext += `\n\nCOACHING MODE: SOCRATIC TUTORING. Crucial: Do NOT give direct answers or direct summary sheets! Instead, ask 1 or 2 leading, thought-provoking questions that guide the learner to discover the answers themselves.`;
+    } else if (coachingMode === 'creative') {
+      systemContext += `\n\nCOACHING MODE: CREATIVE STUDY COMPANION. Invent colorful real-world analogies, unforgettable mnemonics, memory hooks, and enthusiastic trivia style questions. keep motivation and energy overflowing!`;
+    }
+  }
 
   if (currentContext) {
     systemContext += ` Current focus topic is: "${currentContext.topicName}" inside Subject: "${currentContext.subjectName}".`;
@@ -820,21 +836,26 @@ Always stay friendly and keep replies organized with neat bullet points or numbe
     let answer = '';
     const msgLower = message.toLowerCase();
     if (msgLower.includes('test') || msgLower.includes('quiz')) {
-      answer = `### 📝 Custom Academic Flashcard
-**Subject Context**: AI Integration
-- **Concept Question**: What is the primary purpose of Spaced Repetition in topic mastery?
-- **Answer**: It increases the review intervals (e.g. 1 day, 3 days, 14 days) based on confidence levels, cementing concepts firmly into long-term memory.
+      answer = `### **📝 Custom Academic Flashcard** 🎯✨🥳
+**Hey there! Let's do some quick, super fun learning together!** 🧠💪🔥
 
-Would you like more diagnostic practice questions in this sector? (Note: To query our live Gemini language models, please configure your AI Studio API Key in the **Secrets** settings panel!)`;
+**Subject Context**: **AI Integration** 🤖💻
+- **Concept Question**: **What is the primary purpose of Spaced Repetition in topic mastery?** 🤔📚💡
+- **Answer**: **It increases the review intervals (e.g. 1 day, 3 days, 14 days) based on confidence levels, cementing concepts firmly into long-term memory!** 🚀🎓🏆
+
+**Would you like more diagnostic practice questions in this sector?** 🙋‍♂️🌟`;
     } else {
-      answer = `Hello! I am your AI Study Coach. It looks like you're exploring studies at the **${level}** tier. 
+      answer = `### **👋 Hello there! I'm your Studpal Coach!** 🎉🎈🥳
+**I am absolutely thrilled and excited to help you excel today! You've got this!** 🌟✨💪
 
-Your learning system is running in offline sandbox Mode. Here's a brief breakdown on how to streamline your topic revisions:
-1. **Pace Your Learning**: Study your "Not Started" topics first to gain confidence.
-2. **Review Strategically**: Revisit weak topics with a Confidence rating of 1 or 2 tomorrow.
-3. **Take Quizzes**: Test your concepts frequently with multiple choice questions.
+It looks like you're exploring studies at the **${level}** tier! 🏫📖🎓
+Since we are currently running in **offline sandbox mode** 🔌🛡️, here is a **speedy, super-friendly, and high-energy breakdown** to level up your study revision:
 
-*To activate live, customized coaching and direct curriculum queries, please input your **GEMINI_API_KEY** via the application secrets toolbar!*`;
+1. **Pace Your Learning**: **Study your "Not Started" topics first to build massive confidence!** 📈🎯🌈
+2. **Review Strategically**: **Revisit weak topics with a Confidence rating of 1 or 2 tomorrow!** 🔄💡🧠
+3. **Take Quizzes**: **Test your concepts frequently with multiple choice questions!** 📝⚡🔥
+
+**Let's conquer your study goals together and make today count!** 🚀🎓✨`;
     }
     return res.json({ chatReply: answer });
   }
@@ -870,19 +891,22 @@ Your learning system is running in offline sandbox Mode. Here's a brief breakdow
     const reply = response.text || 'Sorry, I encountered an empty reply from the tutor system.';
     return res.json({ chatReply: reply });
   } catch (error: any) {
-    console.error('AI Study Coach Error (initiating custom fallback recovery):', error);
-    let reply = `I have received your message: "${message}". Currently my live educational models are experiencing high demand, but here is a specialized coaching response for your **${level}** level studies:\n\n`;
+    console.warn('AI Study Coach (initiating fallback):', error.message || error);
+    let reply = `### **👋 Oh hello there! Your Studpal Coach is right here!** 🌟🚀🎈\n\n` +
+                 `**I received your message: "${message}"!** 💌✨\n` +
+                 `Currently, our high-speed live Gemini models are experiencing massive popularity 📈🔥, but absolutely nothing can stop our learning journey! Let's level up your **${level}** studies with some **stellar strategic revision tips**: 🧠🎓🏆\n\n`;
     
     const msgLower = message.toLowerCase();
-    if (msgLower.includes('how') || msgLower.includes('explain') || msgLower.includes('what')) {
-      reply += `To master this topic step-by-step:\n` +
-               `1. **Break it down**: Isolate key terms and define them with clear, simple cards.\n` +
-               `2. **Spaced recall**: Test yourself in the AI Tools tab, then repeat in 24 hours.\n` +
-               `3. **Active Practice**: Set up a Quick Quiz from your curriculum page.\n\n` +
-               `Would you like to generate test questions or have me simplify a specific subtopic?`;
+    if (msgLower.includes('how') || msgLower.includes('explain') || msgLower.includes('what') || msgLower.includes('why')) {
+      reply += `**To master this concept beautifully step-by-step:** 📚💡⚡\n\n` +
+               `1. 🧩 **Break It Down**: **Isolate key definitions, turn them into vibrant index flashcards, and explain them to a friend!**\n` +
+               `2. 🔄 **Spaced Recall**: **Test your memory intervals tonight, then review again tomorrow to cement it into long-term memory!** 📆🎯\n` +
+               `3. 📝 **Active Practice**: **Build a rapid Practice Quiz right now on your curriculum page to identify weak spots!** ⚡🔥\n\n` +
+               `**Keep your spirits high! Would you like me to draft some more quick quiz questions or simplify another subtopic for you?** 🙋‍♂️🌈💖`;
     } else {
-      reply += `Excellent! Re-focusing your revision strategy on core foundations is key. Keep up with your study planner goals today and mark completed topics to track your daily progress metrics.\n\n` +
-               `Feel free to ask a direct educational question, ask me to draft a summary flashcard, or try initiating a Quick Quiz!`;
+      reply += `**You are doing an absolute stellar job taking control of your studies! Keep that fantastic momentum going!** 🥳💪🌈\n\n` +
+               `🎯 **Golden Coach Advice**: **Keep completing your daily Study Planner milestones and monitoring your XP levels! Small wins add up to massive exam success!** 🏆📈✨\n\n` +
+               `**Let's keep crushing your curriculum goals together and make today an absolute masterpiece!** 🚀🎓✨`;
     }
     return res.json({ chatReply: reply });
   }

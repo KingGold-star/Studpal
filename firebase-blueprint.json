@@ -32,12 +32,37 @@
         }
       },
       "required": ["profile", "subjects", "studyPlan", "activityLogs", "notifications", "updatedAt"]
+    },
+    "UserRole": {
+      "title": "UserRole",
+      "description": "Security lookup mapping of a user email to their registered role to prevent cross-role signups",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "The registered email address"
+        },
+        "role": {
+          "type": "string",
+          "description": "The registered user role, e.g., student, parent, or school/teacher"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp indicating last update"
+        }
+      },
+      "required": ["email", "role"]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": "UserWorkspace",
       "description": "Secured workspace document unique to each signed-in user where only owners can read or write data"
+    },
+    "/userRoles/{email}": {
+      "schema": "UserRole",
+      "description": "Public lookup index of user emails and their registered roles to block parents from utilizing student/teacher accounts"
     }
   }
 }

@@ -67,6 +67,15 @@ export default function Dashboard({
   const [newTaskSubject, setNewTaskSubject] = useState(subjects[0]?.name || 'General');
   const [newTaskDuration, setNewTaskDuration] = useState('30');
 
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+  useEffect(() => {
+    const clockTimer = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+    return () => clearInterval(clockTimer);
+  }, []);
+
   // Focus Mode Overlay / Timer State
   const [isFocusModeActive, setIsFocusModeActive] = useState(false);
   const [focusTimeLeft, setFocusTimeLeft] = useState(1500); // 25 min default
@@ -123,23 +132,53 @@ export default function Dashboard({
     setIsAddingTask(false);
   };
 
-  // Today's Action filter calculations
-  const filteredTasks = studyPlan.filter((item) => {
+  // Today's Action filter calculations corresponding with the study calendar's "Today" June 10, 2026
+  const getTodayEvents = () => {
+    const dateString = '2026-06-10';
+    
+    // Filter studyPlan items:
+    // 1. Where day is 'Today'
+    // 2. Or where date matches '2026-06-10'
+    const matchedPlanItems = studyPlan.filter((item) => {
+      if (item.day === 'Today') return true;
+      return item.date === dateString;
+    });
+
+    const matchedTopicRevisions = subjects.flatMap((s) =>
+      s.topics
+        .filter((t) => t.nextRevisionDate === dateString)
+        .map((t) => ({
+          id: `rev-${t.id}`,
+          subjectName: s.name,
+          topicName: `Revision: ${t.name}`,
+          duration: 30,
+          taskType: 'revision' as const,
+          completed: false,
+          day: 'Today' as const,
+        }))
+    );
+
+    return [...matchedPlanItems, ...matchedTopicRevisions];
+  };
+
+  const todayEvents = getTodayEvents();
+
+  const filteredTasks = todayEvents.filter((item) => {
     if (taskTab === 'pending') return !item.completed;
     if (taskTab === 'done') return item.completed;
     return true; // 'all'
   });
 
-  const totalTasksCount = studyPlan.length;
-  const completedTasksCount = studyPlan.filter((item) => item.completed).length;
+  const totalTasksCount = todayEvents.length;
+  const completedTasksCount = todayEvents.filter((item) => item.completed).length;
   const pendingTasksCount = totalTasksCount - completedTasksCount;
   const todayProgressPercent = totalTasksCount
     ? Math.round((completedTasksCount / totalTasksCount) * 100)
     : 75; // Default mockup percent if empty
 
   // Calculations for Study time (e.g. minutes into hours)
-  const totalPlannedMinutes = studyPlan.reduce((acc, item) => acc + item.duration, 0);
-  const completedPlannedMinutes = studyPlan
+  const totalPlannedMinutes = todayEvents.reduce((acc, item) => acc + item.duration, 0);
+  const completedPlannedMinutes = todayEvents
     .filter((item) => item.completed)
     .reduce((acc, item) => acc + item.duration, 0);
   
@@ -164,9 +203,14 @@ export default function Dashboard({
     ? Math.round(sumMastery / solvedTopicsCount)
     : 53;
 
-  // Render horizontal date string
+  // Render horizontal date string with a dynamic real-time ticking clock
   const getTodayFormattedDate = () => {
-    return "May 26, 2024"; // Exact gorgeous timeline match from user preview
+    const hours = String(currentTime.getHours()).padStart(2, '0');
+    const minutes = String(currentTime.getMinutes()).padStart(2, '0');
+    const seconds = String(currentTime.getSeconds()).padStart(2, '0');
+    const ampm = currentTime.getHours() >= 12 ? 'PM' : 'AM';
+    const displayHours = currentTime.getHours() % 12 || 12;
+    return `June 10, 2026 • ${displayHours}:${minutes}:${seconds} ${ampm}`;
   };
 
   // Hardcoded beautiful dynamic themes for subjects cards
@@ -335,7 +379,7 @@ export default function Dashboard({
 
             {/* Subjects horizontal cards carousel list */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {subjects.slice(0, 4).map((sub, idx) => {
+              {subjects.filter(sub => !sub.archived).slice(0, 4).map((sub, idx) => {
                 const theme = themeBySubjectIdx[idx % themeBySubjectIdx.length];
                 const totalSyllabusTopics = sub.topics.length;
                 const completedTopicsCount = sub.topics.filter(t => t.status === 'Mastered').length;
