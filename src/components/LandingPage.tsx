@@ -3583,7 +3583,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                 id="under-construction-illustration"
               >
                 <img 
-                  src="/src/assets/images/digging_cartoon_boy_1781312863586.jpg" 
+                  src="https://drive.google.com/thumbnail?id=1Y3lYat17OY-fo6AoQGz9IW-EjvQFYXlA&sz=w1000" 
                   alt="Stud Pal construction work in progress"
                   className="w-52 h-44 object-contain rounded-2xl shadow-sm filter saturate-[1.05]"
                   loading="lazy"
