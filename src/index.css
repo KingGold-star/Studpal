@@ -506,6 +506,25 @@ section,
   border: 2px solid rgba(255, 255, 255, 0.05);
 }
 
+.clay-card-white-pronounced {
+  background: #ffffff;
+  border-radius: 32px;
+  box-shadow: 
+    inset 6px 6px 12px rgba(255, 255, 255, 1),
+    inset -6px -6px 12px rgba(100, 116, 139, 0.22),
+    12px 18px 36px rgba(15, 23, 42, 0.16);
+  border: 3px solid rgba(255, 255, 255, 0.9);
+}
+.dark .clay-card-white-pronounced {
+  background: #1e293b;
+  border-radius: 32px;
+  box-shadow: 
+    inset 6px 6px 12px rgba(255, 255, 255, 0.15),
+    inset -6px -6px 12px rgba(0, 0, 0, 0.5),
+    12px 18px 36px rgba(0, 0, 0, 0.6);
+  border: 3px solid rgba(255, 255, 255, 0.08);
+}
+
 .clay-card-indigo {
   background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 50%, #fae8ff 100%);
   border-radius: 24px;
@@ -694,6 +713,32 @@ section,
 }
 .clay-btn-dark:active {
   transform: translateY(1px);
+}
+
+.clay-btn-dark-pronounced {
+  background: #1e293b;
+  border-radius: 16px;
+  color: #ffffff;
+  box-shadow: 
+    inset 4px 4px 8px rgba(255, 255, 255, 0.15),
+    inset -4px -4px 8px rgba(0, 0, 0, 0.6),
+    8px 12px 24px rgba(0, 0, 0, 0.45);
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.clay-btn-dark-pronounced:hover {
+  transform: translateY(-2px);
+  box-shadow: 
+    inset 5px 5px 10px rgba(255, 255, 255, 0.2),
+    inset -5px -5px 10px rgba(0, 0, 0, 0.7),
+    10px 16px 32px rgba(0, 0, 0, 0.55);
+}
+.clay-btn-dark-pronounced:active {
+  transform: translateY(1px);
+  box-shadow: 
+    inset 3px 3px 6px rgba(255, 255, 255, 0.1),
+    inset -3px -3px 6px rgba(0, 0, 0, 0.7),
+    4px 6px 12px rgba(0, 0, 0, 0.4);
 }
 
 /* Claymorphic Badges / Mini Pills */

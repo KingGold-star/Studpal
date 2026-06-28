@@ -1194,17 +1194,17 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               </div>
               <div className="text-left">
                 <span className="font-sans font-black text-slate-900 tracking-tight text-lg block font-sans">
-                  STUD PAL
+                  STUDPAL
                 </span>
                 <span className="text-[9.5px] text-slate-400 font-mono tracking-widest uppercase block leading-none font-extrabold">
-                  Stud Pal AI
+                  Studpal AI
                 </span>
               </div>
             </div>
 
             <button
               onClick={() => onJoinGateway('student')}
-              className="px-5 py-2.5 text-xs font-black text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl cursor-pointer transition"
+              className="clay-btn-indigo px-5 py-2.5 text-xs font-black text-white cursor-pointer"
             >
               Start Learning
             </button>
@@ -1220,8 +1220,8 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               <div className="col-span-1 lg:col-span-7 xl:col-span-8 flex justify-center w-full relative bg-white min-h-[400px] sm:min-h-[500px] lg:min-h-0">
                 <div className="relative w-full h-full flex items-center justify-center overflow-hidden" id="referral-page-hero-image-container">
                   <img
-                    src="/src/assets/images/referral_hero_guy_1781315012992.jpg"
-                    alt="Stud Pal Refer and Earn"
+                    src="https://drive.google.com/thumbnail?id=1GIKzANMoMlhNu8YIYohddPhPX2dfvWpu&sz=w1000"
+                    alt="Studpal Refer and Earn"
                     className="w-full h-full object-cover select-none transition-all duration-300"
                     referrerPolicy="no-referrer"
                   />
@@ -1244,7 +1244,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               {/* Right Column: Copy metrics, Headers and CTAs with rich, luxurious, and responsive padding */}
               <div className="col-span-1 lg:col-span-5 xl:col-span-4 text-left flex flex-col justify-center p-8 sm:p-12 md:p-16 lg:p-20 xl:p-24 bg-slate-50/30 lg:bg-white">
                 <span className="font-mono text-xs md:text-sm font-extrabold text-indigo-650 uppercase tracking-widest block mb-4">
-                  Stud Pal Referral Programme
+                  Studpal Referral Programme
                 </span>
                 
                 <h1 className="text-3xl sm:text-4.5xl md:text-5.5xl font-black text-[#1E0E3D] tracking-tight leading-tight font-sans">
@@ -1253,7 +1253,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                 </h1>
 
                 <p className="text-sm sm:text-base text-slate-500 mt-6 leading-relaxed max-w-xl font-sans">
-                  Recommend Stud Pal's academic AI syllabus trainer to peers, children, or classrooms, and earn a reward of up to $20 on every successful active subscription completed through your referral link.
+                  Recommend Studpal's academic AI syllabus trainer to peers, children, or classrooms, and earn a reward of up to $20 on every successful active subscription completed through your referral link.
                 </p>
 
                 <div className="mt-8 flex flex-col sm:flex-row gap-4">
@@ -1262,7 +1262,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                     onClick={() => {
                       setActivePartnerTab('signup');
                     }}
-                    className="clay-btn-indigo text-center text-white font-extrabold text-sm sm:text-base px-8 py-4 rounded-xl shadow-lg active:scale-[0.98] transition-all cursor-pointer block sm:inline-block"
+                    className="clay-btn-indigo text-center text-white font-extrabold text-sm sm:text-base px-8 py-4 rounded-xl shadow-lg active:scale-[0.98] transition-all cursor-pointer block sm:inline-block whitespace-nowrap"
                   >
                     Start Earning
                   </a>
@@ -1275,7 +1275,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                         setActivePartnerTab('login');
                       }
                     }}
-                    className="clay-btn-white text-[#1E0E3D] text-center font-bold text-sm sm:text-base px-7 py-4 rounded-xl active:scale-[0.98] transition cursor-pointer block sm:inline-block"
+                    className="clay-btn-white text-[#1E0E3D] text-center font-bold text-sm sm:text-base px-7 py-4 rounded-xl active:scale-[0.98] transition cursor-pointer block sm:inline-block whitespace-nowrap"
                   >
                     Partner Login
                   </a>
@@ -1364,9 +1364,9 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
               {/* Card 1: Students */}
               <div className="group flex flex-col items-center">
-                <div className="w-full aspect-square p-4 clay-card-white overflow-hidden transition-all duration-300 hover:scale-[1.03] hover:rotate-1">
+                <div className="w-full aspect-square p-4 clay-card-white-pronounced overflow-hidden transition-all duration-300 hover:scale-[1.03] hover:rotate-1">
                   <img
-                    src="/src/assets/images/students_role_image_1781319491946.jpg"
+                    src="https://drive.google.com/thumbnail?id=1PBLRNXjJ_d13dCH9gL58ZXHhp9xfd7V9&sz=w1000"
                     alt="Students"
                     className="w-full h-full object-cover rounded-2xl select-none"
                     referrerPolicy="no-referrer"
@@ -1379,9 +1379,9 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
               {/* Card 2: Education and Tech Enthusiasts */}
               <div className="group flex flex-col items-center">
-                <div className="w-full aspect-square p-4 clay-card-white overflow-hidden transition-all duration-300 hover:scale-[1.03] hover:-rotate-1">
+                <div className="w-full aspect-square p-4 clay-card-white-pronounced overflow-hidden transition-all duration-300 hover:scale-[1.03] hover:-rotate-1">
                   <img
-                    src="/src/assets/images/tech_enthusiast_image_1781319106510.jpg"
+                    src="https://drive.google.com/thumbnail?id=1fhcktFzkEDuPRMBD4In4fpIrKOtAokHp&sz=w1000"
                     alt="Education and Tech Enthusiasts"
                     className="w-full h-full object-cover rounded-2xl select-none"
                     referrerPolicy="no-referrer"
@@ -1394,9 +1394,9 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
               {/* Card 3: Influencers */}
               <div className="group flex flex-col items-center">
-                <div className="w-full aspect-square p-4 clay-card-white overflow-hidden transition-all duration-300 hover:scale-[1.03] hover:rotate-1">
+                <div className="w-full aspect-square p-4 clay-card-white-pronounced overflow-hidden transition-all duration-300 hover:scale-[1.03] hover:rotate-1">
                   <img
-                    src="/src/assets/images/influencer_stream_image_1781319117517.jpg"
+                    src="https://drive.google.com/thumbnail?id=11FKCEgmt2bEL60ppeqgwRxAv56M843AF&sz=w1000"
                     alt="Influencers"
                     className="w-full h-full object-cover rounded-2xl select-none"
                     referrerPolicy="no-referrer"
@@ -1409,9 +1409,9 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
 
               {/* Card 4: Parents */}
               <div className="group flex flex-col items-center">
-                <div className="w-full aspect-square p-4 clay-card-white overflow-hidden transition-all duration-300 hover:scale-[1.03] hover:-rotate-1">
+                <div className="w-full aspect-square p-4 clay-card-white-pronounced overflow-hidden transition-all duration-300 hover:scale-[1.03] hover:-rotate-1">
                   <img
-                    src="/src/assets/images/parents_role_image_1781319511453.jpg"
+                    src="https://drive.google.com/thumbnail?id=1ufN2fZvaVv6GgAFV3br2DKUrJi7OGWjf&sz=w1000"
                     alt="Parents"
                     className="w-full h-full object-cover rounded-2xl select-none"
                     referrerPolicy="no-referrer"
@@ -1434,11 +1434,11 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               
               {/* Left Column: Image of Afro woman and man pointing/smiling at phone */}
               <div className="col-span-1 md:col-span-6 flex justify-center w-full">
-                <div className="relative w-full max-w-sm sm:max-w-md md:max-w-full aspect-[4/3] sm:aspect-square md:aspect-[5/4] rounded-[32px] sm:rounded-[40px] overflow-hidden shadow-2xl shadow-indigo-100/30 ring-1 ring-slate-100">
+                <div className="w-full max-w-sm sm:max-w-md md:max-w-full aspect-[4/3] sm:aspect-square md:aspect-[5/4] p-4 clay-card-white-pronounced overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:scale-[1.01] hover:shadow-indigo-100/40">
                   <img
-                    src="/src/assets/images/referring_partners_excited_1781316605695.jpg"
+                    src="https://drive.google.com/thumbnail?id=1lj4a1cUThSRLa8r6G7T9TPkDZbdoE43P&sz=w1000"
                     alt="Stud Pal Referring Partners excited"
-                    className="w-full h-full object-cover select-none"
+                    className="w-full h-full object-cover rounded-2xl select-none"
                     referrerPolicy="no-referrer"
                   />
                 </div>
@@ -2628,30 +2628,9 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
             </p>
           </div>
 
-          {/* 4 Columns Grid of Grade Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+          {/* 3 Columns Grid of Grade Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             
-            {/* Primary Card */}
-            <div 
-              className="clay-card-white p-6 flex flex-col justify-start cursor-pointer hover:-translate-y-2 hover:scale-[1.025] transition-all duration-300"
-            >
-              <div className="relative rounded-2xl overflow-hidden aspect-[4/3] mb-6 bg-slate-100">
-                <img 
-                  src="https://images.unsplash.com/photo-1588072432836-e10032774350?auto=format&fit=crop&q=80&w=600" 
-                  alt="Primary School Young Student"
-                  className="w-full h-full object-cover object-center"
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                />
-              </div>
-              <h3 className="text-xl font-bold text-[#1E0E3D] text-left">
-                Primary
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-500 mt-3 text-left leading-relaxed font-normal">
-                Immersive lessons covering Mathematics, English and Science for the perfect academic head-start.
-              </p>
-            </div>
-
             {/* Junior Secondary Card */}
             <div 
               className="clay-card-white p-6 flex flex-col justify-start cursor-pointer hover:-translate-y-2 hover:scale-[1.025] transition-all duration-300"
@@ -2931,7 +2910,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                 
                 {/* Custom Generated Celebrate Asset */}
                 <img 
-                  src="/src/assets/images/excited_wallet_credit_1781313907492.jpg" 
+                  src="https://drive.google.com/thumbnail?id=18bfZRrGStaNo9IC_RE_qWeLqdxah-qoX&sz=w1000" 
                   alt="Stud Pal Refer and Earn Banner"
                   className="w-full h-full object-cover rounded-[40px] shadow-sm relative z-10"
                   loading="eager"
@@ -2959,7 +2938,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               className="col-span-1 lg:col-span-6 text-left flex flex-col justify-center"
             >
               <span className="font-mono text-xs md:text-sm font-bold text-indigo-600 uppercase tracking-widest block mb-4">
-                Stud Pal Referral Programme
+                Studpal Referral Programme
               </span>
               
               <h2 className="text-3xl sm:text-4.5xl md:text-5.5xl font-extrabold text-[#1E0E3D] tracking-tight leading-tight font-sans">
@@ -2968,12 +2947,12 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               </h2>
 
               <p className="text-sm sm:text-base text-slate-500 mt-6 leading-relaxed font-sans max-w-xl">
-                Refer students in primary and secondary school to learn on the Stud Pal app. Start earning up to $20 for every successful active subscriber reference!
+                Refer students in primary and secondary school to learn on the Studpal app. Start earning up to $20 for every successful active subscriber reference!
               </p>
 
               <div className="mt-8">
                 <button 
-                  className="clay-btn-dark px-8 py-4 text-sm sm:text-base cursor-pointer"
+                  className="clay-btn-dark-pronounced px-8 py-4 text-sm sm:text-base cursor-pointer"
                   id="referral-learn-more-btn"
                   onClick={() => {
                     setShowReferralPage(true);
