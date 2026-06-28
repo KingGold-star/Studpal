@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { Analytics } from '@vercel/analytics/react';
 import {
   UserProfile,
   EducationLevel,
@@ -1504,6 +1505,7 @@ export default function App() {
         </div>
       )}
 
+      <Analytics />
     </div>
   );
 }
