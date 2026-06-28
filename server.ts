@@ -946,6 +946,10 @@ async function bootstrap() {
   });
 }
 
-bootstrap().catch((err) => {
-  console.error('Fatal Server Boot Error:', err);
-});
+if (!process.env.VERCEL) {
+  bootstrap().catch((err) => {
+    console.error('Fatal Server Boot Error:', err);
+  });
+}
+
+export default app;

@@ -495,13 +495,15 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
                       />
                       <span className={`text-xs font-semibold transition duration-150 ${darkMode ? 'text-slate-400 hover:text-slate-300' : 'text-slate-600 hover:text-slate-800'}`}>Remember me</span>
                     </label>
-                    <button
-                      type="button"
-                      className={`text-xs font-bold transition duration-150 ${darkMode ? 'text-slate-400 hover:text-white' : 'text-slate-500 hover:text-slate-900'}`}
-                      onClick={() => alert("Password recovery linked to registered backup credentials. Contact support for workspace override key.")}
-                    >
-                      FORGOT PASSWORD?
-                    </button>
+                    {!isRegistering && (
+                      <button
+                        type="button"
+                        className={`text-xs font-bold transition duration-150 ${darkMode ? 'text-slate-400 hover:text-white' : 'text-slate-500 hover:text-slate-900'}`}
+                        onClick={() => alert("Password recovery linked to registered backup credentials. Contact support for workspace override key.")}
+                      >
+                        FORGOT PASSWORD?
+                      </button>
+                    )}
                   </div>
 
                   <button
@@ -509,7 +511,7 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
                     disabled={isLoading}
                     className="mt-6 w-full flex justify-center items-center py-4 px-6 text-xs tracking-widest uppercase font-black text-white clay-btn-indigo focus:outline-none transition-all cursor-pointer disabled:opacity-50"
                   >
-                    <span>{isLoading ? "Please wait..." : "Sign In"}</span>
+                    <span>{isLoading ? "Please wait..." : (isRegistering ? "Continue" : "Sign In")}</span>
                     <ArrowRight className="h-4 w-4 ml-2" />
                   </button>
                 </form>
