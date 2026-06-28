@@ -25,7 +25,8 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signInWithPopup,
-  GoogleAuthProvider
+  GoogleAuthProvider,
+  sendPasswordResetEmail
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 
@@ -61,6 +62,34 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
   // Firebase states
   const [errorMessage, setErrorMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
+  // Password reset states
+  const [showResetPassword, setShowResetPassword] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetEmailSent, setResetEmailSent] = useState(false);
+
+  const handlePasswordResetSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage('');
+    setIsLoading(true);
+    try {
+      await sendPasswordResetEmail(auth, resetEmail.trim());
+      setResetEmailSent(true);
+    } catch (err: any) {
+      console.error('Password Reset Error:', err);
+      let friendlyMessage = err.message || 'Failed to send password reset email.';
+      if (err.code === 'auth/user-not-found') {
+        friendlyMessage = 'No account found with this email address.';
+      } else if (err.code === 'auth/invalid-email') {
+        friendlyMessage = 'Invalid email address format.';
+      } else if (err.code === 'auth/network-request-failed') {
+        friendlyMessage = 'A network connection issue is preventing this request.';
+      }
+      setErrorMessage(friendlyMessage);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -384,7 +413,90 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
           </AnimatePresence>
 
           <AnimatePresence mode="wait">
-            {step === 'auth' ? (
+            {showResetPassword ? (
+              /* ========================================================== */
+              /* PASSWORD RESET FORM                                        */
+              /* ========================================================== */
+              <motion.div
+                key="step-reset-password"
+                initial={{ opacity: 0, x: -15 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 15 }}
+                transition={{ duration: 0.25 }}
+                className="space-y-6 text-left"
+              >
+                <div className="flex flex-col items-center text-center">
+                  {/* Rounded blue box with white mail icon - claymorphism style */}
+                  <div className="w-16 h-16 rounded-2xl clay-icon-blue-solid flex items-center justify-center mb-6 flex-shrink-0 relative">
+                    <span className="absolute inset-0 rounded-2xl bg-blue-500/20 blur-sm" />
+                    <Mail className="h-7 w-7 text-white relative z-10" />
+                  </div>
+
+                  <h2 className={`text-3xl sm:text-[2.2rem] font-black tracking-tight mb-2 font-sans leading-none ${textTitle}`}>
+                    Reset password
+                  </h2>
+                  <p className={`text-xs md:text-sm font-medium leading-relaxed font-sans max-w-sm mb-6 ${textSub}`}>
+                    We'll send you a link to reset it
+                  </p>
+                </div>
+
+                {resetEmailSent ? (
+                  <div className={`p-6 text-center clay-card-blue ${darkMode ? 'text-blue-100' : 'text-blue-900'}`}>
+                    <p className="text-base font-black tracking-tight mb-2 font-sans">Check your email</p>
+                    <p className="text-xs md:text-[13px] leading-relaxed font-medium">We have sent a secure password reset link to <strong className="font-black break-all">{resetEmail}</strong>. Please follow the instructions in the email to set a new password.</p>
+                  </div>
+                ) : (
+                  <form onSubmit={handlePasswordResetSubmit} className="space-y-4">
+                    <div className="space-y-1.5">
+                      <label className={`block uppercase ${labelTextClass}`}>
+                        Email address
+                      </label>
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-4.5 flex items-center pointer-events-none">
+                          <Mail className="h-4.5 w-4.5 text-slate-500" />
+                        </div>
+                        <input
+                          id="reset-email-input"
+                          type="email"
+                          required
+                          disabled={isLoading}
+                          placeholder="you@example.com"
+                          value={resetEmail}
+                          onChange={(e) => setResetEmail(e.target.value)}
+                          className={`block w-full pl-12 pr-6 py-3.5 focus:outline-none text-[13px] font-sans transition-all disabled:opacity-55 ${inputBgClass}`}
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      id="send-reset-link-btn"
+                      type="submit"
+                      disabled={isLoading}
+                      className="mt-6 w-full flex justify-center items-center py-4 px-6 text-xs tracking-widest uppercase font-black text-white clay-btn-blue focus:outline-none transition-all cursor-pointer disabled:opacity-50 font-sans"
+                    >
+                      <span>{isLoading ? "Sending..." : "Send reset link"}</span>
+                      <ArrowRight className="h-4 w-4 ml-2" />
+                    </button>
+                  </form>
+                )}
+
+                <div className="pt-4 text-center">
+                  <button
+                    id="back-to-login-btn"
+                    onClick={() => {
+                      setShowResetPassword(false);
+                      setResetEmailSent(false);
+                      setErrorMessage('');
+                    }}
+                    type="button"
+                    className="group inline-flex items-center gap-1.5 text-xs font-bold transition duration-150 text-blue-600 hover:text-blue-700 cursor-pointer font-sans"
+                  >
+                    <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5 text-blue-600" />
+                    <span className="text-blue-600 hover:text-blue-700">Back to log in</span>
+                  </button>
+                </div>
+              </motion.div>
+            ) : step === 'auth' ? (
               /* ========================================================== */
               /* STEP 1: ULTRA PREMIUM LOGIN FORM                          */
               /* ========================================================== */
@@ -499,7 +611,12 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
                       <button
                         type="button"
                         className={`text-xs font-bold transition duration-150 ${darkMode ? 'text-slate-400 hover:text-white' : 'text-slate-500 hover:text-slate-900'}`}
-                        onClick={() => alert("Password recovery linked to registered backup credentials. Contact support for workspace override key.")}
+                        onClick={() => {
+                          setResetEmail(email);
+                          setShowResetPassword(true);
+                          setResetEmailSent(false);
+                          setErrorMessage('');
+                        }}
                       >
                         FORGOT PASSWORD?
                       </button>
