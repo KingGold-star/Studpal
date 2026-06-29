@@ -123,6 +123,10 @@ html.dark {
   background-color: #000000 !important;
 }
 
+.dark #referral-hero-right-col {
+  background-color: #000000 !important;
+}
+
 /* Ensure all sections, headers, and footers of the landing-page and referral portal are pure pitch black in dark mode */
 .dark section,
 .dark header,
@@ -157,6 +161,26 @@ section,
   border-bottom: none !important;
   border-top-width: 0px !important;
   border-bottom-width: 0px !important;
+}
+
+/* Remove all header borders and inner borders in dark mode */
+.dark header,
+.dark #landing-header,
+.dark #referral-header,
+.dark #privacy-header,
+.dark #terms-header,
+.dark #tnc-header {
+  border-bottom: none !important;
+  border-bottom-width: 0px !important;
+}
+
+.dark .border-t.border-slate-100,
+.dark .border-b.border-slate-100,
+.dark .border-slate-100,
+.dark .border-slate-200,
+.dark .border-slate-50,
+.dark .border-slate-150 {
+  border-color: transparent !important;
 }
 
 /* Adapt standard card surfaces underneath .dark class to pitch black OLED levels with beautiful blue accents */
@@ -543,6 +567,18 @@ section,
     10px 10px 25px rgba(0, 0, 0, 0.4);
   border: 2px solid rgba(255, 255, 255, 0.05);
 }
+.dark .clay-card-indigo h3, 
+.dark .clay-card-indigo h4, 
+.dark .clay-card-indigo h5, 
+.dark .clay-card-indigo .text-indigo-950, 
+.dark .clay-card-indigo .text-indigo-900 { 
+  color: #eef2ff !important; 
+}
+.dark .clay-card-indigo p, 
+.dark .clay-card-indigo .text-indigo-900\/80, 
+.dark .clay-card-indigo .text-indigo-900\/85 { 
+  color: rgba(224, 231, 255, 0.85) !important; 
+}
 
 .clay-card-emerald {
   background: linear-gradient(135deg, #ecfdf5 0%, #f0fdfa 50%, #eff6ff 100%);
@@ -561,6 +597,18 @@ section,
     inset -4px -4px 8px rgba(0, 0, 0, 0.4),
     10px 10px 25px rgba(0, 0, 0, 0.4);
   border: 2px solid rgba(255, 255, 255, 0.05);
+}
+.dark .clay-card-emerald h3, 
+.dark .clay-card-emerald h4, 
+.dark .clay-card-emerald h5, 
+.dark .clay-card-emerald .text-emerald-950, 
+.dark .clay-card-emerald .text-emerald-900 { 
+  color: #ecfdf5 !important; 
+}
+.dark .clay-card-emerald p, 
+.dark .clay-card-emerald .text-emerald-900\/80, 
+.dark .clay-card-emerald .text-emerald-900\/85 { 
+  color: rgba(209, 250, 229, 0.85) !important; 
 }
 
 .clay-card-blue {
@@ -581,6 +629,18 @@ section,
     10px 10px 25px rgba(0, 0, 0, 0.4);
   border: 2px solid rgba(255, 255, 255, 0.05);
 }
+.dark .clay-card-blue h3, 
+.dark .clay-card-blue h4, 
+.dark .clay-card-blue h5, 
+.dark .clay-card-blue .text-blue-950, 
+.dark .clay-card-blue .text-blue-900 { 
+  color: #eff6ff !important; 
+}
+.dark .clay-card-blue p, 
+.dark .clay-card-blue .text-blue-900\/80, 
+.dark .clay-card-blue .text-blue-900\/85 { 
+  color: rgba(219, 234, 254, 0.85) !important; 
+}
 
 .clay-card-purple {
   background: #faf5ff;
@@ -600,6 +660,18 @@ section,
     10px 10px 25px rgba(0, 0, 0, 0.4);
   border: 2px solid rgba(255, 255, 255, 0.05);
 }
+.dark .clay-card-purple h3, 
+.dark .clay-card-purple h4, 
+.dark .clay-card-purple h5, 
+.dark .clay-card-purple .text-purple-950, 
+.dark .clay-card-purple .text-purple-900 { 
+  color: #faf5ff !important; 
+}
+.dark .clay-card-purple p, 
+.dark .clay-card-purple .text-purple-900\/80, 
+.dark .clay-card-purple .text-purple-900\/85 { 
+  color: rgba(243, 232, 255, 0.85) !important; 
+}
 
 .clay-card-amber {
   background: linear-gradient(135deg, #fffbeb 0%, #fff1f2 50%, #fdf2f8 100%);
@@ -618,6 +690,18 @@ section,
     inset -4px -4px 8px rgba(0, 0, 0, 0.4),
     10px 10px 25px rgba(0, 0, 0, 0.4);
   border: 2px solid rgba(255, 255, 255, 0.05);
+}
+.dark .clay-card-amber h3, 
+.dark .clay-card-amber h4, 
+.dark .clay-card-amber h5, 
+.dark .clay-card-amber .text-amber-950, 
+.dark .clay-card-amber .text-amber-900 { 
+  color: #fffbeb !important; 
+}
+.dark .clay-card-amber p, 
+.dark .clay-card-amber .text-amber-900\/80, 
+.dark .clay-card-amber .text-amber-900\/85 { 
+  color: rgba(254, 243, 199, 0.85) !important; 
 }
 
 /* Claymorphic Buttons */

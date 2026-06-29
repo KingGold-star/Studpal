@@ -53,6 +53,35 @@
         }
       },
       "required": ["email", "role"]
+    },
+    "ReferralsLedger": {
+      "title": "ReferralsLedger",
+      "description": "User referral link statistics and generated referral list trackable by users and admins",
+      "type": "object",
+      "properties": {
+        "referrerName": {
+          "type": "string",
+          "description": "Name of the referrer"
+        },
+        "referrerEmail": {
+          "type": "string",
+          "description": "Email of the referrer"
+        },
+        "referralCode": {
+          "type": "string",
+          "description": "The custom generated referral code"
+        },
+        "referralsList": {
+          "type": "array",
+          "description": "A list of generated referrals"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of the last sync"
+        }
+      },
+      "required": ["referrerName", "referrerEmail", "referralCode", "referralsList", "updatedAt"]
     }
   },
   "firestore": {
@@ -63,6 +92,10 @@
     "/userRoles/{email}": {
       "schema": "UserRole",
       "description": "Public lookup index of user emails and their registered roles to block parents from utilizing student/teacher accounts"
+    },
+    "/referrals/{userId}": {
+      "schema": "ReferralsLedger",
+      "description": "Referral tracking ledger editable by the owner and readable by authenticated users and admins"
     }
   }
 }

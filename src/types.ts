@@ -44,6 +44,23 @@ export interface UserProfile {
     deadlines?: { id: string; description: string; subject: string; dueDate: string; time: string }[];
   }[];
   currentExamProfileId?: string;
+  referrals?: {
+    id: string;
+    name: string;
+    email: string;
+    status: 'Active Premium' | 'Registered' | 'Trial';
+    commission: number;
+    date: string;
+  }[];
+}
+
+export interface Referral {
+  id: string;
+  name: string;
+  email: string;
+  status: 'Active Premium' | 'Registered' | 'Trial';
+  commission: number;
+  date: string;
 }
 
 export type TopicStatus =

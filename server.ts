@@ -150,48 +150,76 @@ const getGeminiClient = () => {
 };
 
 // Robust wrapper around generateContent to gracefully handle 503 high demand/rate-limit errors with exponential retries and fallback models
-async function generateContentWithRetry(ai: any, params: any, retries = 3, delay = 1000): Promise<any> {
-  let attempt = 0;
-  const callParams = { ...params };
-  if (!callParams.model) {
-    callParams.model = 'gemini-3.5-flash';
-  }
+async function generateContentWithRetry(ai: any, params: any, retries = 3, delay = 1000, timeoutMs = 8000): Promise<any> {
+  const apiCallPromise = (async () => {
+    let attempt = 0;
+    const callParams = { ...params };
+    if (!callParams.model) {
+      callParams.model = 'gemini-3.5-flash';
+    }
 
-  while (true) {
-    try {
-      return await ai.models.generateContent(callParams);
-    } catch (err: any) {
-      attempt++;
-      const errMsg = err?.message || String(err);
-      
-      const isQuotaExceeded = errMsg.includes('RESOURCE_EXHAUSTED') || errMsg.includes('quota') || errMsg.includes('limit') || errMsg.includes('exhausted');
-      
-      if (isQuotaExceeded) {
-        console.log('[Gemini API Client] Key quota limit reached. Seamlessly switching to local secondary engine.');
+    while (true) {
+      try {
+        return await ai.models.generateContent(callParams);
+      } catch (err: any) {
+        attempt++;
+        const errMsg = err?.message || String(err);
+        
+        const isQuotaExceeded = errMsg.includes('RESOURCE_EXHAUSTED') || errMsg.includes('quota') || errMsg.includes('limit') || errMsg.includes('exhausted') || errMsg.includes('429');
+        
+        if (isQuotaExceeded) {
+          console.log('[Gemini API Client] Key quota limit reached. Seamlessly switching to local secondary engine.');
+          throw err;
+        }
+
+        const isInvalidKey = errMsg.includes('API_KEY_INVALID') || errMsg.includes('invalid') || errMsg.includes('key') || errMsg.includes('Unauthorized') || errMsg.includes('400') || errMsg.includes('credential');
+        if (isInvalidKey) {
+          console.log('[Gemini API Client] Key authorization issue. Seamlessly switching to local secondary engine.');
+          throw err;
+        }
+
+        const isUnavailable = errMsg.includes('503') || errMsg.includes('UNAVAILABLE') || errMsg.includes('high demand');
+        
+        if (isUnavailable && attempt <= retries) {
+          const waitTime = delay * Math.pow(2, attempt - 1);
+          console.log(`[Gemini API Client] Connection pace adjustment - retrying in ${waitTime}ms...`);
+          await new Promise((resolve) => setTimeout(resolve, waitTime));
+          continue;
+        }
+
+        // Fallback model if primary model fails with 503
+        if (isUnavailable && callParams.model !== 'gemini-3.1-flash-lite') {
+          console.log(`[Gemini API Client] Transitioning model line to backup 'gemini-3.1-flash-lite'...`);
+          callParams.model = 'gemini-3.1-flash-lite';
+          attempt = 0; // reset attempts for the fallback model
+          continue;
+        }
+
         throw err;
       }
-
-      const isUnavailable = errMsg.includes('503') || errMsg.includes('UNAVAILABLE') || errMsg.includes('high demand') || errMsg.includes('429');
-      
-      if (isUnavailable && attempt <= retries) {
-        const waitTime = delay * Math.pow(2, attempt - 1);
-        console.log(`[Gemini API Client] Connection pace adjustment - retrying in ${waitTime}ms...`);
-        await new Promise((resolve) => setTimeout(resolve, waitTime));
-        continue;
-      }
-
-      // Fallback model if primary model fails with 503/429
-      if (isUnavailable && callParams.model !== 'gemini-3.1-flash-lite') {
-        console.log(`[Gemini API Client] Transitioning model line to backup 'gemini-3.1-flash-lite'...`);
-        callParams.model = 'gemini-3.1-flash-lite';
-        attempt = 0; // reset attempts for the fallback model
-        continue;
-      }
-
-      throw err;
     }
+  })();
+
+  const timeoutPromise = new Promise((_, reject) =>
+    setTimeout(() => reject(new Error('TIMEOUT_EXCEEDED')), timeoutMs)
+  );
+
+  return Promise.race([apiCallPromise, timeoutPromise]);
+}
+
+// Quietly logs API transition fallbacks without dumping full, raw JSON quota exception stacks to standard error stream
+function logFallbackWarning(context: string, error: any) {
+  const errMsg = error?.message || String(error);
+  const isQuota = errMsg.includes('RESOURCE_EXHAUSTED') || errMsg.includes('quota') || errMsg.includes('limit') || errMsg.includes('exhausted') || errMsg.includes('429');
+  
+  if (isQuota) {
+    console.log(`[AI Engine] ${context} successfully activated standard offline sandbox mode due to model quota rate-limits.`);
+  } else {
+    const cleanMsg = errMsg.length > 120 ? errMsg.slice(0, 120) + '...' : errMsg;
+    console.log(`[AI Engine] ${context} successfully activated standard offline sandbox mode: ${cleanMsg}`);
   }
 }
+
 
 /* ==============================================
    API ENDPOINTS FOR TOPICMASTER AI
@@ -290,7 +318,7 @@ Return the output strictly matching the requested JSON structure. No outer markd
     const data = JSON.parse(text);
     return res.json(data);
   } catch (error: any) {
-    console.warn('Curriculum Generation (initiating fallback):', error.message || error);
+    logFallbackWarning('Curriculum Generation', error);
     const sanitizedGoal = typeof goal === 'string' ? goal.trim().slice(0, 50) : "My Target Study";
     return res.json({
       useFallback: true,
@@ -437,7 +465,7 @@ Return the response strictly matching the requested JSON schema. Include any hig
     return res.json(data);
 
   } catch (error: any) {
-    console.warn('Realtime Exam Search (initiating fallback):', error.message || error);
+    logFallbackWarning('Realtime Exam Search', error);
     return res.json({
       examFound: true,
       insights: `Here are optimized focus criteria compiled for: "${trimmedExam}" after review:\n\n1. **Outline Mapping**: Familiarize yourself with the exam blueprint immediately.\n2. **Targeted Drill Practice**: Practice answering core exam templates multiple times.\n3. **Clarify Weaknesses**: Spend 60% of your time addressing sub-optimal study areas.`,
@@ -514,7 +542,7 @@ Return the output strictly in the requested JSON structure.`;
     const data = JSON.parse(text);
     return res.json(data);
   } catch (error: any) {
-    console.warn('Topic Generation (initiating fallback):', error.message || error);
+    logFallbackWarning('Topic Generation', error);
     const sanitizedSubject = typeof subjectName === 'string' ? subjectName.trim() : "My Course Subject";
     return res.json({
       topics: [
@@ -644,7 +672,7 @@ Return response STRICTLY as JSON.`;
 
     return res.json({ questions: questionsAndIds });
   } catch (error: any) {
-    console.warn('Quiz Generation (initiating fallback):', error.message || error);
+    logFallbackWarning('Quiz Generation', error);
     const simulatedQuestions = [];
     for (let i = 1; i <= numQs; i++) {
       if (i % 3 === 1) {
@@ -759,7 +787,7 @@ Return STRICTLY in JSON format.`;
 
     return res.json({ plan: planItems });
   } catch (error: any) {
-    console.warn('Study Plan Generation (initiating fallback):', error.message || error);
+    logFallbackWarning('Study Plan Generation', error);
     const firstSubject = (subjects && subjects[0]) || 'General Studies';
     const secondSubject = (subjects && subjects[1]) || 'Mindset & Habits';
     return res.json({
@@ -891,7 +919,7 @@ Since we are currently running in **offline sandbox mode** 🔌🛡️, here is 
     const reply = response.text || 'Sorry, I encountered an empty reply from the tutor system.';
     return res.json({ chatReply: reply });
   } catch (error: any) {
-    console.warn('AI Study Coach (initiating fallback):', error.message || error);
+    logFallbackWarning('AI Study Coach', error);
     let reply = `### **👋 Oh hello there! Your Studpal Coach is right here!** 🌟🚀🎈\n\n` +
                  `**I received your message: "${message}"!** 💌✨\n` +
                  `Currently, our high-speed live Gemini models are experiencing massive popularity 📈🔥, but absolutely nothing can stop our learning journey! Let's level up your **${level}** studies with some **stellar strategic revision tips**: 🧠🎓🏆\n\n`;

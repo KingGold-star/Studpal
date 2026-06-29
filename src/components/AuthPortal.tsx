@@ -20,15 +20,18 @@ import {
   ShieldCheck,
   TrendingUp,
 } from 'lucide-react';
-import { auth, db } from '../firebase';
 import {
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  signInWithPopup,
-  GoogleAuthProvider,
-  sendPasswordResetEmail
-} from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+  loginWithEmail,
+  registerWithEmail,
+  loginWithGoogle,
+  sendPasswordReset,
+  logoutUser,
+  getCurrentUser
+} from '../services/auth';
+import {
+  getUserRole,
+  setUserRole
+} from '../services/firestore';
 
 interface AuthPortalProps {
   onLogin: (role: 'student' | 'parent' | 'school', extraDetails?: any) => void;
@@ -40,7 +43,7 @@ interface AuthPortalProps {
 
 export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToLanding, darkMode = false, defaultRegistering = true }: AuthPortalProps) {
   const [step, setStep] = useState<'auth' | 'role_select'>(() => {
-    return auth.currentUser ? 'role_select' : 'auth';
+    return getCurrentUser() ? 'role_select' : 'auth';
   });
   const [selectedRole, setSelectedRole] = useState<'student' | 'parent'>(defaultRole === 'parent' ? 'parent' : 'student');
   const [rememberMe, setRememberMe] = useState(true);
@@ -73,10 +76,10 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
     setErrorMessage('');
     setIsLoading(true);
     try {
-      await sendPasswordResetEmail(auth, resetEmail.trim());
+      await sendPasswordReset(resetEmail.trim());
       setResetEmailSent(true);
     } catch (err: any) {
-      console.error('Password Reset Error:', err);
+      console.warn('Password Reset Error:', err);
       let friendlyMessage = err.message || 'Failed to send password reset email.';
       if (err.code === 'auth/user-not-found') {
         friendlyMessage = 'No account found with this email address.';
@@ -104,17 +107,12 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
     } else {
       setIsLoading(true);
       try {
-        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        const userCredential = await loginWithEmail(email, password);
         const targetEmail = email.toLowerCase().trim();
 
         // Retrieve existing role or default to student
-        const roleDocRef = doc(db, 'userRoles', targetEmail);
-        const roleDocSnap = await getDoc(roleDocRef);
-        let userRole: 'student' | 'parent' | 'school' = 'student';
-
-        if (roleDocSnap.exists()) {
-          userRole = roleDocSnap.data()?.role || 'student';
-        }
+        const existingRole = await getUserRole(targetEmail);
+        const userRole: 'student' | 'parent' | 'school' = (existingRole as any) || 'student';
 
         onLogin(userRole, {
           email: email,
@@ -123,7 +121,7 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
           uid: userCredential.user.uid,
         });
       } catch (err: any) {
-        console.error('Core Firebase Auth Direct Sign In Error:', err);
+        console.warn('Core Firebase Auth Direct Sign In Error:', err);
         let friendlyMessage = err.message || 'An authentication error occurred';
         if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
           friendlyMessage = 'Invalid email or password combination.';
@@ -141,13 +139,12 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
     setErrorMessage('');
     setIsLoading(true);
     try {
-      const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, provider);
+      const result = await loginWithGoogle();
       setEmail(result.user.email || '');
       setStudentName(result.user.displayName || 'Google User');
       setStep('role_select');
     } catch (err: any) {
-      console.error('Google Auth Error:', err);
+      console.warn('Google Auth Error:', err);
       let friendlyMsg = 'Google Authentication failed. Please try again.';
       if (err.code === 'auth/popup-blocked') {
         friendlyMsg = 'The Google sign-in popup was blocked by your browser. Please enable popups in your browser settings, open the app in a new tab using the top-right button, or use the Email registration/login below.';
@@ -169,51 +166,40 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
     setErrorMessage('');
     setIsLoading(true);
 
-    const targetEmail = (auth.currentUser?.email || email || '').toLowerCase().trim();
+    const currentUser = getCurrentUser();
+    const targetEmail = (currentUser?.email || email || '').toLowerCase().trim();
 
     try {
       // Rule constraint: check if the email is registered with a conflicting role ('student', 'school', 'teacher')
       if (selectedRole === 'parent' && targetEmail) {
-        const roleDocRef = doc(db, 'userRoles', targetEmail);
-        const roleDocSnap = await getDoc(roleDocRef);
-        if (roleDocSnap.exists()) {
-          const registeredRole = roleDocSnap.data()?.role;
-          if (registeredRole === 'student' || registeredRole === 'school' || registeredRole === 'teacher') {
-            setErrorMessage('This email is already registered as a student or teacher. You cannot sign up as a parent using this email.');
-            setIsLoading(false);
-            return;
-          }
+        const registeredRole = await getUserRole(targetEmail);
+        if (registeredRole === 'student' || registeredRole === 'school' || registeredRole === 'teacher') {
+          setErrorMessage('This email is already registered as a student or teacher. You cannot sign up as a parent using this email.');
+          setIsLoading(false);
+          return;
         }
       }
 
-      if (auth.currentUser) {
+      if (currentUser) {
         // Authenticated through Google provider already - save role mapping & carry forward selection
         if (targetEmail) {
-          await setDoc(doc(db, 'userRoles', targetEmail), {
-            email: targetEmail,
-            role: selectedRole,
-            updatedAt: new Date().toISOString()
-          }, { merge: true });
+          await setUserRole(targetEmail, selectedRole);
         }
 
         onLogin(selectedRole, {
-          email: auth.currentUser.email || email,
-          studentName: auth.currentUser.displayName || studentName || 'Google Scholar',
+          email: currentUser.email || email,
+          studentName: currentUser.displayName || studentName || 'Google Scholar',
           isRegistering: isRegistering,
-          uid: auth.currentUser.uid,
+          uid: currentUser.uid,
           childEmail: selectedRole === 'parent' ? childEmail : undefined,
         });
       } else {
         if (isRegistering) {
           // Register brand new user with Firebase Auth
-          const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+          const userCredential = await registerWithEmail(email, password);
           
           if (targetEmail) {
-            await setDoc(doc(db, 'userRoles', targetEmail), {
-              email: targetEmail,
-              role: selectedRole,
-              updatedAt: new Date().toISOString()
-            }, { merge: true });
+            await setUserRole(targetEmail, selectedRole);
           }
 
           onLogin(selectedRole, {
@@ -225,14 +211,10 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
           });
         } else {
           // Sign in existing user with Firebase Auth
-          const userCredential = await signInWithEmailAndPassword(auth, email, password);
+          const userCredential = await loginWithEmail(email, password);
           
           if (targetEmail) {
-            await setDoc(doc(db, 'userRoles', targetEmail), {
-              email: targetEmail,
-              role: selectedRole,
-              updatedAt: new Date().toISOString()
-            }, { merge: true });
+            await setUserRole(targetEmail, selectedRole);
           }
 
           onLogin(selectedRole, {
@@ -245,7 +227,7 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
         }
       }
     } catch (err: any) {
-      console.error('Core Firebase Auth Error:', err);
+      console.warn('Core Firebase Auth Error:', err);
       let friendlyMessage = err.message || 'An authentication error occurred';
       if (err.code === 'auth/email-already-in-use') {
         friendlyMessage = 'The email address is already registered as an account.';
@@ -267,11 +249,7 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
     if (role === 'student') {
       const demoEmail = 'blessing.w@school.edu';
       try {
-        await setDoc(doc(db, 'userRoles', demoEmail), {
-          email: demoEmail,
-          role: 'student',
-          updatedAt: new Date().toISOString()
-        }, { merge: true });
+        await setUserRole(demoEmail, 'student');
       } catch (e) {
         console.warn('Sandbox role writing failure:', e);
       }
@@ -279,11 +257,7 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
     } else if (role === 'parent') {
       const demoEmail = 'parent.monitor@email.com';
       try {
-        await setDoc(doc(db, 'userRoles', demoEmail), {
-          email: demoEmail,
-          role: 'parent',
-          updatedAt: new Date().toISOString()
-        }, { merge: true });
+        await setUserRole(demoEmail, 'parent');
       } catch (e) {
         console.warn('Sandbox role writing failure:', e);
       }
@@ -829,14 +803,15 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
                     type="button"
                     disabled={isLoading}
                     onClick={async () => {
-                      if (auth.currentUser) {
-                        await auth.signOut();
+                      const currentUser = getCurrentUser();
+                      if (currentUser) {
+                        await logoutUser();
                       }
                       setStep('auth');
                     }}
                     className={`w-full text-center text-xs tracking-wider uppercase font-extrabold transition duration-200 ${darkMode ? 'text-slate-400 hover:text-white' : 'text-slate-500 hover:text-slate-900'}`}
                   >
-                    {auth.currentUser ? "Sign Out & Cancel" : "Back to credentials"}
+                    {getCurrentUser() ? "Sign Out & Cancel" : "Back to credentials"}
                   </button>
                 </div>
               </motion.div>
@@ -928,7 +903,7 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
                     {studentName || "Blessing Williams"}
                   </div>
                   <div className="text-[9px] font-mono tracking-widest text-slate-500 uppercase mt-0.5">
-                    ID: {auth.currentUser?.uid ? auth.currentUser.uid.substring(0, 8).toUpperCase() : "SANDBOX-DEV"}
+                    ID: {getCurrentUser()?.uid ? getCurrentUser()!.uid.substring(0, 8).toUpperCase() : "SANDBOX-DEV"}
                   </div>
                 </div>
               </div>

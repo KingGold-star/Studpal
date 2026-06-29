@@ -1220,7 +1220,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               <div className="col-span-1 lg:col-span-7 xl:col-span-8 flex justify-center w-full relative bg-white min-h-[400px] sm:min-h-[500px] lg:min-h-0">
                 <div className="relative w-full h-full flex items-center justify-center overflow-hidden" id="referral-page-hero-image-container">
                   <img
-                    src="https://drive.google.com/thumbnail?id=1GIKzANMoMlhNu8YIYohddPhPX2dfvWpu&sz=w1000"
+                    src={darkMode ? "https://lh3.googleusercontent.com/d/1lb3GF5VXZMZDlZQ-c0akfFK_e9O3KRNN" : "https://lh3.googleusercontent.com/d/1GIKzANMoMlhNu8YIYohddPhPX2dfvWpu"}
                     alt="Studpal Refer and Earn"
                     className="w-full h-full object-cover select-none transition-all duration-300"
                     referrerPolicy="no-referrer"
@@ -1242,7 +1242,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
               </div>
 
               {/* Right Column: Copy metrics, Headers and CTAs with rich, luxurious, and responsive padding */}
-              <div className="col-span-1 lg:col-span-5 xl:col-span-4 text-left flex flex-col justify-center p-8 sm:p-12 md:p-16 lg:p-20 xl:p-24 bg-slate-50/30 lg:bg-white">
+              <div id="referral-hero-right-col" className="col-span-1 lg:col-span-5 xl:col-span-4 text-left flex flex-col justify-center p-8 sm:p-12 md:p-16 lg:p-20 xl:p-24 bg-slate-50/30 lg:bg-white dark:bg-black dark:lg:bg-black">
                 <span className="font-mono text-xs md:text-sm font-extrabold text-indigo-650 uppercase tracking-widest block mb-4">
                   Studpal Referral Programme
                 </span>
@@ -3562,7 +3562,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                 id="under-construction-illustration"
               >
                 <img 
-                  src="https://drive.google.com/thumbnail?id=1Y3lYat17OY-fo6AoQGz9IW-EjvQFYXlA&sz=w1000" 
+                  src={darkMode ? "https://lh3.googleusercontent.com/d/1bDmYVOjJq4Y2QeLoW9_aeQKX9aLaLVhG" : "https://lh3.googleusercontent.com/d/1Y3lYat17OY-fo6AoQGz9IW-EjvQFYXlA"} 
                   alt="Stud Pal construction work in progress"
                   className="w-52 h-44 object-contain rounded-2xl shadow-sm filter saturate-[1.05]"
                   loading="lazy"

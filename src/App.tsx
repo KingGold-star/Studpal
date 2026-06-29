@@ -11,9 +11,8 @@ import {
   ActivityLog,
 } from './types';
 import { DEFAULT_BADGES } from './data/mockAcademicData';
-import { auth, db } from './firebase';
-import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { subscribeToAuthChanges, logoutUser, getCurrentUser } from './services/auth';
+import { getUserRole, getUserData, saveUserData } from './services/firestore';
 
 // Component Imports
 import Dashboard from './components/Dashboard';
@@ -29,6 +28,7 @@ import AuthPortal from './components/AuthPortal';
 import LandingPage from './components/LandingPage';
 import OnboardingFlow from './components/OnboardingFlow';
 import TargetExamWorkspace from './components/TargetExamWorkspace';
+import AffiliateView from './components/AffiliateView';
 
 import {
   LayoutDashboard,
@@ -59,6 +59,7 @@ import {
   ArrowRight,
   Target,
   Pencil,
+  Share2,
 } from 'lucide-react';
 
 // Seeding standard initial database
@@ -324,7 +325,7 @@ export default function App() {
 
   const handleLogActiveOut = async () => {
     try {
-      await signOut(auth);
+      await logoutUser();
     } catch (e) {
       console.warn("Signout error", e);
     }
@@ -349,6 +350,7 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [learningExpanded, setLearningExpanded] = useState(true);
   const [managementExpanded, setManagementExpanded] = useState(true);
+  const [affiliateExpanded, setAffiliateExpanded] = useState(true);
   
   // Dark Mode State & Persistent Persistence
   const [darkMode, setDarkMode] = useState<boolean>(() => {
@@ -442,20 +444,17 @@ export default function App() {
 
   // Listen to Firebase Auth state on mount for real-time hydration
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+    const unsubscribe = subscribeToAuthChanges(async (firebaseUser) => {
       if (firebaseUser) {
         setUserUid(firebaseUser.uid);
         let currentRole = localStorage.getItem('tm_auth_role') as any;
 
         if (!currentRole && firebaseUser.email) {
           try {
-            const roleDocRef = doc(db, 'userRoles', firebaseUser.email.toLowerCase().trim());
-            const roleDocSnap = await getDoc(roleDocRef);
-            if (roleDocSnap.exists()) {
-              currentRole = roleDocSnap.data()?.role;
-              if (currentRole) {
-                localStorage.setItem('tm_auth_role', currentRole);
-              }
+            const registeredRole = await getUserRole(firebaseUser.email);
+            if (registeredRole) {
+              currentRole = registeredRole;
+              localStorage.setItem('tm_auth_role', currentRole);
             }
           } catch (e) {
             console.warn('Error verifying registered email role lookup in sandbox:', e);
@@ -474,22 +473,13 @@ export default function App() {
 
         try {
           setIsSyncing(true);
-          const docRef = doc(db, 'users', firebaseUser.uid);
-          
-          let docSnap;
-          try {
-            docSnap = await getDoc(docRef);
-          } catch (getDocError) {
-            console.warn('Network getDoc failed/offline. Triggering graceful fallback to local storage:', getDocError);
-            throw getDocError;
-          }
+          const userData = await getUserData(firebaseUser.uid);
 
           const resolvedEmail = firebaseUser.email || 'learner@studpal.edu';
           const resolvedName = firebaseUser.displayName || resolvedEmail;
 
-          if (docSnap.exists()) {
-            const data = docSnap.data();
-            let mergedProfile = data.profile || {};
+          if (userData) {
+            let mergedProfile = userData.profile || {};
             // Force the profile to use the authenticated associated email or Google display name
             mergedProfile = {
               ...mergedProfile,
@@ -500,27 +490,27 @@ export default function App() {
 
             setUser(mergedProfile);
             
-            if (data.subjects) {
-              setSubjects(data.subjects);
+            if (userData.subjects) {
+              setSubjects(userData.subjects);
             }
-            if (data.studyPlan) {
-              setStudyPlan(data.studyPlan);
+            if (userData.studyPlan) {
+              setStudyPlan(userData.studyPlan);
             }
-            if (data.activityLogs) {
-              setActivityLogs(data.activityLogs);
+            if (userData.activityLogs) {
+              setActivityLogs(userData.activityLogs);
             }
-            if (data.notifications) {
-              setNotifications(data.notifications);
+            if (userData.notifications) {
+              setNotifications(userData.notifications);
             }
             localStorage.setItem('tm_user_v1', JSON.stringify(mergedProfile));
-            localStorage.setItem('tm_subjects_v1', JSON.stringify(data.subjects || []));
-            localStorage.setItem('tm_studyplan_v1', JSON.stringify(data.studyPlan || []));
-            localStorage.setItem('tm_logs_v1', JSON.stringify(data.activityLogs || []));
-            localStorage.setItem('tm_notifications_v1', JSON.stringify(data.notifications || []));
+            localStorage.setItem('tm_subjects_v1', JSON.stringify(userData.subjects || []));
+            localStorage.setItem('tm_studyplan_v1', JSON.stringify(userData.studyPlan || []));
+            localStorage.setItem('tm_logs_v1', JSON.stringify(userData.activityLogs || []));
+            localStorage.setItem('tm_notifications_v1', JSON.stringify(userData.notifications || []));
 
             // Keep database sync in line with updated display parameters safely
             try {
-              await setDoc(docRef, { profile: mergedProfile }, { merge: true });
+              await saveUserData(firebaseUser.uid, { profile: mergedProfile });
             } catch (setDocErr) {
               console.warn('Could not write back profile updates (offline mode):', setDocErr);
             }
@@ -541,7 +531,7 @@ export default function App() {
               setupComplete: true,
             };
             try {
-              await setDoc(docRef, {
+              await saveUserData(firebaseUser.uid, {
                 profile: seedUser,
                 subjects: INITIAL_SUBJECTS,
                 studyPlan: INITIAL_STUDY_PLAN,
@@ -550,9 +540,8 @@ export default function App() {
                 ],
                 notifications: [
                   { id: 'n-1', title: 'Welcome to Cloud Sync!', description: 'Your academic workspace is now securely persistent in Google Firestore.', read: false, timestamp: new Date().toISOString().slice(0, 10), type: 'system' }
-                ],
-                updatedAt: new Date().toISOString()
-              });
+                ]
+              }, false);
             } catch (setDocErr) {
               console.warn('Failed to seed user document (offline):', setDocErr);
             }
@@ -610,17 +599,16 @@ export default function App() {
     localStorage.setItem('tm_logs_v1', JSON.stringify(updatedLogs));
     localStorage.setItem('tm_notifications_v1', JSON.stringify(updatedNotif));
 
-    if (auth.currentUser) {
+    const currentUser = getCurrentUser();
+    if (currentUser) {
       try {
-        const docRef = doc(db, 'users', auth.currentUser.uid);
-        await setDoc(docRef, {
+        await saveUserData(currentUser.uid, {
           profile: updatedUser,
           subjects: updatedSubjects,
           studyPlan: updatedPlan,
           activityLogs: updatedLogs,
-          notifications: updatedNotif,
-          updatedAt: new Date().toISOString()
-        }, { merge: true });
+          notifications: updatedNotif
+        });
       } catch (err) {
         console.warn('Firestore write failure:', err);
       }
@@ -838,6 +826,7 @@ export default function App() {
     { id: 'calendar', label: 'Study Calendar', icon: Calendar, category: 'Management', roles: ['student', 'school'] },
     { id: 'gamify', label: 'Achievements', icon: Trophy, category: 'Management', roles: ['student', 'school'] },
     { id: 'parent-teacher', label: 'Parents & Teachers', icon: Users2, category: 'Management', roles: ['parent', 'school'] },
+    { id: 'affiliate', label: 'Refer & Earn', icon: Share2, category: 'Affiliate', roles: ['student', 'school', 'parent'] },
   ].filter((item) => item.roles.includes(authRole || 'student'));
 
   if (!authRole) {
@@ -1032,6 +1021,12 @@ export default function App() {
                 isOpen: managementExpanded,
                 toggle: () => setManagementExpanded(!managementExpanded),
                 items: menuItems.filter((i) => i.category === 'Management'),
+              },
+              {
+                name: 'Affiliate',
+                isOpen: affiliateExpanded,
+                toggle: () => setAffiliateExpanded(!affiliateExpanded),
+                items: menuItems.filter((i) => i.category === 'Affiliate'),
               }
             ];
 
@@ -1421,6 +1416,22 @@ export default function App() {
                     onSetActivityLogs={(updatedLogs) => {
                       setActivityLogs(updatedLogs);
                       saveToDisk(user, subjects, studyPlan, updatedLogs, notifications);
+                    }}
+                  />
+                )}
+
+                {activeTab === 'affiliate' && (
+                  <AffiliateView
+                    user={user}
+                    onUpdateUser={(updatedFields) => {
+                      setUser((prev) => {
+                        const updated = { ...prev, ...updatedFields };
+                        saveToDisk(updated, subjects, studyPlan, activityLogs, notifications);
+                        return updated;
+                      });
+                    }}
+                    onAwardXp={(amount, cause) => {
+                      awardXp(amount, cause, user);
                     }}
                   />
                 )}
