@@ -1156,7 +1156,8 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
     };
 
     const handleCopyReferralLink = () => {
-      const link = `https://studpal.app/join?ref=${partnerMockCode || 'BLESSING472'}`;
+      const currentOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://studpal.app';
+      const link = `${currentOrigin}/signup?ref=${partnerMockCode || 'BLESSING472'}`;
       navigator.clipboard.writeText(link);
       setCopiedCodeSuccess(true);
       setTimeout(() => setCopiedCodeSuccess(false), 2500);
@@ -1726,7 +1727,7 @@ export default function LandingPage({ onJoinGateway, darkMode, setDarkMode }: La
                             type="text"
                             className="flex-1 clay-input p-4 text-xs font-mono text-indigo-650 font-semibold focus:outline-none select-all"
                             readOnly
-                            value={`https://studpal.app/join?ref=${partnerMockCode || 'BLESSING472'}`}
+                            value={`${typeof window !== 'undefined' ? window.location.origin : 'https://studpal.app'}/signup?ref=${partnerMockCode || 'BLESSING472'}`}
                           />
                           <button
                             type="button"

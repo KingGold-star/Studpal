@@ -51,6 +51,8 @@ export interface UserProfile {
     status: 'Active Premium' | 'Registered' | 'Trial';
     commission: number;
     date: string;
+    avatar?: string;
+    plan?: string;
   }[];
 }
 
@@ -61,6 +63,8 @@ export interface Referral {
   status: 'Active Premium' | 'Registered' | 'Trial';
   commission: number;
   date: string;
+  avatar?: string;
+  plan?: string;
 }
 
 export type TopicStatus =

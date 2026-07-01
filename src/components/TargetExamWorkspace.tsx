@@ -286,7 +286,7 @@ export default function TargetExamWorkspace({
     const updated = [...commitments, newRow];
     setCommitments(updated);
     updateActiveProfile({ commitments: updated });
-    onAwardXp(15, 'Scheduled a new weekly commitment!');
+    onAwardXp(0, 'Scheduled a new weekly commitment!');
   };
 
   const removeLastCommitmentRow = () => {
@@ -319,7 +319,7 @@ export default function TargetExamWorkspace({
     const updated = [...formSubjects, newSub];
     setFormSubjects(updated);
     triggerAutoSave({}, updated);
-    onAwardXp(20, 'Configured a new exam study syllabus core!');
+    onAwardXp(0, 'Configured a new exam study syllabus core!');
   };
 
   const removeSubjectRow = (id: string) => {
@@ -386,7 +386,7 @@ export default function TargetExamWorkspace({
     const updated = [...deadlines, newDl];
     setDeadlines(updated);
     updateActiveProfile({ deadlines: updated });
-    onAwardXp(15, 'Added academic tracker milestone target deadline!');
+    onAwardXp(0, 'Added academic tracker milestone target deadline!');
   };
 
   const removeDeadlineRow = (id: string) => {
@@ -594,7 +594,7 @@ export default function TargetExamWorkspace({
                 upcomingDeadlines: newProfile.deadlines
               }, formSubjects);
 
-              onAwardXp(30, 'Created a brand new target exam preparation track folder!');
+              onAwardXp(0, 'Created a brand new target exam preparation track folder!');
             }}
             className="sm:self-center self-start bg-indigo-50 hover:bg-indigo-100/90 dark:bg-indigo-950/20 dark:hover:bg-indigo-900/40 text-indigo-700 dark:text-indigo-400 border border-indigo-100/80 dark:border-indigo-900/60 px-3.5 py-1.5 rounded-full shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer active:scale-95 flex items-center justify-center space-x-1.5 z-20 text-xs font-sans font-extrabold tracking-tight select-none shrink-0"
             title="Add another study track"

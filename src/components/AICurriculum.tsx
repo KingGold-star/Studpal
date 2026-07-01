@@ -565,7 +565,7 @@ export default function AICurriculum({
     });
 
     onImportSubjects(formattedSubjects);
-    onAwardXp(150, 'Imported and mapped a complete customized syllabus curriculum!');
+    onAwardXp(0, 'Imported and mapped a complete customized syllabus curriculum!');
     alert('Dynamic AI syllabus has been imported successfully! Access them in the Subjects pane.');
     setGeneratedCv(null);
     setCvGoalInput('');
@@ -698,7 +698,7 @@ export default function AICurriculum({
 
       setGeneratedPlan(newTasks);
       setPlanLoading(false);
-      onAwardXp(125, 'Successfully auto-generated a custom study roadmap workload!');
+      onAwardXp(0, 'Successfully auto-generated a custom study roadmap workload!');
       
       // Auto-sync into the client's central Study Plan state
       if (plannerAutoSync) {
@@ -739,7 +739,7 @@ export default function AICurriculum({
 
     if (onSetStudyPlan) {
       onSetStudyPlan(updatedPlan);
-      onAwardXp(60, "Rescheduled and distributed outstanding missed learning tasks!");
+      onAwardXp(0, "Rescheduled and distributed outstanding missed learning tasks!");
       alert(`Successfully rescheduled ${missed.length} missed study goals to Tomorrow! Workload balance adjusted. ✨`);
     }
   };
@@ -837,8 +837,7 @@ export default function AICurriculum({
     const percent = Math.round((correct / total) * 100);
 
     // Award XP
-    const earnedXp = percent * 2;
-    onAwardXp(earnedXp, `Achieved score of ${percent}% on "${activeQuiz.topicName}" Quiz!`);
+    onAwardXp(0, `Achieved score of ${percent}% on "${activeQuiz.topicName}" Quiz!`);
 
     // Append to dynamic persistent quiz history logs
     const activeSubName = quizSubject?.name || activeQuiz.subjectName || 'General Course';
@@ -1474,7 +1473,7 @@ export default function AICurriculum({
                             <div className="flex items-center space-x-2">
                               {item.completed ? (
                                 <span className="text-[10px] text-green-600 dark:text-green-400 font-semibold bg-green-50 dark:bg-green-950/50 px-2 py-0.5 rounded">
-                                  +40 XP Earned
+                                  Completed
                                 </span>
                               ) : (
                                 <span className="bg-indigo-50 dark:bg-indigo-950/55 text-indigo-700 dark:text-indigo-400 px-2 py-0.5 rounded text-[10px] font-semibold">
@@ -1878,7 +1877,7 @@ export default function AICurriculum({
                       Assessment Completed Succesfully!
                     </h4>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-normal max-w-lg">
-                      You scored <strong className="text-indigo-800 dark:text-indigo-400 font-bold">{quizScore.correct} out of {quizScore.total}</strong> on this diagnostic session. Aligned course mastery index was boosted to <strong className="text-slate-800 dark:text-slate-200 font-semibold">{Math.round((quizScore.correct/quizScore.total)*100)}%</strong>. 50 Mastery XP credits were compiled to profile credentials.
+                      You scored <strong className="text-indigo-800 dark:text-indigo-400 font-bold">{quizScore.correct} out of {quizScore.total}</strong> on this diagnostic session. Aligned course mastery index was boosted to <strong className="text-slate-800 dark:text-slate-200 font-semibold">{Math.round((quizScore.correct/quizScore.total)*100)}%</strong>.
                     </p>
                   </div>
 

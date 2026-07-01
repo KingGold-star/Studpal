@@ -93,7 +93,7 @@ export default function SettingsPanel({
       email: editedEmail.trim() || user.email,
     });
     setIsEditingProfile(false);
-    onAwardXp(50, 'Updated security parameters and configured customized avatar bio!');
+    onAwardXp(0, 'Updated security parameters and configured customized avatar bio!');
   };
 
   const navMenuItems = [
@@ -335,8 +335,7 @@ export default function SettingsPanel({
                     </div>
                   )}
                   <div className="border-t border-slate-50 dark:border-slate-800/40 pt-2 flex justify-between items-center text-[10.5px] text-slate-400">
-                    <span>Rank Level {user.level} Standard</span>
-                    <span>XP Status: {user.xp} pts</span>
+                    <span>Account Status: {user.subscription === 'premium' ? 'Premium Academic' : 'Standard Learner'}</span>
                   </div>
                 </div>
 
@@ -713,7 +712,7 @@ export default function SettingsPanel({
                     <button
                       onClick={() => {
                         alert('Data compile process initiated. We are packaging your personal study statistics records in CSV/JSON. This file will be transmitted shortly to your inbox: ' + user.email);
-                        onAwardXp(15, 'Exported raw history logs archive!');
+                        onAwardXp(0, 'Exported raw history logs archive!');
                       }}
                       className="w-full flex items-center justify-between text-slate-500 dark:text-slate-400 hover:text-indigo-600 transition"
                     >
@@ -727,7 +726,7 @@ export default function SettingsPanel({
                     {/* Row Item 2 */}
                     <button
                       onClick={() => {
-                        if (confirm('Are you absolutely sure you desire to clear all active learning track indicators, XP tallies, and mock test scores? This is permanent and clears offline cache!')) {
+                        if (confirm('Are you absolutely sure you desire to clear all active learning track indicators, completed study progress, and mock test scores? This is permanent and clears offline cache!')) {
                           alert('Profile statistics reset successfully.');
                           onUpdateUser({ xp: 0, level: 1 });
                         }

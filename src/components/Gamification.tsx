@@ -23,22 +23,18 @@ interface GamificationProps {
 }
 
 export default function Gamification({ user, activityLogs }: GamificationProps) {
-  // Level threshold parameters (1000 XP per level)
-  const xpThreshold = 1000;
-  const currentXpInLevel = user.xp % xpThreshold;
-  const progressPercent = Math.min((currentXpInLevel / xpThreshold) * 100, 100);
-
-  // Simulated Global rank candidates
+  // Simulated Global rank candidates based on Streak
   const competitiveLeaderboard = [
-    { name: 'Sarah Alabi', level: 8, xp: 7850, activeBadge: 'Grand Academician' },
-    { name: 'David Carter', level: 6, xp: 5900, activeBadge: 'Unstoppable Mind' },
-    { name: 'Efe Chukwu', level: 5, xp: 4850, activeBadge: 'Topic Slayer' },
-    { name: `${user.firstName || 'Learner'} (You)`, level: user.level, xp: user.xp, activeBadge: user.level >= 3 ? 'Consistency Star' : 'First Step', isSelf: true },
-    { name: 'Blessing Williams', level: 4, xp: 3900, activeBadge: 'Consistency Star' },
-    { name: 'John Doe', level: 3, xp: 2100, activeBadge: 'First Step' },
-  ].sort((a, b) => b.xp - a.xp);
+    { name: 'Sarah Alabi', streak: 12, activeBadge: 'Grand Academician' },
+    { name: 'David Carter', streak: 8, activeBadge: 'Unstoppable Mind' },
+    { name: 'Efe Chukwu', streak: 5, activeBadge: 'Topic Slayer' },
+    { name: `${user.firstName || 'Learner'} (You)`, streak: user.streak, activeBadge: user.level >= 3 ? 'Consistency Star' : 'First Step', isSelf: true },
+    { name: 'Blessing Williams', streak: 3, activeBadge: 'Consistency Star' },
+    { name: 'John Doe', streak: 1, activeBadge: 'First Step' },
+  ].sort((a, b) => b.streak - a.streak);
 
   const globalRank = competitiveLeaderboard.findIndex((item) => item.isSelf) + 1;
+  const consistencyIndex = Math.min(user.streak * 10, 100);
 
   return (
     <div className="space-y-6 text-left" id="gamification-root">
@@ -51,9 +47,9 @@ export default function Gamification({ user, activityLogs }: GamificationProps) 
               <span className="bg-indigo-500/15 border border-indigo-500/35 text-indigo-300 font-mono text-[10px] px-2.5 py-1 rounded-full uppercase tracking-widest font-semibold">
                 Classroom Standing
               </span>
-              <h2 className="text-3xl font-extrabold text-white mt-3 font-sans">Level {user.level} Academian</h2>
+              <h2 className="text-3xl font-extrabold text-white mt-3 font-sans">Academic Consistency Tracker</h2>
               <p className="text-xs text-slate-300 font-sans mt-0.5">
-                Maintain streak study loops to unlock double-XP boosters
+                Maintain study streaks, practice quizzes, and complete topics on your checklist!
               </p>
             </div>
             <div className="p-3 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-2xl">
@@ -63,13 +59,13 @@ export default function Gamification({ user, activityLogs }: GamificationProps) 
 
           <div className="space-y-2 mt-6">
             <div className="flex justify-between text-xs font-mono text-slate-300">
-              <span>XP Level progress ({currentXpInLevel} / {xpThreshold} XP)</span>
-              <span className="font-semibold">{Math.round(progressPercent)}% completed</span>
+              <span>Study Streak Progress</span>
+              <span className="font-semibold">{consistencyIndex}% consistency index</span>
             </div>
             <div className="h-3 w-full bg-slate-800 rounded-full overflow-hidden border border-slate-700/55 p-0.5">
               <div
-                style={{ width: `${progressPercent}%` }}
-                className="bg-gradient-to-r from-indigo-500 to-emerald-400 h-full rounded-full transition-all duration-300"
+                style={{ width: `${consistencyIndex}%` }}
+                className="bg-gradient-to-r from-indigo-50 to-emerald-400 h-full rounded-full transition-all duration-300"
               />
             </div>
           </div>
@@ -78,7 +74,7 @@ export default function Gamification({ user, activityLogs }: GamificationProps) 
         {/* Highlight Streak & statistics block */}
         <div className="bg-white border border-slate-100 p-6 rounded-2xl shadow-sm flex flex-col justify-between">
           <div className="flex justify-between items-center text-slate-500 pb-3 border-b border-slate-50">
-            <span className="text-xs font-mono tracking-wider uppercase font-extrabold">Streak Boost</span>
+            <span className="text-xs font-mono tracking-wider uppercase font-extrabold">Streak Tracker</span>
             <Flame className="h-5 w-5 text-rose-500 animate-bounce" />
           </div>
 
@@ -87,13 +83,13 @@ export default function Gamification({ user, activityLogs }: GamificationProps) 
               {user.streak} <span className="text-lg font-normal text-slate-400">Days</span>
             </h3>
             <p className="text-xs text-slate-500 mt-1 leading-normal font-sans">
-              Streak active! Re-study target spaced revision cards to retain double point multipliers.
+              Streak active! Re-study target spaced revision cards to maximize academic material recall.
             </p>
           </div>
 
-          <div className="bg-rose-50 border border-rose-100 p-2.5 rounded-xl flex items-center space-x-2 text-[10px] text-rose-800 leading-tight">
-            <Zap className="h-4 w-4 shrink-0" />
-            <span>XP gains for study notes creation increased by 20% today.</span>
+          <div className="bg-[#EEF2FF] border border-indigo-100 p-2.5 rounded-xl flex items-center space-x-2 text-[10px] text-indigo-800 leading-tight">
+            <Sparkles className="h-4 w-4 shrink-0 text-indigo-500" />
+            <span>Continuous learning builds deep neural pathways and study focus habits.</span>
           </div>
         </div>
       </div>
@@ -146,7 +142,7 @@ export default function Gamification({ user, activityLogs }: GamificationProps) 
                     </div>
                     <p className="text-[10px] text-slate-400 leading-normal">{badge.description}</p>
                     <span className="text-[9px] text-indigo-600 font-mono font-semibold block pt-1">
-                      + {badge.xpReward} XP Reward
+                      {isEarned ? 'Awarded Profile Badge' : 'Locked'}
                     </span>
                   </div>
                 </div>
@@ -186,7 +182,7 @@ export default function Gamification({ user, activityLogs }: GamificationProps) 
                         : 'bg-white border-slate-100 hover:border-slate-200'
                     }`}
                   >
-                    <div className="flex items-center space-x-2.5 text-left w-3/4">
+                    <div className="flex items-center space-x-2.5 text-left w-2/3">
                       {index <= 2 ? (
                         <span className={`h-6 w-6 border rounded-full text-[10px] font-extrabold flex items-center justify-center shrink-0 ${medalColors}`}>
                           {index + 1}
@@ -201,13 +197,13 @@ export default function Gamification({ user, activityLogs }: GamificationProps) 
                           {player.name}
                         </span>
                         <span className="text-[9px] text-slate-400 font-mono tracking-normal block leading-tight">
-                          Level {player.level} • {player.activeBadge}
+                          {player.activeBadge}
                         </span>
                       </div>
                     </div>
 
                     <span className="font-mono text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-semibold shrink-0">
-                      {player.xp} XP
+                      {player.streak} Days Streak
                     </span>
                   </div>
                 );
@@ -221,14 +217,13 @@ export default function Gamification({ user, activityLogs }: GamificationProps) 
         </div>
       </div>
 
-      {/* Dynamic History XP log */}
+      {/* Dynamic History log */}
       <div className="bg-white border border-slate-100 p-6 rounded-2xl shadow-sm space-y-4">
         <h3 className="text-base font-bold text-slate-900 font-sans flex items-center">
-          <History className="h-5 w-5 mr-1.5 text-indigo-600" /> Recent Credentials XP Log
+          <History className="h-5 w-5 mr-1.5 text-indigo-600" /> Recent Academic Achievements
         </h3>
         <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
           {activityLogs.map((log) => {
-            const earnedSign = log.xpEarned >= 0 ? `+${log.xpEarned} XP` : `${log.xpEarned} XP`;
             const logStyles =
               log.type === 'study'
                 ? 'border-green-100 bg-green-50/20 text-green-700'
@@ -246,11 +241,11 @@ export default function Gamification({ user, activityLogs }: GamificationProps) 
                 <div className="text-left font-sans">
                   <strong className="block leading-tight text-slate-800">{log.title}</strong>
                   <span className="text-[10px] text-slate-400 font-mono italic block mt-0.5">
-                    {log.description} • {log.timestamp}
+                    {log.description.replace(/Awarded \d+ XP points on current dashboard/g, 'Logged study activity')} • {log.timestamp}
                   </span>
                 </div>
                 <span className="font-mono font-bold text-xs shrink-0 py-0.5 px-2 bg-white border border-slate-100 rounded-md shadow-sm">
-                  {earnedSign}
+                  Completed
                 </span>
               </div>
             );

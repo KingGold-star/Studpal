@@ -615,26 +615,17 @@ export default function App() {
     }
   };
 
-  // Helper trigger to award XP
+  // Helper trigger to award XP (Completely Disabled / Removed)
   const awardXp = (amount: number, reason: string, customUserBase?: UserProfile) => {
     setUser((prev) => {
       const base = customUserBase || prev;
-      const nextXp = base.xp + amount;
-      // Formula: Level is Quotient of 1000 XP
-      const nextLevel = Math.max(base.level, Math.floor(nextXp / 1000) + 1);
       
-      const updatedUser = {
-        ...base,
-        xp: nextXp,
-        level: nextLevel,
-      };
-
-      // Logging recent activity
+      // Logging recent activity without awarding XP
       const logItem: ActivityLog = {
         id: `log-${Date.now()}`,
         title: reason,
-        description: `Awarded ${amount} XP points on current dashboard`,
-        xpEarned: amount,
+        description: `Logged study activity: ${reason}`,
+        xpEarned: 0,
         type: amount > 100 ? 'badge' : amount > 50 ? 'quiz' : 'study',
         timestamp: new Date().toISOString().replace('T', ' ').slice(0, 16),
       };
@@ -642,12 +633,9 @@ export default function App() {
       const updatedLogs = [logItem, ...activityLogs];
       setActivityLogs(updatedLogs);
 
-      // Trigger pop toaster
-      setXpToaster({ active: true, xp: amount, cause: reason });
-      setTimeout(() => setXpToaster(null), 4000);
-
-      saveToDisk(updatedUser, subjects, studyPlan, updatedLogs, notifications);
-      return updatedUser;
+      // Save to disk without adding XP points
+      saveToDisk(base, subjects, studyPlan, updatedLogs, notifications);
+      return base;
     });
   };
 
@@ -889,28 +877,6 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[#F8FAFC]" id="master-framework-layout">
       
-      {/* Dynamic Slide XP Popup Toaster */}
-      <AnimatePresence>
-        {xpToaster && (
-          <motion.div
-            initial={{ opacity: 0, y: -54, scale: 0.9, x: "-50%" }}
-            animate={{ opacity: 1, y: 0, scale: 1, x: "-50%" }}
-            exit={{ opacity: 0, y: -24, scale: 0.94, x: "-50%" }}
-            transition={{ type: "spring", stiffness: 350, damping: 25 }}
-            className="fixed top-5 left-1/2 z-50 bg-slate-900/90 backdrop-blur-md text-white font-sans text-xs py-3.5 px-6 rounded-2xl shadow-2xl flex items-center space-x-4 border border-indigo-500/30 font-medium"
-            id="xp-alert-toaster"
-          >
-            <div className="p-2 bg-indigo-500/20 text-indigo-400 rounded-xl border border-indigo-500/30">
-              <Zap className="h-5 w-5 text-amber-400 animate-pulse" />
-            </div>
-            <div className="text-left">
-              <strong className="block text-sm font-bold text-white tracking-tight">Points Earned! +{xpToaster.xp} XP</strong>
-              <span className="text-[10.5px] text-slate-305 block text-slate-300">{xpToaster.cause}</span>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       {/* MOBILE HEADER OVERLAY */}
       <header className="md:hidden flex justify-between items-center bg-white p-4 border-b border-slate-100 shrink-0 w-full font-sans">
         <div className="flex items-center space-x-3">

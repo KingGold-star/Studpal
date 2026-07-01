@@ -87,16 +87,16 @@ export default function PomodoroTimer({ onAwardXp }: PomodoroTimerProps) {
 
     if (sessionType === 'study') {
       if (!isInterrupted) {
-        // High XP reward for completed session without interruption
-        onAwardXp(150, "Completed 25-min Uninterrupted Pomodoro Focus Session! 🎯");
+        // High reward for completed session without interruption
+        onAwardXp(0, "Completed 25-min Uninterrupted Pomodoro Focus Session! 🎯");
         playCompletionAlert(true);
       } else {
-        // Reduced/standard XP reward for completed with interruption
-        onAwardXp(50, "Completed 25-min Pomodoro Study focus (with pauses). ⚡");
+        // Reduced/standard reward for completed with interruption
+        onAwardXp(0, "Completed 25-min Pomodoro Study focus (with pauses). ⚡");
         playCompletionAlert(false);
       }
     } else {
-      onAwardXp(20, "Completed a refreshing Pomodoro brain break! ☕");
+      onAwardXp(0, "Completed a refreshing Pomodoro brain break! ☕");
       playCompletionAlert(false);
     }
 
@@ -342,9 +342,9 @@ export default function PomodoroTimer({ onAwardXp }: PomodoroTimerProps) {
           >
             <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
             <div className="text-left">
-              <strong className="block font-bold">Uninterrupted Bonus Forfeited!</strong>
+              <strong className="block font-bold">Uninterrupted Session Paused</strong>
               <p className="text-slate-500 dark:text-slate-400">
-                Pausing active study session counts as an interruption. You'll earn "+50 XP" instead of a perfect "+150 XP" bonus on completion.
+                Pausing active study session counts as an interruption. Try to complete the full session without pauses!
               </p>
             </div>
           </motion.div>
@@ -365,13 +365,13 @@ export default function PomodoroTimer({ onAwardXp }: PomodoroTimerProps) {
         )}
       </AnimatePresence>
 
-      {/* Reward description rules banner */}
+      {/* Completed sessions rules banner */}
       <div className="pt-2.5 border-t border-slate-100 dark:border-transparent flex items-center justify-between text-[10px] text-slate-405 dark:text-slate-500 font-mono">
         <span className="flex items-center gap-1 text-[10px] font-bold text-amber-600 dark:text-amber-505">
           <Award className="h-3.5 w-3.5 animate-bounce" />
-          <span>Perfect 25m Focus Bonus:</span>
+          <span>Completed Session Tracker:</span>
         </span>
-        <strong className="text-indigo-600 dark:text-indigo-405 font-black text-[11px] font-mono">+150 XP</strong>
+        <strong className="text-indigo-600 dark:text-indigo-405 font-black text-[11px] font-mono">{completedSessions} sessions</strong>
       </div>
     </div>
   );

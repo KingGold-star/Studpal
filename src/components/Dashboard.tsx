@@ -877,7 +877,7 @@ export default function Dashboard({
               </div>
 
               <div className="pt-2 border-t border-slate-850/60 text-[10px] text-slate-500 leading-none">
-                Earn +50 XP and +50 Focus Score upon timer completion
+                Earn +50 Focus Score upon timer completion
               </div>
             </motion.div>
           </motion.div>
@@ -905,18 +905,18 @@ export default function Dashboard({
               <div className="space-y-1">
                 <h3 className="text-base font-black text-slate-900 dark:text-white">Interval Accomplished!</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Congratulations! You maintained deep attentional alignment throughout the focus window and earned <strong className="text-indigo-600 dark:text-indigo-400 font-bold">+50 Focus Score</strong> and <strong className="text-emerald-600 dark:text-emerald-400 font-bold">+50 XP</strong>.
+                  Congratulations! You maintained deep attentional alignment throughout the focus window and earned <strong className="text-indigo-600 dark:text-indigo-400 font-bold">+50 Focus Score</strong>.
                 </p>
               </div>
               <div className="pt-2">
                 <button
                   onClick={() => {
-                    onAwardXp(50, 'Completed Pomodoro focus session');
+                    onAwardXp(0, 'Completed Pomodoro focus session');
                     setShowFocusComplete(false);
                   }}
                   className="bg-indigo-650 hover:bg-indigo-700 text-white text-xs font-bold py-2.5 px-6 rounded-xl transition shadow-xs cursor-pointer w-full"
                 >
-                  Claim My Rewards
+                  Confirm Achievement
                 </button>
               </div>
             </motion.div>
