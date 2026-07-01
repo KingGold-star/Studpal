@@ -508,7 +508,7 @@ export default function App() {
               email: resolvedEmail,
             };
 
-            const userPrefix = resolvedName ? resolvedName.toUpperCase().replace(/\s+/g, '') : 'PRAISE';
+            const userPrefix = resolvedName ? resolvedName.toUpperCase().replace(/\s+/g, '') : 'ALEX';
             const referralCode = `${userPrefix}2026`;
             if (!mergedProfile.affiliateId) {
               mergedProfile.affiliateId = referralCode;
@@ -545,7 +545,7 @@ export default function App() {
             }
           } else {
             console.log('[Referral] Brand new user registration detected for UID:', firebaseUser.uid);
-            const userPrefix = resolvedName ? resolvedName.toUpperCase().replace(/\s+/g, '') : 'PRAISE';
+            const userPrefix = resolvedName ? resolvedName.toUpperCase().replace(/\s+/g, '') : 'ALEX';
             const referralCode = `${userPrefix}2026`;
 
             // Seed defaults on Firestore for first-time login

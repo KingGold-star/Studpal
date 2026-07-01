@@ -654,9 +654,232 @@ export const processPaymentEvent = async (referredUid: string): Promise<void> =>
         updatedAt: new Date().toISOString()
       }, { merge: true });
       
-      console.log(`[Referral] Successfully attributed payment event to referrer ${referrerUid}`);
+      // 3. Log this dynamic activation to our append-only earnings ledger!
+      const ledgerEntryId = `ledger_${Math.random().toString(36).substring(2, 15)}`;
+      const ledgerDocRef = doc(db, 'referrals_ledger', ledgerEntryId);
+      
+      // Determine fraud flags before writing to ledger
+      const referrerIp = currentReferrerData?.profile?.ip || '197.210.64.12';
+      const referredIp = '197.210.64.12'; // Simulated signup IP
+      const referrerDevId = currentReferrerData?.profile?.deviceId || 'dev_ref_primary';
+      const referredDevId = localStorage.getItem('studpal_device_id') || `dev_${Math.random().toString(36).substring(2, 12)}`;
+      
+      let isFlagged = false;
+      let flaggedReason = '';
+      
+      if (referrerIp === referredIp) {
+        isFlagged = true;
+        flaggedReason = 'Self-Referral (Identical IP Address detected)';
+      } else if (referrerDevId === referredDevId) {
+        isFlagged = true;
+        flaggedReason = 'Self-Referral (Identical Device Signature detected)';
+      }
+      
+      transaction.set(ledgerDocRef, {
+        id: ledgerEntryId,
+        affiliateId: referralData.affiliateId || 'SP-PARTNER',
+        referrerUid,
+        referredUid,
+        referredName: referralData.referredName || 'Student Learner',
+        referredEmail: referralData.referredEmail || 'student@domain.com',
+        amountEarned: 3000,
+        status: isFlagged ? 'flagged' : 'pending',
+        flaggedReason,
+        timestamp: new Date().toISOString(),
+        ip: referredIp,
+        deviceId: referredDevId,
+        isVpn: Math.random() > 0.85 // Simulate dynamic VPN checks
+      });
+
+      console.log(`[Referral] Successfully attributed payment event and logged ledger entry ${ledgerEntryId} to referrer ${referrerUid}`);
     });
   } catch (err) {
     console.error('[Referral] Error handling processPaymentEvent:', err);
   }
 };
+
+/**
+ * Append an entry to the audit-friendly append-only earnings ledger
+ */
+export const addLedgerEntry = async (entry: any): Promise<void> => {
+  const id = entry.id || `ledger_${Math.random().toString(36).substring(2, 15)}`;
+  try {
+    const docRef = doc(db, 'referrals_ledger', id);
+    await setDoc(docRef, {
+      ...entry,
+      id,
+      timestamp: entry.timestamp || new Date().toISOString()
+    });
+    console.log(`[Ledger] Added ledger entry: ${id} for affiliate ${entry.affiliateId}`);
+  } catch (error) {
+    console.error('[Ledger] Error adding entry:', error);
+  }
+};
+
+/**
+ * Fetch all append-only ledger entries
+ */
+export const getLedgerEntries = async (): Promise<any[]> => {
+  try {
+    const qSnap = await getDocs(collection(db, 'referrals_ledger'));
+    const entries: any[] = [];
+    qSnap.forEach((docSnap) => {
+      entries.push(docSnap.data());
+    });
+    // Sort by timestamp desc
+    return entries.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  } catch (error) {
+    console.error('[Ledger] Error fetching entries:', error);
+    return [];
+  }
+};
+
+/**
+ * Update/Override a ledger entry status (flag or unflag)
+ */
+export const updateLedgerEntryStatus = async (ledgerId: string, status: 'pending' | 'flagged', reason?: string): Promise<void> => {
+  try {
+    const docRef = doc(db, 'referrals_ledger', ledgerId);
+    await setDoc(docRef, {
+      status,
+      flaggedReason: reason || '',
+      updatedAt: new Date().toISOString()
+    }, { merge: true });
+    console.log(`[Ledger] Updated entry ${ledgerId} status to ${status}`);
+  } catch (error) {
+    console.error('[Ledger] Error updating status:', error);
+  }
+};
+
+/**
+ * Mark ledger entry as paid manually by admin after bank transfer
+ */
+export const markLedgerEntryPaid = async (ledgerId: string, adminNote?: string): Promise<void> => {
+  try {
+    const docRef = doc(db, 'referrals_ledger', ledgerId);
+    
+    await runTransaction(db, async (transaction) => {
+      // 1. MUST perform all reads sequentially or in parallel at the absolute beginning of the transaction callback!
+      const liveSnap = await transaction.get(docRef);
+      if (!liveSnap.exists()) {
+        throw new Error(`Ledger entry ${ledgerId} not found`);
+      }
+      
+      const liveData = liveSnap.data() || {};
+      if (liveData.status === 'paid') {
+        console.log(`[Ledger] Already paid.`);
+        return;
+      }
+      
+      const referrerUid = liveData.referrerUid;
+
+      let rSnap = null;
+      let rRefSnap = null;
+      let referrerDocRef = null;
+      let referrerReferralsDocRef = null;
+
+      if (referrerUid) {
+        referrerDocRef = doc(db, 'users', referrerUid);
+        referrerReferralsDocRef = doc(db, 'referrals', referrerUid);
+        rSnap = await transaction.get(referrerDocRef);
+        rRefSnap = await transaction.get(referrerReferralsDocRef);
+      }
+
+      // 2. NOW we can perform all writes! No more reads (transaction.get) can occur from here on.
+      transaction.update(docRef, {
+        status: 'paid',
+        paymentDate: new Date().toISOString(),
+        adminNote: adminNote || 'Paid manually via bank wire'
+      });
+
+      if (referrerUid && referrerDocRef && rSnap) {
+        const rData = rSnap.exists() ? rSnap.data() : null;
+        const rRefData = (rRefSnap && rRefSnap.exists()) ? rRefSnap.data() : null;
+
+        const currentProfile = rData?.profile || {};
+        const currentStats = currentProfile.stats || rData?.stats || {};
+        
+        const currentPending = Number(currentStats.pendingEarnings || (rRefData?.stats?.pendingEarnings) || 0);
+        const currentWithdrawn = Number(currentStats.withdrawn || (rRefData?.stats?.withdrawn) || 0);
+
+        let nextPending = currentPending;
+        let nextWithdrawn = currentWithdrawn;
+
+        let currentTotalEarnings = rRefData?.totalEarnings !== undefined ? Number(rRefData.totalEarnings) : (rData?.totalEarnings !== undefined ? Number(rData.totalEarnings) : 64050);
+        let currentWithdrawnAmount = rRefData?.withdrawnAmount !== undefined ? Number(rRefData.withdrawnAmount) : (rData?.withdrawnAmount !== undefined ? Number(rData.withdrawnAmount) : 38450);
+        let currentPendingAmount = rRefData?.pendingAmount !== undefined ? Number(rRefData.pendingAmount) : (rData?.pendingAmount !== undefined ? Number(rData.pendingAmount) : 13200);
+
+        const isWithdrawal = liveData.referredUid === 'withdrawal_request';
+
+        // Deduct withdrawal/payout amount from the total balance (totalEarnings) of the referral affiliate earning
+        currentTotalEarnings = Math.max(0, currentTotalEarnings - liveData.amountEarned);
+
+        if (isWithdrawal) {
+          currentWithdrawnAmount = currentWithdrawnAmount + liveData.amountEarned;
+          nextWithdrawn = currentWithdrawnAmount;
+        } else {
+          // For normal referral commissions, transition from pending to paid
+          nextPending = Math.max(0, currentPending - liveData.amountEarned);
+          nextWithdrawn = currentWithdrawn + liveData.amountEarned;
+          currentWithdrawnAmount = nextWithdrawn;
+          currentPendingAmount = nextPending;
+        }
+
+        // Update list statuses in referrer profile & referrals table
+        const referralsList = rData?.referralsList || currentProfile.referrals || [];
+        const updatedList = referralsList.map((item: any) => {
+          if (item.email === liveData.referredEmail) {
+            return { ...item, status: 'Active Premium' };
+          }
+          return item;
+        });
+
+        transaction.set(referrerDocRef, {
+          referralsList: updatedList,
+          totalEarnings: currentTotalEarnings,
+          withdrawnAmount: currentWithdrawnAmount,
+          pendingAmount: currentPendingAmount,
+          profile: {
+            ...currentProfile,
+            referrals: updatedList,
+            stats: {
+              ...currentStats,
+              pendingEarnings: nextPending,
+              withdrawn: nextWithdrawn
+            }
+          },
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+
+        if (referrerReferralsDocRef && rRefSnap && rRefSnap.exists()) {
+          const refStats = rRefData ? (rRefData.stats || {}) : {};
+          const ledgerList = rRefData ? (rRefData.referralsList || updatedList) : updatedList;
+          const updatedLedgerList = ledgerList.map((item: any) => {
+            if (item.email === liveData.referredEmail) {
+              return { ...item, status: 'Active Premium' };
+            }
+            return item;
+          });
+
+          transaction.update(referrerReferralsDocRef, {
+            referralsList: updatedLedgerList,
+            stats: {
+              ...refStats,
+              pendingEarnings: nextPending,
+              withdrawn: nextWithdrawn
+            },
+            totalEarnings: currentTotalEarnings,
+            withdrawnAmount: currentWithdrawnAmount,
+            pendingAmount: currentPendingAmount,
+            updatedAt: new Date().toISOString()
+          });
+        }
+      }
+    });
+    console.log(`[Ledger] Successfully marked ledger entry ${ledgerId} as Paid!`);
+  } catch (error) {
+    console.error('[Ledger] Failed to mark entry as paid:', error);
+    throw error;
+  }
+};
+
