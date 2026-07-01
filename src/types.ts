@@ -44,6 +44,10 @@ export interface UserProfile {
     deadlines?: { id: string; description: string; subject: string; dueDate: string; time: string }[];
   }[];
   currentExamProfileId?: string;
+  affiliateId?: string;
+  referredBy?: string;
+  referredAt?: string;
+  totalReferrals?: number;
   referrals?: {
     id: string;
     name: string;

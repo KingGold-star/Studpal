@@ -12,7 +12,7 @@ import {
 } from './types';
 import { DEFAULT_BADGES } from './data/mockAcademicData';
 import { subscribeToAuthChanges, logoutUser, getCurrentUser } from './services/auth';
-import { getUserRole, getUserData, saveUserData } from './services/firestore';
+import { getUserRole, getUserData, saveUserData, processReferralAttribution } from './services/firestore';
 
 // Component Imports
 import Dashboard from './components/Dashboard';
@@ -442,6 +442,21 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [activeTab]);
 
+  // Read and store affiliate ID from the referral URL on startup
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const ref = params.get('ref');
+      if (ref) {
+        const cleanedRef = ref.trim();
+        localStorage.setItem('studpal_referral_affiliate_id', cleanedRef);
+        console.log('[Referral] Successfully read and stored affiliate ID from URL:', cleanedRef);
+      }
+    } catch (err) {
+      console.error('[Referral] Error parsing or storing affiliate ID from URL:', err);
+    }
+  }, []);
+
   // Listen to Firebase Auth state on mount for real-time hydration
   useEffect(() => {
     const unsubscribe = subscribeToAuthChanges(async (firebaseUser) => {
@@ -488,6 +503,12 @@ export default function App() {
               email: resolvedEmail,
             };
 
+            const userPrefix = resolvedName ? resolvedName.toUpperCase().replace(/\s+/g, '') : 'PRAISE';
+            const referralCode = `${userPrefix}2026`;
+            if (!mergedProfile.affiliateId) {
+              mergedProfile.affiliateId = referralCode;
+            }
+
             setUser(mergedProfile);
             
             if (userData.subjects) {
@@ -510,11 +531,18 @@ export default function App() {
 
             // Keep database sync in line with updated display parameters safely
             try {
-              await saveUserData(firebaseUser.uid, { profile: mergedProfile });
+              await saveUserData(firebaseUser.uid, { 
+                profile: mergedProfile,
+                affiliateId: mergedProfile.affiliateId
+              });
             } catch (setDocErr) {
               console.warn('Could not write back profile updates (offline mode):', setDocErr);
             }
           } else {
+            console.log('[Referral] Brand new user registration detected for UID:', firebaseUser.uid);
+            const userPrefix = resolvedName ? resolvedName.toUpperCase().replace(/\s+/g, '') : 'PRAISE';
+            const referralCode = `${userPrefix}2026`;
+
             // Seed defaults on Firestore for first-time login
             const seedUser: UserProfile = {
               firstName: resolvedName,
@@ -529,10 +557,13 @@ export default function App() {
               subscription: 'free',
               badges: ['b-init', 'b-streak'],
               setupComplete: true,
+              affiliateId: referralCode,
             };
             try {
               await saveUserData(firebaseUser.uid, {
                 profile: seedUser,
+                affiliateId: referralCode,
+                totalReferrals: 0,
                 subjects: INITIAL_SUBJECTS,
                 studyPlan: INITIAL_STUDY_PLAN,
                 activityLogs: [
@@ -542,10 +573,23 @@ export default function App() {
                   { id: 'n-1', title: 'Welcome to Cloud Sync!', description: 'Your academic workspace is now securely persistent in Google Firestore.', read: false, timestamp: new Date().toISOString().slice(0, 10), type: 'system' }
                 ]
               }, false);
+
+              // Run referral attribution check
+              console.log('[Referral] Seeding complete. Triggering referral attribution process...');
+              await processReferralAttribution(firebaseUser.uid, resolvedEmail, resolvedName);
+              
+              // Hydrate user with the updated document from transaction
+              const updatedUserData = await getUserData(firebaseUser.uid);
+              if (updatedUserData && updatedUserData.profile) {
+                setUser(updatedUserData.profile);
+                localStorage.setItem('tm_user_v1', JSON.stringify(updatedUserData.profile));
+              } else {
+                setUser(seedUser);
+              }
             } catch (setDocErr) {
               console.warn('Failed to seed user document (offline):', setDocErr);
+              setUser(seedUser);
             }
-            setUser(seedUser);
           }
         } catch (error) {
           console.error('Error hydrating states from Firestore, performing local fallback hydration:', error);
