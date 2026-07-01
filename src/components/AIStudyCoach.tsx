@@ -86,6 +86,8 @@ export default function AIStudyCoach({
   const [driveSelectedFile, setDriveSelectedFile] = useState<string | null>(null);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [historySearchQuery, setHistorySearchQuery] = useState('');
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [deletingSessionId, setDeletingSessionId] = useState<string | null>(null);
   
   // Custom mock study session history data
   const [sessionHistory, setSessionHistory] = useState([
@@ -479,15 +481,15 @@ export default function AIStudyCoach({
   };
 
   return (
-    <div className="flex flex-col h-full w-full bg-white overflow-hidden" id="study-coach-root">
+    <div className="flex flex-col h-full w-full bg-white dark:bg-[#070b16] overflow-hidden" id="study-coach-root">
       {/* Upper header bar exactly like the image */}
-      <div className="bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between font-sans shrink-0">
+      <div className="bg-white dark:bg-[#070b16] border-b border-slate-100 dark:border-slate-800/80 px-6 py-4 flex items-center justify-between font-sans shrink-0">
         <div className="flex items-center space-x-3">
           <div className="h-10 w-10 rounded-full bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-600/20 shrink-0">
             <Brain className="h-5 w-5" />
           </div>
           <div className="text-left">
-            <h3 className="text-sm font-bold text-slate-800">Studpal AI Coach</h3>
+            <h3 className="text-sm font-bold text-slate-800 dark:text-white">Studpal AI Coach</h3>
             <span className="text-[10px] font-bold text-emerald-500 tracking-wider flex items-center mt-0.5">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span>
               ONLINE & READY
@@ -498,10 +500,10 @@ export default function AIStudyCoach({
         <div className="flex items-center space-x-3">
           {/* Active Context Alert Banner inside the header */}
           {activeConceptContext && (
-            <div className="hidden sm:flex items-center space-x-2 bg-indigo-50/60 border border-indigo-100 px-3 py-1.5 rounded-xl">
+            <div className="hidden sm:flex items-center space-x-2 bg-indigo-50/60 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/30 px-3 py-1.5 rounded-xl">
               <div className="text-left">
-                <span className="text-[9px] text-slate-400 font-mono font-bold block leading-none uppercase">Context Topic</span>
-                <span className="text-xs font-bold text-indigo-950 block leading-tight">{activeConceptContext.topic.name}</span>
+                <span className="text-[9px] text-slate-400 dark:text-slate-500 font-mono font-bold block leading-none uppercase">Context Topic</span>
+                <span className="text-xs font-bold text-indigo-950 dark:text-indigo-200 block leading-tight">{activeConceptContext.topic.name}</span>
               </div>
               <button
                 onClick={onClearContext}
@@ -515,7 +517,7 @@ export default function AIStudyCoach({
           {/* Premium Clickable History Icon on the right end */}
           <button
             onClick={() => setIsHistoryOpen(true)}
-            className="h-10 w-10 bg-slate-50 hover:bg-slate-100 active:bg-slate-200 border border-slate-100 rounded-full flex items-center justify-center text-slate-600 hover:text-slate-900 transition-all cursor-pointer shadow-xs shrink-0"
+            className="h-10 w-10 bg-slate-50 dark:bg-slate-905 hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer shadow-[inset_1.5px_1.5px_3px_rgba(255,255,255,1),_inset_-1.5px_-1.5px_3px_rgba(0,0,0,0.05)] dark:shadow-[inset_1.5px_1.5px_3px_rgba(255,255,255,0.05),_inset_-1.5px_-1.5px_3px_rgba(0,0,0,0.4)] shrink-0"
             title="View Study Session History"
           >
             <History className="h-5 w-5" />
@@ -524,7 +526,7 @@ export default function AIStudyCoach({
       </div>
 
       {/* Main Conversation Messages List Area */}
-      <div className="flex-1 p-6 overflow-y-auto space-y-6 bg-slate-50/30" id="chat-messages-container">
+      <div className="flex-1 p-6 overflow-y-auto space-y-6 bg-slate-50/35 dark:bg-[#02040a]/20" id="chat-messages-container">
         {messages.map((msg) => {
           const isUser = msg.role === 'user';
           return (
@@ -534,7 +536,7 @@ export default function AIStudyCoach({
             >
               {/* Left AI Avatar Badge */}
               {!isUser && (
-                <div className="h-8 w-8 rounded-full bg-indigo-50 border border-indigo-100 flex items-center justify-center text-[10px] font-extrabold text-indigo-600 shrink-0 select-none shadow-sm">
+                <div className="h-8 w-8 rounded-full bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/30 flex items-center justify-center text-[10px] font-extrabold text-indigo-600 dark:text-indigo-400 shrink-0 select-none shadow-[inset_1.5px_1.5px_3px_rgba(255,255,255,1),_inset_-1.5px_-1.5px_3px_rgba(79,70,229,0.08)] dark:shadow-[inset_1.5px_1.5px_3px_rgba(255,255,255,0.05),_inset_-1.5px_-1.5px_3px_rgba(0,0,0,0.4)]">
                   AI
                 </div>
               )}
@@ -543,25 +545,25 @@ export default function AIStudyCoach({
               <div
                 className={`max-w-[75%] rounded-2xl p-4 flex flex-col ${
                   isUser
-                    ? 'bg-slate-950 text-white rounded-tr-none text-left'
-                    : 'bg-white text-slate-800 rounded-tl-none text-left shadow-sm'
+                    ? 'bg-slate-900 dark:bg-slate-950 text-white rounded-tr-none text-left shadow-[inset_2.5px_2.5px_5px_rgba(255,255,255,0.15),_inset_-2.5px_-2.5px_5px_rgba(0,0,0,0.3)] border border-slate-800/30'
+                    : 'bg-white dark:bg-[#0f172a] text-slate-800 dark:text-slate-100 rounded-tl-none text-left border-2 border-white/95 dark:border-slate-800/40 shadow-[inset_3px_3px_6px_rgba(255,255,255,1),_inset_-3px_-3px_6px_rgba(148,163,184,0.12),_4px_4px_12px_rgba(148,163,184,0.05)] dark:shadow-[inset_3px_3px_6px_rgba(255,255,255,0.05),_inset_-3px_-3px_6px_rgba(0,0,0,0.45)]'
                 }`}
               >
                 {/* Content text */}
-                <div className={`leading-relaxed select-text text-[13px] font-sans ${isUser ? 'font-bold text-white' : 'font-bold text-slate-800'}`}>
+                <div className={`leading-relaxed select-text text-[13px] font-sans ${isUser ? 'font-bold text-white' : 'font-bold text-slate-800 dark:text-slate-200'}`}>
                   {isUser ? (
                     <div className="whitespace-pre-wrap">{msg.text}</div>
                   ) : (
                     <div className="markdown-body">
                       <ReactMarkdown
                         components={{
-                          h1: ({node, ...props}) => <h1 className="text-base sm:text-lg font-black text-slate-950 mt-3 mb-1.5" {...props} />,
-                          h2: ({node, ...props}) => <h2 className="text-sm sm:text-base font-black text-slate-950 mt-2.5 mb-1.5" {...props} />,
-                          h3: ({node, ...props}) => <h3 className="text-xs sm:text-sm font-black text-slate-950 mt-2 mb-1" {...props} />,
-                          h4: ({node, ...props}) => <h4 className="text-xs font-black text-slate-950 mt-1.5 mb-0.5" {...props} />,
-                          strong: ({node, ...props}) => <strong className="font-black text-indigo-950" {...props} />,
-                          p: ({node, ...props}) => <p className="mb-2 last:mb-0 font-bold leading-relaxed" {...props} />,
-                          li: ({node, ...props}) => <li className="font-bold mb-1 leading-relaxed" {...props} />,
+                          h1: ({node, ...props}) => <h1 className="text-base sm:text-lg font-black text-slate-950 dark:text-white mt-3 mb-1.5" {...props} />,
+                          h2: ({node, ...props}) => <h2 className="text-sm sm:text-base font-black text-slate-950 dark:text-white mt-2.5 mb-1.5" {...props} />,
+                          h3: ({node, ...props}) => <h3 className="text-xs sm:text-sm font-black text-slate-950 dark:text-white mt-2 mb-1" {...props} />,
+                          h4: ({node, ...props}) => <h4 className="text-xs font-black text-slate-950 dark:text-white mt-1.5 mb-0.5" {...props} />,
+                          strong: ({node, ...props}) => <strong className="font-black text-indigo-950 dark:text-indigo-350" {...props} />,
+                          p: ({node, ...props}) => <p className="mb-2 last:mb-0 font-bold leading-relaxed text-slate-800 dark:text-slate-200" {...props} />,
+                          li: ({node, ...props}) => <li className="font-bold mb-1 leading-relaxed text-slate-800 dark:text-slate-200" {...props} />,
                           ul: ({node, ...props}) => <ul className="list-disc pl-5 my-1 space-y-1" {...props} />,
                           ol: ({node, ...props}) => <ol className="list-decimal pl-5 my-1 space-y-1" {...props} />,
                         }}
@@ -1156,46 +1158,54 @@ export default function AIStudyCoach({
 
       {/* Interactive premium sidebar / dialog drawer for conversation history */}
       {isHistoryOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex justify-end z-[100] animate-fade-in font-sans">
-          <div className="bg-white w-full max-w-md h-full shadow-2xl flex flex-col border-l border-slate-100 animate-slide-in text-slate-800 text-left">
+        <div className="fixed inset-0 bg-[#030712]/50 backdrop-blur-md flex justify-end z-[100] animate-fade-in font-sans">
+          <div className="bg-white dark:bg-[#030712] w-full sm:max-w-md h-full shadow-2xl flex flex-col border-l border-slate-100 dark:border-slate-800/80 animate-slide-in text-slate-800 dark:text-slate-200 text-left">
             
             {/* Header bar */}
-            <div className="bg-slate-900 text-white p-5 flex justify-between items-center shrink-0">
-              <div className="flex items-center space-x-2.5">
-                <History className="h-5 w-5 text-indigo-400" />
+            <div className="bg-gradient-to-r from-slate-900 via-[#0e1629] to-slate-950 border-b border-indigo-500/10 dark:border-slate-800/60 p-5 flex justify-between items-center shrink-0">
+              <div className="flex items-center space-x-3">
+                <div className="p-2 bg-indigo-500/10 rounded-xl border border-indigo-500/20">
+                  <History className="h-5 w-5 text-indigo-400" />
+                </div>
                 <div>
-                  <span className="font-bold text-sm block">Study Session History</span>
-                  <span className="text-[10px] text-slate-400 font-semibold uppercase">Review and resume past chats</span>
+                  <span className="font-extrabold text-sm tracking-tight text-white block">Study Session History</span>
+                  <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Review and resume past chats</span>
                 </div>
               </div>
-              <button onClick={() => setIsHistoryOpen(false)} className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition cursor-pointer">
-                <X className="h-5 w-5" />
+              <button 
+                onClick={() => setIsHistoryOpen(false)} 
+                className="p-1.5 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white transition-all cursor-pointer"
+                title="Close History"
+              >
+                <X className="h-4.5 w-4.5" />
               </button>
             </div>
 
             {/* Search and filtering bar */}
-            <div className="p-4 bg-slate-50 border-b border-slate-100 shrink-0 space-y-2">
+            <div className="p-4 bg-slate-50/50 dark:bg-slate-900/30 border-b border-slate-100 dark:border-slate-800/50 shrink-0">
               <div className="relative">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400 dark:text-slate-500" />
                 <input
                   type="text"
                   placeholder="Search past session topics..."
                   value={historySearchQuery}
                   onChange={(e) => setHistorySearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 bg-white text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 font-medium"
+                  className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-150 border border-slate-200/80 dark:border-slate-800 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-medium placeholder-slate-400 dark:placeholder-slate-600 shadow-xs"
                 />
               </div>
             </div>
 
             {/* List area */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-slate-50/20 dark:bg-[#02040a]/40">
               {sessionHistory.filter(item => 
                 item.title.toLowerCase().includes(historySearchQuery.toLowerCase()) ||
                 item.summary.toLowerCase().includes(historySearchQuery.toLowerCase())
               ).length === 0 ? (
-                <div className="py-12 text-center text-slate-400 space-y-2">
-                  <Clock className="h-10 w-10 mx-auto text-slate-300" />
-                  <p className="text-xs font-bold">No matching study sessions found</p>
+                <div className="py-16 text-center text-slate-400 dark:text-slate-500 space-y-3">
+                  <div className="p-3 bg-slate-100 dark:bg-slate-900/40 w-fit mx-auto rounded-full">
+                    <Clock className="h-8 w-8 mx-auto text-slate-400 dark:text-slate-500" />
+                  </div>
+                  <p className="text-xs font-bold tracking-tight">No matching study sessions found</p>
                 </div>
               ) : (
                 sessionHistory
@@ -1203,76 +1213,145 @@ export default function AIStudyCoach({
                     item.title.toLowerCase().includes(historySearchQuery.toLowerCase()) ||
                     item.summary.toLowerCase().includes(historySearchQuery.toLowerCase())
                   )
-                  .map((session) => (
-                    <div 
-                      key={session.id}
-                      className="p-4 border border-slate-150 hover:border-indigo-200 rounded-2xl hover:bg-indigo-50/20 transition duration-150 text-left group relative"
-                    >
-                      <div className="flex justify-between items-start mb-1.5">
-                        <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-bold uppercase tracking-wider">
-                          🧠 {session.brainMode} Mode
-                        </span>
-                        <span className="text-[10px] text-slate-400 font-semibold">{session.date}</span>
-                      </div>
-                      
-                      <h4 className="text-xs font-bold text-slate-800 group-hover:text-indigo-600 transition mb-1 pr-6">
-                        {session.title}
-                      </h4>
-                      
-                      <p className="text-[11px] text-slate-500 font-medium leading-relaxed mb-3">
-                        {session.summary}
-                      </p>
+                  .map((session) => {
+                    const badge = (() => {
+                      switch (session.brainMode?.toUpperCase()) {
+                        case 'REASONING':
+                          return {
+                            bg: 'bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border border-indigo-100/40 dark:border-indigo-900/30',
+                            icon: <Brain className="h-3 w-3 text-indigo-500 dark:text-indigo-400 mr-1" />,
+                            label: 'REASONING MODE'
+                          };
+                        case 'SOCRATIC':
+                          return {
+                            bg: 'bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-100/40 dark:border-emerald-900/30',
+                            icon: <BookOpen className="h-3 w-3 text-emerald-500 dark:text-emerald-400 mr-1" />,
+                            label: 'SOCRATIC MODE'
+                          };
+                        case 'TURBO':
+                        case 'TURBO SPEED':
+                        default:
+                          return {
+                            bg: 'bg-amber-50/70 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-100/40 dark:border-amber-900/30',
+                            icon: <Zap className="h-3 w-3 text-amber-500 dark:text-amber-400 mr-1 animate-pulse" />,
+                            label: 'TURBO SPEED MODE'
+                          };
+                      }
+                    })();
 
-                      <div className="flex justify-between items-center">
-                        <span className="text-[10px] text-slate-400 font-semibold">
-                          📝 {session.messagesCount} message logs
-                        </span>
-                        
-                        <div className="flex space-x-2">
-                          <button
-                            onClick={() => {
-                              if (confirm("Are you sure you want to delete this study history session?")) {
-                                setSessionHistory(prev => prev.filter(p => p.id !== session.id));
-                              }
-                            }}
-                            className="p-1 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition cursor-pointer"
-                            title="Delete session"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                    return (
+                      <div 
+                        key={session.id}
+                        className="p-5 bg-white dark:bg-[#070b16] border border-slate-100 dark:border-slate-800/80 hover:border-indigo-100 dark:hover:border-indigo-950/80 rounded-2xl shadow-[0_2px_8px_-3px_rgba(0,0,0,0.03)] hover:shadow-md hover:scale-[1.01] transition-all duration-200 text-left group relative flex flex-col justify-between overflow-hidden"
+                      >
+                        <div>
+                          <div className="flex justify-between items-center mb-3">
+                            <span className={`inline-flex items-center text-[9px] px-2 py-0.5 rounded-lg font-bold tracking-wider ${badge.bg}`}>
+                              {badge.icon}
+                              {badge.label}
+                            </span>
+                            <span className="text-[10px] text-slate-400 dark:text-slate-500 font-semibold">{session.date}</span>
+                          </div>
                           
-                          <button
-                            onClick={() => handleLoadHistorySession(session)}
-                            className="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-bold rounded-lg transition shadow-xs cursor-pointer"
-                          >
-                            Load Session 📥
-                          </button>
+                          <h4 className="text-xs font-bold text-slate-850 dark:text-slate-150 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition mb-1.5 pr-6 tracking-tight line-clamp-2 leading-snug">
+                            {session.title}
+                          </h4>
+                          
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-relaxed mb-4 line-clamp-3">
+                            {session.summary}
+                          </p>
+                        </div>
+
+                        <div className="flex justify-between items-center border-t border-slate-50 dark:border-slate-800/40 pt-3">
+                          <span className="inline-flex items-center text-[10px] text-slate-400 dark:text-slate-500 font-bold tracking-wide uppercase bg-slate-50/60 dark:bg-slate-900/50 px-2 py-1 rounded-lg border border-slate-100/60 dark:border-slate-850">
+                            <MessageSquare className="h-3 w-3 mr-1 text-slate-400 dark:text-slate-500" /> {session.messagesCount} logs
+                          </span>
+                          
+                          <div className="flex space-x-2">
+                            {deletingSessionId === session.id ? (
+                              <div className="flex items-center space-x-1.5 animate-fade-in bg-red-50/70 dark:bg-red-950/20 px-2.5 py-1 rounded-xl border border-red-100/60 dark:border-red-950/50">
+                                <span className="text-[9px] text-red-600 dark:text-red-400 font-extrabold tracking-tight">Delete?</span>
+                                <button
+                                  onClick={() => {
+                                    setSessionHistory(prev => prev.filter(p => p.id !== session.id));
+                                    setDeletingSessionId(null);
+                                  }}
+                                  className="px-2.5 py-0.5 bg-red-600 hover:bg-red-700 text-white text-[9px] font-bold rounded-lg transition cursor-pointer"
+                                >
+                                  Yes
+                                </button>
+                                <button
+                                  onClick={() => setDeletingSessionId(null)}
+                                  className="px-2.5 py-0.5 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[9px] font-bold rounded-lg hover:bg-slate-300 dark:hover:bg-slate-700 transition cursor-pointer"
+                                >
+                                  No
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                onClick={() => {
+                                  setDeletingSessionId(session.id);
+                                }}
+                                className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-xl transition cursor-pointer flex items-center justify-center border border-transparent hover:border-red-100/30"
+                                title="Delete session"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                            
+                            <button
+                              onClick={() => handleLoadHistorySession(session)}
+                              className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-650 dark:hover:bg-indigo-600 text-white text-[10px] font-extrabold rounded-xl transition duration-150 shadow-sm hover:shadow-md cursor-pointer flex items-center space-x-1 hover:scale-[1.02] active:scale-[0.98] select-none"
+                            >
+                              <span>Load Session</span>
+                              <Sparkles className="h-3 w-3" />
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))
+                    );
+                  })
               )}
             </div>
 
             {/* Footer with actions */}
-            <div className="bg-slate-50 p-4 border-t border-slate-100 flex justify-between items-center shrink-0">
-              <button
-                onClick={() => {
-                  if (confirm("Do you want to clear all history records?")) {
-                    setSessionHistory([]);
-                  }
-                }}
-                disabled={sessionHistory.length === 0}
-                className="px-3.5 py-2 text-slate-500 hover:text-red-600 text-xs font-bold rounded-xl transition cursor-pointer disabled:opacity-40"
-              >
-                Clear All Logs
-              </button>
+            <div className="bg-slate-50 dark:bg-slate-900/60 p-4 border-t border-slate-150/65 dark:border-slate-850 flex justify-between items-center shrink-0">
+              {showClearConfirm ? (
+                <div className="flex items-center space-x-2 bg-red-50/70 dark:bg-red-950/20 px-3 py-1.5 rounded-xl animate-fade-in border border-red-100/60 dark:border-red-950/50">
+                  <span className="text-xs text-red-600 dark:text-red-450 font-bold">Clear all logs?</span>
+                  <button
+                    onClick={() => {
+                      setSessionHistory([]);
+                      setShowClearConfirm(false);
+                    }}
+                    className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition cursor-pointer"
+                  >
+                    Yes
+                  </button>
+                  <button
+                    onClick={() => setShowClearConfirm(false)}
+                    className="px-3 py-1 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-lg hover:bg-slate-300 dark:hover:bg-slate-700 transition cursor-pointer"
+                  >
+                    No
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => {
+                    setShowClearConfirm(true);
+                  }}
+                  disabled={sessionHistory.length === 0}
+                  className="px-4 py-2 text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400 text-xs font-bold rounded-xl transition cursor-pointer disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-800/40"
+                >
+                  Clear All Logs
+                </button>
+              )}
               
               <button 
                 onClick={() => setIsHistoryOpen(false)}
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition cursor-pointer"
+                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-bold rounded-xl transition cursor-pointer hover:shadow-md select-none flex items-center space-x-1"
               >
-                Close History
+                <span>Close History</span>
               </button>
             </div>
           </div>

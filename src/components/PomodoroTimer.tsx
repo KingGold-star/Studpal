@@ -194,13 +194,13 @@ export default function PomodoroTimer({ onAwardXp }: PomodoroTimerProps) {
 
   return (
     <div 
-      className="bg-white dark:bg-[#02040a] rounded-3xl border border-[#E5E7EB] dark:border-slate-800/80 p-5 space-y-4 shadow-sm font-sans relative overflow-hidden text-left" 
+      className="bg-white dark:bg-[#070b16] rounded-3xl border-2 border-white/90 dark:border-slate-850/40 p-5 space-y-4 shadow-[inset_4px_4px_8px_rgba(255,255,255,1),_inset_-4px_-4px_8px_rgba(148,163,184,0.12),_10px_10px_25px_rgba(148,163,184,0.06)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.05),_inset_-4px_-4px_8px_rgba(0,0,0,0.45),_10px_10px_25px_rgba(0,0,0,0.3)] font-sans relative overflow-hidden text-left" 
       id="pomodoro-focus-widget"
     >
       {/* Widget Header Row */}
       <div className="flex justify-between items-center pb-1">
         <div className="flex items-center space-x-2">
-          <div className="p-1 px-[7px] text-[15px] rounded-lg bg-red-50 text-red-600 dark:bg-red-950/40">
+          <div className="p-1 px-[7px] text-[15px] rounded-lg bg-red-50 text-red-600 dark:bg-red-950/40 shadow-[inset_1.5px_1.5px_3px_rgba(255,255,255,0.8),_inset_-1.5px_-1.5px_3px_rgba(220,38,38,0.1)] border border-red-100/40">
             🍅
           </div>
           <div>
@@ -215,7 +215,7 @@ export default function PomodoroTimer({ onAwardXp }: PomodoroTimerProps) {
 
         {/* Stats controls */}
         <div className="flex items-center space-x-2">
-          <div className="bg-slate-100 dark:bg-slate-900/60 text-slate-700 dark:text-slate-350 px-2.5 py-1 text-[10px] font-extrabold rounded-lg flex items-center gap-1 border border-slate-200 dark:border-slate-800">
+          <div className="bg-slate-100 dark:bg-slate-900/60 text-slate-700 dark:text-slate-350 px-2.5 py-1 text-[10px] font-extrabold rounded-lg flex items-center gap-1 border border-slate-200 dark:border-slate-850 shadow-[inset_1px_1px_2px_rgba(0,0,0,0.03)]">
             <Flame className="h-3 w-3 text-orange-500 fill-orange-500" />
             <span>{completedSessions} Done</span>
           </div>
@@ -223,12 +223,12 @@ export default function PomodoroTimer({ onAwardXp }: PomodoroTimerProps) {
       </div>
 
       {/* Preset Selectors */}
-      <div className="grid grid-cols-3 gap-1.5 bg-slate-50 dark:bg-slate-950/60 p-1 rounded-xl text-[11px] font-bold">
+      <div className="grid grid-cols-3 gap-1.5 bg-slate-100/55 dark:bg-slate-950/60 p-1 rounded-xl text-[11px] font-bold shadow-[inset_2px_2px_4px_rgba(0,0,0,0.05),_inset_-2px_-2px_4px_rgba(255,255,255,0.9)] dark:shadow-[inset_2px_2px_4px_rgba(0,0,0,0.4),_inset_-2px_-2px_4px_rgba(255,255,255,0.05)] border border-slate-200/40 dark:border-slate-900/20">
         <button
           onClick={() => selectSessionMode('study')}
           className={`py-2 rounded-lg transition-all cursor-pointer flex items-center justify-center space-x-1 ${
             sessionType === 'study'
-              ? 'bg-white dark:bg-slate-850 text-slate-900 dark:text-white shadow-2xs border border-slate-150 dark:border-slate-800'
+              ? 'bg-white dark:bg-slate-850 text-slate-900 dark:text-white shadow-[inset_2px_2px_4px_rgba(255,255,255,1),_inset_-2px_-2px_4px_rgba(0,0,0,0.05)] dark:shadow-[inset_2px_2px_4px_rgba(255,255,255,0.05),_inset_-2px_-2px_4px_rgba(0,0,0,0.4)] border border-slate-150 dark:border-slate-800'
               : 'text-slate-400 hover:text-slate-650'
           }`}
         >
@@ -240,7 +240,7 @@ export default function PomodoroTimer({ onAwardXp }: PomodoroTimerProps) {
           onClick={() => selectSessionMode('shortBreak')}
           className={`py-2 rounded-lg transition-all cursor-pointer flex items-center justify-center space-x-1 ${
             sessionType === 'shortBreak'
-              ? 'bg-white dark:bg-slate-850 text-slate-900 dark:text-white shadow-2xs border border-slate-150 dark:border-slate-800'
+              ? 'bg-white dark:bg-slate-850 text-slate-900 dark:text-white shadow-[inset_2px_2px_4px_rgba(255,255,255,1),_inset_-2px_-2px_4px_rgba(0,0,0,0.05)] dark:shadow-[inset_2px_2px_4px_rgba(255,255,255,0.05),_inset_-2px_-2px_4px_rgba(0,0,0,0.4)] border border-slate-150 dark:border-slate-800'
               : 'text-slate-400 hover:text-slate-650'
           }`}
         >
@@ -252,7 +252,7 @@ export default function PomodoroTimer({ onAwardXp }: PomodoroTimerProps) {
           onClick={() => selectSessionMode('longBreak')}
           className={`py-2 rounded-lg transition-all cursor-pointer flex items-center justify-center space-x-1 ${
             sessionType === 'longBreak'
-              ? 'bg-white dark:bg-slate-850 text-slate-900 dark:text-white shadow-2xs border border-slate-150 dark:border-slate-800'
+              ? 'bg-white dark:bg-slate-850 text-slate-900 dark:text-white shadow-[inset_2px_2px_4px_rgba(255,255,255,1),_inset_-2px_-2px_4px_rgba(0,0,0,0.05)] dark:shadow-[inset_2px_2px_4px_rgba(255,255,255,0.05),_inset_-2px_-2px_4px_rgba(0,0,0,0.4)] border border-slate-150 dark:border-slate-800'
               : 'text-slate-400 hover:text-slate-650'
           }`}
         >
@@ -306,7 +306,7 @@ export default function PomodoroTimer({ onAwardXp }: PomodoroTimerProps) {
           {!isActive || isPaused ? (
             <button
               onClick={handleStart}
-              className="px-6 py-2 bg-red-600 hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-400 text-white rounded-xl text-xs font-bold transition flex items-center space-x-1.5 shadow-md cursor-pointer scale-100 hover:scale-[1.02]"
+              className="px-6 py-2 text-white rounded-xl text-xs font-bold transition flex items-center space-x-1.5 cursor-pointer scale-100 hover:scale-[1.02] clay-btn-rose border-0"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
               <span>{isPaused ? 'Resume Session' : 'Start Focus Clock'}</span>
@@ -314,7 +314,7 @@ export default function PomodoroTimer({ onAwardXp }: PomodoroTimerProps) {
           ) : (
             <button
               onClick={handlePause}
-              className="px-6 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition flex items-center space-x-1.5 cursor-pointer scale-100 hover:scale-[1.02]"
+              className="px-6 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition flex items-center space-x-1.5 cursor-pointer scale-100 hover:scale-[1.02] shadow-[inset_2px_2px_4px_rgba(255,255,255,0.25),_inset_-2px_-2px_4px_rgba(0,0,0,0.3)] border border-white/10"
             >
               <Pause className="h-3.5 w-3.5 fill-current" />
               <span>Pause Timer</span>
@@ -323,7 +323,7 @@ export default function PomodoroTimer({ onAwardXp }: PomodoroTimerProps) {
 
           <button
             onClick={handleReset}
-            className="p-2 text-slate-650 dark:text-slate-350 hover:text-slate-900 dark:hover:text-slate-100 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-205 dark:border-slate-800 transition cursor-pointer"
+            className="p-2 text-slate-650 dark:text-slate-350 hover:text-slate-900 dark:hover:text-slate-100 rounded-xl bg-slate-150/80 dark:bg-slate-900 border border-slate-205 dark:border-slate-800 transition cursor-pointer shadow-[inset_1.5px_1.5px_3px_rgba(255,255,255,1),_inset_-1.5px_-1.5px_3px_rgba(0,0,0,0.05)] hover:shadow-md"
             title="Reset Current Clock"
           >
             <RotateCcw className="h-4 w-4" />

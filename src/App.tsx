@@ -54,6 +54,7 @@ import {
   LogOut,
   ChevronDown,
   ChevronRight,
+  ChevronLeft,
   HelpCircle,
   Brain,
   ArrowRight,
@@ -348,6 +349,7 @@ export default function App() {
     }
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [learningExpanded, setLearningExpanded] = useState(true);
   const [managementExpanded, setManagementExpanded] = useState(true);
   const [affiliateExpanded, setAffiliateExpanded] = useState(true);
@@ -924,10 +926,10 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[#F8FAFC]" id="master-framework-layout">
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#F2F5F9] dark:bg-[#030712] transition-colors duration-300" id="master-framework-layout">
       
       {/* MOBILE HEADER OVERLAY */}
-      <header className="md:hidden flex justify-between items-center bg-white p-4 border-b border-slate-100 shrink-0 w-full font-sans">
+      <header className="md:hidden flex justify-between items-center bg-white dark:bg-[#070b16] p-4 m-2 rounded-2xl border-2 border-white/90 dark:border-slate-800/40 shrink-0 font-sans shadow-[inset_3px_3px_6px_rgba(255,255,255,1),_inset_-3px_-3px_6px_rgba(148,163,184,0.1),_0_4px_12px_rgba(0,0,0,0.04)] dark:shadow-[inset_3px_3px_6px_rgba(255,255,255,0.05),_inset_-3px_-3px_6px_rgba(0,0,0,0.45),_0_4px_12px_rgba(0,0,0,0.3)]">
         <div className="flex items-center space-x-3">
           <div className={`h-8 w-16 flex items-center justify-center relative overflow-hidden bg-transparent rounded-lg shrink-0 ${logoMixBlend}`}>
             <img 
@@ -972,18 +974,24 @@ export default function App() {
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
-      </header>
+      </header>      {/* MOBILE MENU BACKDROP */}
+      {mobileMenuOpen && (
+        <div 
+          className="md:hidden fixed inset-0 bg-black/40 backdrop-blur-xs z-35 transition-opacity" 
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
 
       {/* DESKTOP SIDEBAR PANEL */}
-      <aside className={`md:flex flex-col justify-between w-64 bg-white dark:bg-[#030712] border-r border-slate-100 dark:border-transparent p-6 shrink-0 z-40 fixed md:sticky top-0 h-screen overflow-y-auto transition-all ${
+      <aside className={`md:flex flex-col justify-between ${isSidebarCollapsed ? 'md:w-20 md:p-4' : 'md:w-64 md:p-6'} bg-white dark:bg-[#070b16] p-6 shrink-0 z-40 fixed inset-y-0 left-0 h-full md:sticky md:top-4 md:h-[calc(100vh-2rem)] md:my-4 md:ml-4 md:mr-2 md:rounded-3xl border-y-0 border-l-0 md:border-2 border-white/90 dark:border-slate-800/40 overflow-y-auto transition-all duration-300 shadow-[inset_4px_4px_8px_rgba(255,255,255,1),_inset_-4px_-4px_8px_rgba(148,163,184,0.12),_10px_10px_25px_rgba(148,163,184,0.06)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.05),_inset_-4px_-4px_8px_rgba(0,0,0,0.45),_10px_10px_25px_rgba(0,0,0,0.35)] ${
         mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
       }`} id="desktop-navigation-aside">
         
         <div className="flex flex-col space-y-7">
           {/* Logo brand & Theme Toggle - matching the clean header spacing with NO border */}
-          <div className="flex items-center justify-between">
+          <div className={`flex ${isSidebarCollapsed ? 'flex-col items-center space-y-3' : 'items-center justify-between'}`}>
             <div className="flex items-center space-x-3">
-              <div className={`h-9 w-18 flex items-center justify-center relative overflow-hidden bg-transparent rounded-lg shrink-0 ${logoMixBlend}`}>
+              <div className={`h-9 w-18 flex items-center justify-center relative overflow-hidden bg-transparent rounded-lg shrink-0 ${logoMixBlend}`} title="Stud Pal">
                 <img 
                   loading="lazy" 
                   src={logoSrc} 
@@ -992,9 +1000,11 @@ export default function App() {
                   referrerPolicy="no-referrer"
                 />
               </div>
-              <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white font-brand">
-                Stud Pal
-              </span>
+              {!isSidebarCollapsed && (
+                <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white font-brand">
+                  Stud Pal
+                </span>
+              )}
             </div>
             
             {/* Desktop Theme Toggle Switcher */}
@@ -1002,7 +1012,7 @@ export default function App() {
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               onClick={() => setDarkMode(!darkMode)}
-              className="p-1.5 hover:bg-slate-50 dark:hover:bg-slate-900/50 rounded-xl cursor-pointer transition-colors"
+              className="p-1.5 hover:bg-slate-50 dark:hover:bg-slate-900/50 rounded-xl cursor-pointer transition-colors shadow-[inset_2px_2px_4px_rgba(255,255,255,1),_inset_-2px_-2px_4px_rgba(148,163,184,0.08)] dark:shadow-[inset_2px_2px_4px_rgba(255,255,255,0.05),_inset_-2px_-2px_4px_rgba(0,0,0,0.35)] border border-slate-100/30 dark:border-slate-800/20"
               title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
               id="desktop-theme-toggle"
             >
@@ -1011,16 +1021,25 @@ export default function App() {
           </div>
 
           {/* User profile briefing block (very compact and simple) */}
-          <div className="bg-slate-50/50 dark:bg-slate-900/30 p-2.5 rounded-xl flex items-center justify-between text-left text-[11px] border border-slate-100 dark:border-transparent">
-            <div className="truncate pr-1">
-              <strong className="text-slate-700 dark:text-slate-300 block font-bold truncate">
-                {authRole === 'parent' ? "Guardian View" : `${user.firstName} ${user.lastName}`}
-              </strong>
+          {isSidebarCollapsed ? (
+            <div 
+              className="bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 h-9 w-9 rounded-xl flex items-center justify-center font-bold text-xs border border-indigo-100/50 dark:border-transparent mx-auto select-none shadow-[inset_2px_2px_4px_rgba(255,255,255,1),_inset_-2px_-2px_4px_rgba(79,70,229,0.08)]"
+              title={authRole === 'parent' ? "Guardian View" : `${user.firstName} ${user.lastName}`}
+            >
+              {authRole === 'parent' ? 'G' : (user.firstName ? user.firstName[0].toUpperCase() : 'S')}
             </div>
-            <span className="text-[9px] bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-450 font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider scale-90 origin-right">
-              {authRole === 'parent' ? 'PARENT' : user.subscription}
-            </span>
-          </div>
+          ) : (
+            <div className="bg-slate-50/50 dark:bg-slate-900/30 p-2.5 rounded-xl flex items-center justify-between text-left text-[11px] border border-slate-100/40 dark:border-slate-800/20 shadow-[inset_2px_2px_4px_rgba(255,255,255,1),_inset_-2px_-2px_4px_rgba(148,163,184,0.06)]">
+              <div className="truncate pr-1">
+                <strong className="text-slate-700 dark:text-slate-300 block font-bold truncate">
+                  {authRole === 'parent' ? "Guardian View" : `${user.firstName} ${user.lastName}`}
+                </strong>
+              </div>
+              <span className="text-[9px] bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-450 font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider scale-90 origin-right shadow-[inset_1.5px_1.5px_3px_rgba(255,255,255,0.8),_inset_-1.5px_-1.5px_3px_rgba(79,70,229,0.1)] border border-indigo-100/45 dark:border-indigo-900/10">
+                {authRole === 'parent' ? 'PARENT' : user.subscription}
+              </span>
+            </div>
+          )}
 
           {/* Navigation deck */}
           {(() => {
@@ -1053,21 +1072,23 @@ export default function App() {
                   return (
                     <div key={cat.name} className="space-y-1">
                       {/* Category Header */}
-                      <button
-                        onClick={cat.toggle}
-                        className="w-full flex items-center justify-between px-3 py-1.5 text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 hover:text-slate-650 dark:hover:text-slate-300 transition-colors duration-150 cursor-pointer select-none"
-                      >
-                        <span>{cat.name}</span>
-                        {cat.isOpen ? (
-                          <ChevronDown className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
-                        ) : (
-                          <ChevronRight className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
-                        )}
-                      </button>
+                      {!isSidebarCollapsed && (
+                        <button
+                          onClick={cat.toggle}
+                          className="w-full flex items-center justify-between px-3 py-1.5 text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 hover:text-slate-650 dark:hover:text-slate-300 transition-colors duration-150 cursor-pointer select-none"
+                        >
+                          <span>{cat.name}</span>
+                          {cat.isOpen ? (
+                            <ChevronDown className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
+                          ) : (
+                            <ChevronRight className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
+                          )}
+                        </button>
+                      )}
 
                       {/* Category Items list */}
                       <AnimatePresence initial={false}>
-                        {cat.isOpen && (
+                        {(cat.isOpen || isSidebarCollapsed) && (
                           <motion.div
                             initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, height: 0 }}
                             animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, height: 'auto' }}
@@ -1082,8 +1103,9 @@ export default function App() {
                               return (
                                 <motion.button
                                   key={item.id}
-                                  whileHover={shouldReduceMotion ? {} : { x: 2 }}
+                                  whileHover={shouldReduceMotion ? {} : { x: isSidebarCollapsed ? 0 : 2 }}
                                   whileTap={shouldReduceMotion ? {} : { scale: 0.98 }}
+                                  title={item.label}
                                   onClick={() => {
                                     setActiveTab(item.id);
                                     setMobileMenuOpen(false);
@@ -1091,14 +1113,14 @@ export default function App() {
                                       setSelectedTopicForQuiz(null);
                                     }
                                   }}
-                                  className={`w-full flex items-center space-x-3 py-2 px-3.5 rounded-xl font-semibold transition-all duration-150 cursor-pointer ${
+                                  className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center p-2' : 'space-x-3 py-2 px-3.5'} rounded-xl font-semibold transition-all duration-150 cursor-pointer border ${
                                     isActive
-                                      ? 'bg-indigo-50/85 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400'
-                                      : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:text-slate-800 dark:hover:text-slate-200'
+                                      ? 'bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border-indigo-100/40 dark:border-indigo-900/30 shadow-[inset_2.5px_2.5px_5px_rgba(255,255,255,1),_inset_-2.5px_-2.5px_5px_rgba(79,70,229,0.12)] dark:shadow-[inset_2.5px_2.5px_5px_rgba(255,255,255,0.06),_inset_-2.5px_-2.5px_5px_rgba(0,0,0,0.45)]'
+                                      : 'text-slate-500 dark:text-slate-400 border-transparent hover:bg-slate-50/80 dark:hover:bg-slate-900/30 hover:text-slate-800 dark:hover:text-slate-200 hover:shadow-[inset_2.5px_2.5px_5px_rgba(255,255,255,1),_inset_-2.5px_-2.5px_5px_rgba(148,163,184,0.08)] dark:hover:shadow-[inset_2.5px_2.5px_5px_rgba(255,255,255,0.05),_inset_-2.5px_-2.5px_5px_rgba(0,0,0,0.35)] hover:border-slate-100/50 dark:hover:border-slate-800/40'
                                   }`}
                                 >
                                   <Icon className={`h-4.5 w-4.5 ${isActive ? 'text-indigo-650 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'}`} />
-                                  <span>{item.label}</span>
+                                  {!isSidebarCollapsed && <span>{item.label}</span>}
                                 </motion.button>
                               );
                             })}
@@ -1119,25 +1141,26 @@ export default function App() {
           {/* Custom Target Exam Widget styled precisely as a button */}
           <div id="target-exam-tracker-sidebar-widget" className="w-full">
             <motion.button
-              whileHover={shouldReduceMotion ? {} : { x: 2 }}
+              whileHover={shouldReduceMotion ? {} : { x: isSidebarCollapsed ? 0 : 2 }}
               whileTap={shouldReduceMotion ? {} : { scale: 0.98 }}
+              title="Target Exam"
               onClick={() => {
                 setActiveTab('target-exam');
                 setMobileMenuOpen(false);
               }}
-              className={`w-full flex items-center justify-between py-2 px-3.5 rounded-xl font-semibold transition-all duration-150 cursor-pointer text-left ${
+              className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center p-2' : 'justify-between py-2 px-3.5'} rounded-xl font-semibold transition-all duration-150 cursor-pointer text-left border ${
                 activeTab === 'target-exam'
-                  ? 'bg-indigo-50/85 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 font-bold border border-indigo-100 dark:border-indigo-900/40'
-                  : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:text-slate-800 dark:hover:text-slate-200'
+                  ? 'bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 font-bold border-indigo-100 dark:border-indigo-900/40 shadow-[inset_2.5px_2.5px_5px_rgba(255,255,255,1),_inset_-2.5px_-2.5px_5px_rgba(79,70,229,0.12)] dark:shadow-[inset_2.5px_2.5px_5px_rgba(255,255,255,0.06),_inset_-2.5px_-2.5px_5px_rgba(0,0,0,0.45)]'
+                  : 'text-slate-500 dark:text-slate-400 border-transparent hover:bg-slate-50/80 dark:hover:bg-slate-900/30 hover:text-slate-800 dark:hover:text-slate-200 hover:shadow-[inset_2.5px_2.5px_5px_rgba(255,255,255,1),_inset_-2.5px_-2.5px_5px_rgba(148,163,184,0.08)] dark:hover:shadow-[inset_2.5px_2.5px_5px_rgba(255,255,255,0.05),_inset_-2.5px_-2.5px_5px_rgba(0,0,0,0.35)] hover:border-slate-100/50 dark:hover:border-slate-800/40'
               }`}
             >
-              <div className="flex items-center space-x-3 truncate">
+              <div className={`flex items-center ${isSidebarCollapsed ? '' : 'space-x-3'} truncate`}>
                 <Target className={`h-4.5 w-4.5 shrink-0 ${activeTab === 'target-exam' ? 'text-indigo-650 dark:text-indigo-400 animate-pulse' : 'text-slate-400 dark:text-slate-500'}`} />
-                <span className="truncate">Target Exam</span>
+                {!isSidebarCollapsed && <span className="truncate">Target Exam</span>}
               </div>
               
-              {user.examTargetDate && (
-                <div className="text-[10px] font-mono shrink-0 font-bold text-indigo-500 dark:text-indigo-400">
+              {!isSidebarCollapsed && user.examTargetDate && (
+                <div className="text-[10px] font-mono shrink-0 font-bold text-indigo-500 dark:text-indigo-400 bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded-md shadow-[inset_1px_1px_2px_rgba(0,0,0,0.05)]">
                   {(() => {
                     const target = new Date(user.examTargetDate);
                     const today = new Date('2026-06-18');
@@ -1151,8 +1174,8 @@ export default function App() {
           </div>
 
           {/* Go Premium Promo Box - identical design as reference image */}
-          {user.subscription === 'free' && (
-            <div className="bg-[#EEF2FF]/60 dark:bg-slate-900/30 p-4 rounded-2xl border border-indigo-50/50 dark:border-transparent text-left space-y-2">
+          {!isSidebarCollapsed && user.subscription === 'free' && (
+            <div className="bg-[#EEF2FF] dark:bg-indigo-950/20 p-4 rounded-2xl border-2 border-white/60 dark:border-indigo-900/30 text-left space-y-2 shadow-[inset_3px_3px_6px_rgba(255,255,255,1),_inset_-3px_-3px_6px_rgba(79,70,229,0.08),_4px_8px_16px_rgba(79,70,229,0.04)]">
               <span className="block text-xs font-bold text-indigo-600 dark:text-indigo-400">
                 Go Premium
               </span>
@@ -1161,7 +1184,7 @@ export default function App() {
               </p>
               <button
                 onClick={() => setActiveTab('billing')}
-                className="w-full text-center py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition duration-150 shadow-sm shadow-indigo-600/10 cursor-pointer"
+                className="w-full text-center py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition duration-150 shadow-sm shadow-indigo-600/10 cursor-pointer clay-btn-indigo border-0"
               >
                 Upgrade
               </button>
@@ -1169,30 +1192,53 @@ export default function App() {
           )}
 
           {/* Clean Settings and Log Out Action Links - matching the footer design of the image */}
-          <div className="space-y-1 font-sans text-[13px] border-t border-slate-50 dark:border-transparent pt-3">
+          <div className="space-y-1 font-sans text-[13px] border-t border-slate-100/50 dark:border-slate-800/50 pt-3">
             
             {/* Settings button */}
             <button
-              onClick={() => setActiveTab('admin')}
-              className={`w-full flex items-center space-x-3 py-2 px-3 rounded-xl font-semibold transition-all duration-150 cursor-pointer ${
+              onClick={() => {
+                setActiveTab('admin');
+                setMobileMenuOpen(false);
+              }}
+              title="Settings"
+              className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center p-2' : 'space-x-3 py-2 px-3'} rounded-xl font-semibold transition-all duration-150 cursor-pointer border ${
                 activeTab === 'admin'
-                  ? 'bg-indigo-50/80 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400'
-                  : 'text-slate-505 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:text-slate-800 dark:hover:text-slate-200'
+                  ? 'bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border-indigo-100/40 dark:border-indigo-900/30 shadow-[inset_2.5px_2.5px_5px_rgba(255,255,255,1),_inset_-2.5px_-2.5px_5px_rgba(79,70,229,0.12)]'
+                  : 'text-slate-505 dark:text-slate-400 border-transparent hover:bg-slate-50/80 dark:hover:bg-slate-900/30 hover:text-slate-800 dark:hover:text-slate-200 hover:shadow-[inset_2.5px_2.5px_5px_rgba(255,255,255,1),_inset_-2.5px_-2.5px_5px_rgba(148,163,184,0.08)] hover:border-slate-100/50'
               }`}
             >
               <Settings className="h-4.5 w-4.5 text-slate-400 dark:text-slate-500" />
-              <span>Settings</span>
+              {!isSidebarCollapsed && <span>Settings</span>}
             </button>
 
             {/* Log out action */}
             <button
               onClick={handleLogActiveOut}
-              className="w-full flex items-center space-x-3 py-2 px-3 rounded-xl font-semibold text-slate-500 dark:text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/15 hover:text-rose-650 dark:hover:text-rose-400 transition-all duration-150 cursor-pointer"
+              title="Log out"
+              className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center p-2' : 'space-x-3 py-2 px-3'} rounded-xl font-semibold text-slate-500 dark:text-slate-400 border border-transparent hover:bg-rose-50/80 dark:hover:bg-rose-950/15 hover:text-rose-650 dark:hover:text-rose-400 transition-all duration-150 cursor-pointer hover:shadow-[inset_2.5px_2.5px_5px_rgba(255,255,255,1),_inset_-2.5px_-2.5px_5px_rgba(239,68,68,0.05)] hover:border-rose-100/50`}
             >
               <LogOut className="h-4.5 w-4.5 text-slate-400 dark:text-slate-500" />
-              <span>Log out</span>
+              {!isSidebarCollapsed && <span>Log out</span>}
             </button>
           </div>
+
+          {/* Collapse Toggle Button */}
+          <button
+            onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+            className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center' : 'justify-between'} py-2 px-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 rounded-xl cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-all duration-150 border border-transparent hover:border-slate-100/40 hover:shadow-[inset_2px_2px_4px_rgba(255,255,255,1),_inset_-2px_-2px_4px_rgba(148,163,184,0.05)]`}
+            title={isSidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+          >
+            <div className="flex items-center space-x-3">
+              {isSidebarCollapsed ? (
+                <ChevronRight className="h-4.5 w-4.5" />
+              ) : (
+                <>
+                  <ChevronLeft className="h-4.5 w-4.5" />
+                  <span className="text-[11px] font-bold">Collapse Sidebar</span>
+                </>
+              )}
+            </div>
+          </button>
         </div>
       </aside>
 
@@ -1200,8 +1246,8 @@ export default function App() {
       <main
         className={`flex-1 text-slate-700 ${
           activeTab === 'chat-coach'
-            ? 'p-0 overflow-hidden h-screen flex flex-col'
-            : 'p-4 md:p-8 overflow-y-auto min-h-screen'
+            ? 'p-0 overflow-hidden h-[calc(100vh-88px)] md:h-screen flex flex-col'
+            : 'p-4 md:p-8 overflow-y-auto min-h-[calc(100vh-88px)] md:min-h-screen'
         }`}
         id="primary-main-scroll-panel"
       >
@@ -1230,7 +1276,7 @@ export default function App() {
           </div>
         ))}
 
-        <div className={activeTab === 'chat-coach' ? 'w-full h-full flex flex-col' : 'max-w-7xl mx-auto h-full'}>
+        <div className={activeTab === 'chat-coach' ? 'w-full h-full flex flex-col' : 'w-full max-w-none h-full'}>
           <AnimatePresence mode="wait">
             {tabLoading ? (
               <motion.div

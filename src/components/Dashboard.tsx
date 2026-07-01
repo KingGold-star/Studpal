@@ -213,42 +213,57 @@ export default function Dashboard({
     return `June 10, 2026 • ${displayHours}:${minutes}:${seconds} ${ampm}`;
   };
 
-  // Hardcoded beautiful dynamic themes for subjects cards
+  // Hardcoded beautiful dynamic themes for subjects cards with solid gradient background
   const themeBySubjectIdx = [
     {
-      bg: 'bg-[#F5F3FF] dark:bg-violet-950/10',
-      border: 'border-[#E5E7EB] dark:border-violet-900/40',
-      iconBg: 'bg-[#F5F3FF] text-[#4F46E5] dark:bg-violet-900/25',
-      progressBg: 'bg-indigo-600',
-      colorText: 'text-[#4F46E5] dark:text-violet-400',
+      bg: 'bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-750 dark:from-indigo-950/80 dark:via-indigo-900/80 dark:to-violet-950/80 text-white shadow-[inset_4px_4px_8px_rgba(255,255,255,0.35),_inset_-4px_-4px_8px_rgba(0,0,0,0.25),_8px_8px_20px_rgba(79,70,229,0.15)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.06),_inset_-4px_-4px_8px_rgba(0,0,0,0.45)]',
+      border: 'border-white/20 dark:border-indigo-850/40',
+      iconBg: 'bg-white/15 text-white shadow-[inset_1.5px_1.5px_3px_rgba(255,255,255,0.2),_inset_-1.5px_-1.5px_3px_rgba(0,0,0,0.2)]',
+      progressTrackBg: 'bg-white/20 dark:bg-white/10 shadow-[inset_1px_1px_2px_rgba(0,0,0,0.1)]',
+      progressBg: 'bg-white shadow-[inset_1px_1px_2px_rgba(255,255,255,0.4)]',
+      titleText: 'text-white',
+      subText: 'text-indigo-100/80 dark:text-indigo-200/80',
+      metaText: 'text-indigo-100/70 dark:text-indigo-200/70',
     },
     {
-      bg: 'bg-[#ECFDF5] dark:bg-emerald-950/10',
-      border: 'border-[#E5E7EB] dark:border-emerald-900/40',
-      iconBg: 'bg-[#ECFDF5] text-[#10B981] dark:bg-emerald-900/25',
-      progressBg: 'bg-emerald-500',
-      colorText: 'text-[#10B981] dark:text-emerald-400',
+      bg: 'bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-750 dark:from-emerald-950/80 dark:via-emerald-900/80 dark:to-teal-950/80 text-white shadow-[inset_4px_4px_8px_rgba(255,255,255,0.35),_inset_-4px_-4px_8px_rgba(0,0,0,0.25),_8px_8px_20px_rgba(16,185,129,0.15)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.06),_inset_-4px_-4px_8px_rgba(0,0,0,0.45)]',
+      border: 'border-white/20 dark:border-emerald-850/40',
+      iconBg: 'bg-white/15 text-white shadow-[inset_1.5px_1.5px_3px_rgba(255,255,255,0.2),_inset_-1.5px_-1.5px_3px_rgba(0,0,0,0.2)]',
+      progressTrackBg: 'bg-white/20 dark:bg-white/10 shadow-[inset_1px_1px_2px_rgba(0,0,0,0.1)]',
+      progressBg: 'bg-white shadow-[inset_1px_1px_2px_rgba(255,255,255,0.4)]',
+      titleText: 'text-white',
+      subText: 'text-emerald-100/80 dark:text-emerald-200/80',
+      metaText: 'text-emerald-100/70 dark:text-emerald-200/70',
     },
     {
-      bg: 'bg-[#FFFBEB] dark:bg-amber-950/10',
-      border: 'border-[#E5E7EB] dark:border-amber-900/40',
-      iconBg: 'bg-[#FFFBEB] text-[#F59E0B] dark:bg-amber-900/25',
-      progressBg: 'bg-amber-500',
-      colorText: 'text-[#F59E0B] dark:text-amber-400',
+      bg: 'bg-gradient-to-br from-amber-500 via-amber-600 to-orange-650 dark:from-amber-950/80 dark:via-amber-900/80 dark:to-orange-950/80 text-white shadow-[inset_4px_4px_8px_rgba(255,255,255,0.35),_inset_-4px_-4px_8px_rgba(0,0,0,0.25),_8px_8px_20px_rgba(245,158,11,0.15)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.06),_inset_-4px_-4px_8px_rgba(0,0,0,0.45)]',
+      border: 'border-white/20 dark:border-amber-850/40',
+      iconBg: 'bg-white/15 text-white shadow-[inset_1.5px_1.5px_3px_rgba(255,255,255,0.2),_inset_-1.5px_-1.5px_3px_rgba(0,0,0,0.2)]',
+      progressTrackBg: 'bg-white/20 dark:bg-white/10 shadow-[inset_1px_1px_2px_rgba(0,0,0,0.1)]',
+      progressBg: 'bg-white shadow-[inset_1px_1px_2px_rgba(255,255,255,0.4)]',
+      titleText: 'text-white',
+      subText: 'text-amber-100/80 dark:text-amber-200/80',
+      metaText: 'text-amber-100/70 dark:text-amber-200/70',
     },
     {
-      bg: 'bg-[#EFF6FF] dark:bg-sky-950/10',
-      border: 'border-[#E5E7EB] dark:border-blue-900/40',
-      iconBg: 'bg-[#EFF6FF] text-[#2563EB] dark:bg-blue-900/25',
-      progressBg: 'bg-blue-500',
-      colorText: 'text-[#2563EB] dark:text-[#60A5FA]',
+      bg: 'bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-650 dark:from-blue-950/80 dark:via-blue-900/80 dark:to-blue-950/80 text-white shadow-[inset_4px_4px_8px_rgba(255,255,255,0.35),_inset_-4px_-4px_8px_rgba(0,0,0,0.25),_8px_8px_20px_rgba(59,130,246,0.15)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.06),_inset_-4px_-4px_8px_rgba(0,0,0,0.45)]',
+      border: 'border-white/20 dark:border-blue-850/40',
+      iconBg: 'bg-white/15 text-white shadow-[inset_1.5px_1.5px_3px_rgba(255,255,255,0.2),_inset_-1.5px_-1.5px_3px_rgba(0,0,0,0.2)]',
+      progressTrackBg: 'bg-white/20 dark:bg-white/10 shadow-[inset_1px_1px_2px_rgba(0,0,0,0.1)]',
+      progressBg: 'bg-white shadow-[inset_1px_1px_2px_rgba(255,255,255,0.4)]',
+      titleText: 'text-white',
+      subText: 'text-blue-100/80 dark:text-blue-200/80',
+      metaText: 'text-blue-100/70 dark:text-blue-200/70',
     },
     {
-      bg: 'bg-[#FFF5F5] dark:bg-rose-950/10',
-      border: 'border-[#E5E7EB] dark:border-rose-900/40',
-      iconBg: 'bg-[#FFF5F5] text-[#EF4444] dark:bg-rose-900/25',
-      progressBg: 'bg-rose-500',
-      colorText: 'text-[#EF4444] dark:text-rose-400',
+      bg: 'bg-gradient-to-br from-rose-500 via-rose-600 to-pink-700 dark:from-rose-950/80 dark:via-rose-900/80 dark:to-pink-950/80 text-white shadow-[inset_4px_4px_8px_rgba(255,255,255,0.35),_inset_-4px_-4px_8px_rgba(0,0,0,0.25),_8px_8px_20px_rgba(244,63,94,0.15)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.06),_inset_-4px_-4px_8px_rgba(0,0,0,0.45)]',
+      border: 'border-white/20 dark:border-rose-850/40',
+      iconBg: 'bg-white/15 text-white shadow-[inset_1.5px_1.5px_3px_rgba(255,255,255,0.2),_inset_-1.5px_-1.5px_3px_rgba(0,0,0,0.2)]',
+      progressTrackBg: 'bg-white/20 dark:bg-white/10 shadow-[inset_1px_1px_2px_rgba(0,0,0,0.1)]',
+      progressBg: 'bg-white shadow-[inset_1px_1px_2px_rgba(255,255,255,0.4)]',
+      titleText: 'text-white',
+      subText: 'text-rose-100/80 dark:text-rose-200/80',
+      metaText: 'text-rose-100/70 dark:text-rose-200/70',
     },
   ];
 
@@ -349,10 +364,10 @@ export default function Dashboard({
       </div>
 
       {/* 3. SPLIT COLUMN MAIN LAYOUT */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2 w-full h-full min-h-[calc(100vh-160px)] items-stretch">
         
         {/* ==================== LEFT COLUMN ==================== */}
-        <div className="order-2 lg:order-1 lg:col-span-8 flex flex-col gap-6" id="todays-tasks-container">
+        <div className="order-1 lg:order-1 lg:col-span-8 flex flex-col gap-6" id="todays-tasks-container">
 
           {/* 2. TODAY'S PLAN SLIDER COMPONENT MATCHES SCR screenshot */}
           <div className="space-y-3" id="todays-plan-block">
@@ -378,7 +393,7 @@ export default function Dashboard({
             </div>
 
             {/* Subjects horizontal cards carousel list */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
               {subjects.filter(sub => !sub.archived).slice(0, 4).map((sub, idx) => {
                 const theme = themeBySubjectIdx[idx % themeBySubjectIdx.length];
                 const totalSyllabusTopics = sub.topics.length;
@@ -420,7 +435,7 @@ export default function Dashboard({
                   <div
                     key={sub.id}
                     onClick={() => onNavigateToSubject(sub.id)}
-                    className={`p-4 rounded-2xl border ${theme.border} ${theme.bg} cursor-pointer hover:shadow-md hover:scale-[1.01] transition-all duration-200 text-left space-y-4 font-sans flex flex-col justify-between`}
+                    className={`p-4 rounded-2xl border ${theme.border} ${theme.bg} cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-200 text-left space-y-4 font-sans flex flex-col justify-between`}
                   >
                     <div className="space-y-2.5">
                       {/* Subject icon container with high precision outline styling */}
@@ -429,10 +444,10 @@ export default function Dashboard({
                       </div>
 
                       <div>
-                        <strong className="text-[#1E293B] dark:text-white text-sm font-extrabold block truncate">
+                        <strong className={`${theme.titleText} text-sm font-extrabold block truncate`}>
                           {sub.name}
                         </strong>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate mt-0.5">
+                        <span className={`text-[11px] ${theme.subText} block truncate mt-0.5`}>
                           {subtitle}
                         </span>
                       </div>
@@ -440,14 +455,14 @@ export default function Dashboard({
 
                     <div className="space-y-1.5 pt-1">
                       {/* Thin elegant progress bar indicator */}
-                      <div className="h-1.5 w-full bg-slate-200/60 dark:bg-slate-800 rounded-full overflow-hidden">
+                      <div className={`h-1.5 w-full ${theme.progressTrackBg} rounded-full overflow-hidden`}>
                         <div 
                           style={{ width: `${percentWidth}%` }} 
                           className={`h-full ${theme.progressBg}`} 
                         />
                       </div>
 
-                      <div className="flex justify-between items-center text-[10px] text-slate-400 dark:text-slate-500 font-mono leading-none font-bold">
+                      <div className={`flex justify-between items-center text-[10px] ${theme.metaText} font-mono leading-none font-bold`}>
                         <span>
                           {progressText}
                         </span>
@@ -463,7 +478,7 @@ export default function Dashboard({
           </div>
 
           {/* ==================== TODAY'S TASKS CARD BOX ==================== */}
-          <div className="bg-white dark:bg-[#02040a] rounded-3xl border border-slate-100 dark:border-slate-800/80 p-6 space-y-5">
+          <div className="bg-white dark:bg-[#070b16] rounded-3xl border-2 border-white/90 dark:border-slate-850/40 p-6 space-y-5 flex-1 flex flex-col shadow-[inset_4px_4px_8px_rgba(255,255,255,1),_inset_-4px_-4px_8px_rgba(148,163,184,0.12),_10px_10px_25px_rgba(148,163,184,0.06)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.05),_inset_-4px_-4px_8px_rgba(0,0,0,0.45),_10px_10px_25px_rgba(0,0,0,0.3)]">
           
           <div className="flex justify-between items-center border-b border-slate-50 dark:border-transparent pb-2.5">
             <div className="flex items-center space-x-6">
@@ -655,13 +670,13 @@ export default function Dashboard({
       </div>
 
       {/* ==================== RIGHT COLUMN: WIDGET STACK ==================== */}
-        <div className="order-1 lg:order-2 lg:col-span-4 flex flex-col gap-6" id="dashboard-right-sidebar">
+        <div className="order-2 lg:order-2 lg:col-span-4 flex flex-col gap-6" id="dashboard-right-sidebar">
           
           {/* POMODORO FOCUS TIMER WIDGET */}
           <PomodoroTimer onAwardXp={onAwardXp} />
           
           {/* DAILY PROGRESS WIDGET - FEATURING BEAUTIFUL CHART */}
-          <div className="bg-white dark:bg-[#02040a] rounded-3xl border border-[#E5E7EB] dark:border-slate-800/80 p-5 space-y-4 font-sans shadow-sm">
+          <div className="bg-white dark:bg-[#070b16] rounded-3xl border-2 border-white/90 dark:border-slate-850/40 p-5 space-y-4 font-sans shadow-[inset_4px_4px_8px_rgba(255,255,255,1),_inset_-4px_-4px_8px_rgba(148,163,184,0.12),_10px_10px_25px_rgba(148,163,184,0.06)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.05),_inset_-4px_-4px_8px_rgba(0,0,0,0.45),_10px_10px_25px_rgba(0,0,0,0.3)]">
             <h3 className="text-base font-bold text-slate-900 dark:text-white font-sans">
               Daily Progress
             </h3>
@@ -720,7 +735,7 @@ export default function Dashboard({
           </div>
 
           {/* STUDY STREAK WIDGET */}
-          <div className="bg-white dark:bg-[#02040a] rounded-3xl border border-[#E5E7EB] dark:border-slate-800/80 p-5 space-y-4 font-sans shadow-sm">
+          <div className="bg-white dark:bg-[#070b16] rounded-3xl border-2 border-white/90 dark:border-slate-850/40 p-5 space-y-4 font-sans shadow-[inset_4px_4px_8px_rgba(255,255,255,1),_inset_-4px_-4px_8px_rgba(148,163,184,0.12),_10px_10px_25px_rgba(148,163,184,0.06)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.05),_inset_-4px_-4px_8px_rgba(0,0,0,0.45),_10px_10px_25px_rgba(0,0,0,0.3)]">
             <h3 className="text-base font-bold text-slate-900 dark:text-white font-sans">
               Study Streak
             </h3>
@@ -766,7 +781,7 @@ export default function Dashboard({
           </div>
 
           {/* AI STUDY COACH ADVISOR CARD */}
-          <div className="bg-white dark:bg-[#02040a] rounded-3xl border border-[#E5E7EB] dark:border-slate-800/80 p-5 space-y-4 font-sans shadow-sm">
+          <div className="bg-white dark:bg-[#070b16] rounded-3xl border-2 border-white/90 dark:border-slate-850/40 p-5 space-y-4 font-sans shadow-[inset_4px_4px_8px_rgba(255,255,255,1),_inset_-4px_-4px_8px_rgba(148,163,184,0.12),_10px_10px_25px_rgba(148,163,184,0.06)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.05),_inset_-4px_-4px_8px_rgba(0,0,0,0.45),_10px_10px_25px_rgba(0,0,0,0.3)]">
             <h3 className="text-base font-bold text-slate-900 dark:text-white font-sans flex items-center">
               <Brain className="h-5 w-5 mr-1.5 text-indigo-600" /> AI Study Coach
             </h3>

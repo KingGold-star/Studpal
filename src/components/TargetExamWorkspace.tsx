@@ -676,7 +676,7 @@ export default function TargetExamWorkspace({
 
             <div className="space-y-3">
               {/* Commitment Column Headers */}
-              <div className="grid grid-cols-4 gap-4 px-2 text-[10.5px] font-bold text-slate-400 uppercase tracking-widest font-mono">
+              <div className="hidden md:grid grid-cols-4 gap-4 px-2 text-[10.5px] font-bold text-slate-400 uppercase tracking-widest font-mono">
                 <div>Commitment</div>
                 <div>Day</div>
                 <div>Start</div>
@@ -686,10 +686,11 @@ export default function TargetExamWorkspace({
               {/* Dynamic Commitments rows */}
               <div className="space-y-3" id="wizard-commitments-rows-stage">
                 {commitments.map((c, i) => (
-                  <div key={c.id || i} className="grid grid-cols-4 gap-4 items-center">
+                  <div key={c.id || i} className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 items-center bg-slate-50/20 dark:bg-slate-900/10 md:bg-transparent p-3.5 md:p-0 rounded-2xl border border-slate-100 dark:border-slate-800/80 md:border-0">
                     {/* Commitment Label Field */}
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-slate-400">
+                    <div className="relative col-span-2 md:col-span-1">
+                      <label className="block md:hidden text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Commitment</label>
+                      <div className="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-slate-400 mt-5 md:mt-0">
                         {c.label.toLowerCase().includes('lectures') || c.label.toLowerCase().includes('class') ? (
                           <Layers className="h-4 w-4 shrink-0" />
                         ) : (
@@ -712,7 +713,8 @@ export default function TargetExamWorkspace({
                     </div>
 
                     {/* Day Select Field */}
-                    <div>
+                    <div className="col-span-2 md:col-span-1">
+                      <label className="block md:hidden text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Day</label>
                       <select
                         id={`commitment-day-select-${c.id}`}
                         value={c.day}
@@ -735,7 +737,8 @@ export default function TargetExamWorkspace({
                     </div>
 
                     {/* Start Time Input */}
-                    <div>
+                    <div className="col-span-1">
+                      <label className="block md:hidden text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Start</label>
                       <input
                         type="text"
                         required
@@ -752,7 +755,8 @@ export default function TargetExamWorkspace({
                     </div>
 
                     {/* End Time Input */}
-                    <div>
+                    <div className="col-span-1">
+                      <label className="block md:hidden text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">End</label>
                       <input
                         type="text"
                         required
@@ -951,7 +955,7 @@ export default function TargetExamWorkspace({
               </span>
 
               {/* Deadline Table Grid Column Headers */}
-              <div className="grid grid-cols-12 gap-4 px-2 text-[10.5px] font-bold text-slate-400 uppercase tracking-widest font-mono">
+              <div className="hidden md:grid grid-cols-12 gap-4 px-2 text-[10.5px] font-bold text-slate-400 uppercase tracking-widest font-mono">
                 <div className="col-span-5">Deadline Description</div>
                 <div className="col-span-3">Subject</div>
                 <div className="col-span-2">Due Date</div>
@@ -961,10 +965,11 @@ export default function TargetExamWorkspace({
               {/* Dynamic Deadline entries */}
               <div className="space-y-3" id="wizard-deadlines-rows-stage">
                 {deadlines.map((dl, i) => (
-                  <div key={dl.id || i} className="grid grid-cols-12 gap-3 items-center">
+                  <div key={dl.id || i} className="flex flex-col md:grid md:grid-cols-12 gap-3 p-4 md:p-0 rounded-2xl border border-slate-100 dark:border-slate-800/80 md:border-0 bg-slate-50/20 dark:bg-slate-900/10 md:bg-transparent items-stretch md:items-center">
                     
                     {/* Deadline Description */}
                     <div className="col-span-5 relative">
+                      <label className="block md:hidden text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Description</label>
                       <input
                         type="text"
                         required
@@ -982,6 +987,7 @@ export default function TargetExamWorkspace({
 
                     {/* Associated Subject selection input */}
                     <div className="col-span-3">
+                      <label className="block md:hidden text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Subject</label>
                       <select
                         id={`dl-subject-select-${dl.id}`}
                         value={dl.subject}
@@ -999,6 +1005,7 @@ export default function TargetExamWorkspace({
 
                     {/* Deadline date picker/text */}
                     <div className="col-span-2">
+                      <label className="block md:hidden text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Due Date</label>
                       <input
                         type="text"
                         required
@@ -1015,32 +1022,38 @@ export default function TargetExamWorkspace({
                     </div>
 
                     {/* Deadline completion timestamp */}
-                    <div className="col-span-2 flex items-center space-x-1.5 justify-end">
-                      <input
-                        type="text"
-                        required
-                        id={`dl-time-input-${dl.id}`}
-                        value={dl.time}
-                        onChange={(e) => handleDeadlineChange(dl.id, 'time', e.target.value)}
-                        placeholder="11:59pm"
-                        className={`w-full max-w-[80px] border bg-white dark:bg-[#07090e] px-3 py-2.5 rounded-2xl text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 text-xs text-center font-medium transition-all ${
-                          !dl.time || !dl.time.trim()
-                            ? 'border-red-300 dark:border-red-900/60 focus:ring-red-500/20 focus:border-red-500'
-                            : 'border-slate-200 dark:border-slate-800 focus:ring-cyan-500/20 focus:border-cyan-500'
-                        }`}
-                      />
+                    <div className="col-span-2 flex items-end md:items-center space-x-1.5 justify-between md:justify-end">
+                      <div className="flex-1 md:flex-none">
+                        <label className="block md:hidden text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 text-left">Time</label>
+                        <input
+                          type="text"
+                          required
+                          id={`dl-time-input-${dl.id}`}
+                          value={dl.time}
+                          onChange={(e) => handleDeadlineChange(dl.id, 'time', e.target.value)}
+                          placeholder="11:59pm"
+                          className={`w-full max-w-none md:max-w-[80px] border bg-white dark:bg-[#07090e] px-3 py-2.5 rounded-2xl text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 text-xs text-center font-medium transition-all ${
+                            !dl.time || !dl.time.trim()
+                              ? 'border-red-300 dark:border-red-900/60 focus:ring-red-500/20 focus:border-red-500'
+                              : 'border-slate-200 dark:border-slate-800 focus:ring-cyan-500/20 focus:border-cyan-500'
+                          }`}
+                        />
+                      </div>
 
                       {/* Explicit row deletion */}
-                      <button
-                        type="button"
-                        id={`delete-dl-row-btn-${dl.id}`}
-                        onClick={() => removeDeadlineRow(dl.id)}
-                        disabled={deadlines.length <= 1}
-                        className="p-2 border border-slate-100 dark:border-slate-805 bg-slate-50 hover:bg-rose-50 text-slate-450 hover:text-rose-500 dark:bg-[#0a0f1d] dark:hover:bg-rose-950/25 rounded-xl transition cursor-pointer disabled:opacity-30"
-                        title="Delete Deadline"
-                      >
-                        <Minus className="h-3.5 w-3.5" />
-                      </button>
+                      <div className="flex flex-col items-end justify-end">
+                        <label className="block md:hidden text-[10px] font-bold text-transparent uppercase tracking-wider mb-1">Delete</label>
+                        <button
+                          type="button"
+                          id={`delete-dl-row-btn-${dl.id}`}
+                          onClick={() => removeDeadlineRow(dl.id)}
+                          disabled={deadlines.length <= 1}
+                          className="p-2.5 md:p-2 border border-slate-100 dark:border-slate-805 bg-slate-50 hover:bg-rose-50 text-slate-450 hover:text-rose-500 dark:bg-[#0a0f1d] dark:hover:bg-rose-950/25 rounded-xl transition cursor-pointer disabled:opacity-30"
+                          title="Delete Deadline"
+                        >
+                          <Minus className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                        </button>
+                      </div>
                     </div>
 
                   </div>
