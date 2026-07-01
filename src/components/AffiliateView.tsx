@@ -28,6 +28,8 @@ import {
   getReferralsForUser,
   saveReferralsForUser
 } from '../services/firestore';
+import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { db } from '../services/firebase';
 
 interface AffiliateViewProps {
   user: UserProfile;
@@ -126,9 +128,6 @@ export default function AffiliateView({ user, onUpdateUser, onAwardXp }: Affilia
   const dynamicTotalCommission = referrals.reduce((acc, curr) => acc + (Number(curr.commission) || 0), 0);
   
   // Total earnings = Base withdrawn (₦13,200) + currently calculated commissions from the list
-  // In order to perfectly match the ₦25,600.00 from the image initially:
-  // 13200 (withdrawn) + 12400 (withdrawable) = 25600.
-  // The referrals list commissions sum to 9000. So we can establish a base total earnings of ₦25,600 and increment it dynamically when new referrals are simulated!
   const [totalEarnings, setTotalEarnings] = useState(25600);
   const [withdrawnAmount, setWithdrawnAmount] = useState(13200);
   const [pendingAmount, setPendingAmount] = useState(13200);
@@ -136,29 +135,18 @@ export default function AffiliateView({ user, onUpdateUser, onAwardXp }: Affilia
   // Withdrawable balance is Total Earnings - Withdrawn
   const withdrawableBalance = totalEarnings - withdrawnAmount;
 
-  // Sync with Firestore
+  // Sync with Firestore in real-time
   useEffect(() => {
-    const loadReferralData = async () => {
-      const currentUser = getCurrentUser();
-      if (!currentUser) return;
+    const currentUser = getCurrentUser();
+    if (!currentUser) return;
+
+    let unsubscribe: () => void;
+
+    const setupRealtimeSubscription = async () => {
       try {
-        const data = await getReferralsForUser(currentUser.uid);
-        if (data && data.referralsList) {
-          setReferrals(data.referralsList);
-          if (data.stats) {
-            setStats(data.stats);
-          }
-          if (data.totalEarnings) {
-            setTotalEarnings(data.totalEarnings);
-          }
-          if (data.withdrawnAmount) {
-            setWithdrawnAmount(data.withdrawnAmount);
-          }
-          if (data.pendingAmount) {
-            setPendingAmount(data.pendingAmount);
-          }
-        } else {
-          // No Firestore data yet - save local seeds
+        const existingData = await getReferralsForUser(currentUser.uid);
+        if (!existingData) {
+          console.log('[Referral] Seeding initial referral data to Firestore...');
           await saveReferralsForUser(
             currentUser.uid,
             `${user.firstName || 'Praise'} ${user.lastName || 'Egburedi'}`.trim(),
@@ -167,11 +155,50 @@ export default function AffiliateView({ user, onUpdateUser, onAwardXp }: Affilia
             referrals
           );
         }
-      } catch (e) {
-        console.warn('Network issue loading referrals, running with robust offline seeds:', e);
+
+        const docRef = doc(db, 'referrals', currentUser.uid);
+        unsubscribe = onSnapshot(docRef, (snapshot) => {
+          if (snapshot.exists()) {
+            const data = snapshot.data();
+            console.log('[Referral] Real-time referral update received:', data);
+            if (data.referralsList) {
+              setReferrals(data.referralsList);
+              onUpdateUser({ referrals: data.referralsList });
+            }
+            if (data.stats) {
+              setStats(data.stats);
+            }
+            if (data.totalEarnings !== undefined) {
+              setTotalEarnings(data.totalEarnings);
+            } else if (data.stats?.pendingEarnings !== undefined && data.stats?.withdrawn !== undefined) {
+              setTotalEarnings(data.stats.pendingEarnings + data.stats.withdrawn);
+            }
+            if (data.withdrawnAmount !== undefined) {
+              setWithdrawnAmount(data.withdrawnAmount);
+            } else if (data.stats?.withdrawn !== undefined) {
+              setWithdrawnAmount(data.stats.withdrawn);
+            }
+            if (data.pendingAmount !== undefined) {
+              setPendingAmount(data.pendingAmount);
+            } else if (data.stats?.pendingEarnings !== undefined) {
+              setPendingAmount(data.stats.pendingEarnings);
+            }
+          }
+        }, (error) => {
+          console.error('[Referral] Real-time subscription error:', error);
+        });
+      } catch (err) {
+        console.warn('[Referral] Error during real-time subscription setup:', err);
       }
     };
-    loadReferralData();
+
+    setupRealtimeSubscription();
+
+    return () => {
+      if (unsubscribe) {
+        unsubscribe();
+      }
+    };
   }, [user.email]);
 
   const saveToDb = async (updatedList: any[], updatedStats = stats, nextTotal = totalEarnings, nextWithdrawn = withdrawnAmount, nextPending = pendingAmount) => {
@@ -180,13 +207,18 @@ export default function AffiliateView({ user, onUpdateUser, onAwardXp }: Affilia
     const currentUser = getCurrentUser();
     if (currentUser) {
       try {
-        await saveReferralsForUser(
-          currentUser.uid,
-          `${user.firstName || 'Praise'} ${user.lastName || 'Egburedi'}`.trim(),
-          user.email || 'praise@email.com',
+        const refDocRef = doc(db, 'referrals', currentUser.uid);
+        await setDoc(refDocRef, {
+          referrerName: `${user.firstName || 'Praise'} ${user.lastName || 'Egburedi'}`.trim(),
+          referrerEmail: user.email || 'praise@email.com',
           referralCode,
-          updatedList
-        );
+          referralsList: updatedList,
+          stats: updatedStats,
+          totalEarnings: nextTotal,
+          withdrawnAmount: nextWithdrawn,
+          pendingAmount: nextPending,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
       } catch (e) {
         console.warn('Could not sync updates to cloud database:', e);
       }
@@ -695,7 +727,7 @@ export default function AffiliateView({ user, onUpdateUser, onAwardXp }: Affilia
       </div>
 
       {/* 6. Referrals List / Interactive Table */}
-      <div className="bg-white dark:bg-[#0b0f19] p-6 rounded-3xl border border-slate-100 dark:border-transparent space-y-6 shadow-sm text-left">
+      <div className="bg-white dark:bg-[#0b0f19] p-6 rounded-3xl border border-slate-100 dark:border-slate-800/50 space-y-6 shadow-sm text-left hover:border-indigo-500/20 dark:hover:border-indigo-500/30 transition-all duration-300 ring-1 ring-slate-100/50 dark:ring-transparent">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <h3 className="text-base font-bold text-slate-950 dark:text-white">Your Referrals</h3>

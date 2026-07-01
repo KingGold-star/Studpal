@@ -12,7 +12,7 @@ import {
 } from './types';
 import { DEFAULT_BADGES } from './data/mockAcademicData';
 import { subscribeToAuthChanges, logoutUser, getCurrentUser } from './services/auth';
-import { getUserRole, getUserData, saveUserData, processReferralAttribution } from './services/firestore';
+import { getUserRole, getUserData, saveUserData, processReferralAttribution, recordReferralClick } from './services/firestore';
 
 // Component Imports
 import Dashboard from './components/Dashboard';
@@ -451,6 +451,11 @@ export default function App() {
         const cleanedRef = ref.trim();
         localStorage.setItem('studpal_referral_affiliate_id', cleanedRef);
         console.log('[Referral] Successfully read and stored affiliate ID from URL:', cleanedRef);
+        
+        // Also record click to Firestore ledger to trace conversions
+        recordReferralClick(cleanedRef).catch(clickErr => {
+          console.error('[Referral] Error recording referral click:', clickErr);
+        });
       }
     } catch (err) {
       console.error('[Referral] Error parsing or storing affiliate ID from URL:', err);
