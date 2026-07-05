@@ -44,8 +44,10 @@ export default function ParentTeacher({ subjects }: ParentTeacherProps) {
   // Accordion details index for subject list expansion
   const [expandedSubject, setExpandedSubject] = useState<string | null>(null);
 
-  // Email state for subscription
-  const [parentEmail, setParentEmail] = useState('');
+  // Email state for subscription (persisted automatically in localStorage)
+  const [parentEmail, setParentEmail] = useState(() => {
+    return localStorage.getItem('parent_email_id') || '';
+  });
   const [childReportJoined, setChildReportJoined] = useState(true);
   const [syncStatusMsg, setSyncStatusMsg] = useState('');
 
@@ -320,7 +322,11 @@ export default function ParentTeacher({ subjects }: ParentTeacherProps) {
                 type="email"
                 required
                 value={parentEmail}
-                onChange={(e) => setParentEmail(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setParentEmail(val);
+                  localStorage.setItem('parent_email_id', val);
+                }}
                 placeholder="guardian.oversight@studpal.ai"
                 className="w-full mt-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-850 p-3 rounded-xl text-xs font-medium focus:outline-none focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB]"
               />

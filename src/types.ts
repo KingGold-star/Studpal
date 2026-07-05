@@ -14,6 +14,14 @@ export type EducationLevel =
 
 export type SubscriptionPlan = 'free' | 'premium';
 
+export interface EmailPreferences {
+  authAlerts: boolean;
+  parentReports: boolean;
+  subscriptionAlerts: boolean;
+  referralMilestones: boolean;
+  weeklyNewsletter: boolean;
+}
+
 export interface UserProfile {
   firstName: string;
   lastName: string;
@@ -58,6 +66,10 @@ export interface UserProfile {
     avatar?: string;
     plan?: string;
   }[];
+  customCursorEnabled?: boolean;
+  cursorTrailEnabled?: boolean;
+  customCursorStyle?: 'mascot' | 'magic-stick';
+  emailPreferences?: EmailPreferences;
 }
 
 export interface Referral {

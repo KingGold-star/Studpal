@@ -216,9 +216,9 @@ export default function Dashboard({
   // Hardcoded beautiful dynamic themes for subjects cards with solid gradient background
   const themeBySubjectIdx = [
     {
-      bg: 'bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-750 dark:from-indigo-950/80 dark:via-indigo-900/80 dark:to-violet-950/80 text-white shadow-[inset_4px_4px_8px_rgba(255,255,255,0.35),_inset_-4px_-4px_8px_rgba(0,0,0,0.25),_8px_8px_20px_rgba(79,70,229,0.15)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.06),_inset_-4px_-4px_8px_rgba(0,0,0,0.45)]',
-      border: 'border-white/20 dark:border-indigo-850/40',
-      iconBg: 'bg-white/15 text-white shadow-[inset_1.5px_1.5px_3px_rgba(255,255,255,0.2),_inset_-1.5px_-1.5px_3px_rgba(0,0,0,0.2)]',
+      bg: 'bg-gradient-to-br from-indigo-500 via-indigo-650 to-violet-800 dark:from-indigo-950/80 dark:via-indigo-900/80 dark:to-violet-950/80 text-white shadow-[inset_4px_4px_8px_rgba(255,255,255,0.35),_inset_-4px_-4px_8px_rgba(0,0,0,0.25),_8px_8px_20px_rgba(79,70,229,0.15)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.06),_inset_-4px_-4px_8px_rgba(0,0,0,0.45)]',
+      border: 'border-transparent',
+      iconBg: 'text-white',
       progressTrackBg: 'bg-white/20 dark:bg-white/10 shadow-[inset_1px_1px_2px_rgba(0,0,0,0.1)]',
       progressBg: 'bg-white shadow-[inset_1px_1px_2px_rgba(255,255,255,0.4)]',
       titleText: 'text-white',
@@ -226,9 +226,9 @@ export default function Dashboard({
       metaText: 'text-indigo-100/70 dark:text-indigo-200/70',
     },
     {
-      bg: 'bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-750 dark:from-emerald-950/80 dark:via-emerald-900/80 dark:to-teal-950/80 text-white shadow-[inset_4px_4px_8px_rgba(255,255,255,0.35),_inset_-4px_-4px_8px_rgba(0,0,0,0.25),_8px_8px_20px_rgba(16,185,129,0.15)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.06),_inset_-4px_-4px_8px_rgba(0,0,0,0.45)]',
-      border: 'border-white/20 dark:border-emerald-850/40',
-      iconBg: 'bg-white/15 text-white shadow-[inset_1.5px_1.5px_3px_rgba(255,255,255,0.2),_inset_-1.5px_-1.5px_3px_rgba(0,0,0,0.2)]',
+      bg: 'bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-800 dark:from-emerald-950/80 dark:via-emerald-900/80 dark:to-teal-950/80 text-white shadow-[inset_4px_4px_8px_rgba(255,255,255,0.35),_inset_-4px_-4px_8px_rgba(0,0,0,0.25),_8px_8px_20px_rgba(16,185,129,0.15)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.06),_inset_-4px_-4px_8px_rgba(0,0,0,0.45)]',
+      border: 'border-transparent',
+      iconBg: 'text-white',
       progressTrackBg: 'bg-white/20 dark:bg-white/10 shadow-[inset_1px_1px_2px_rgba(0,0,0,0.1)]',
       progressBg: 'bg-white shadow-[inset_1px_1px_2px_rgba(255,255,255,0.4)]',
       titleText: 'text-white',
@@ -236,9 +236,9 @@ export default function Dashboard({
       metaText: 'text-emerald-100/70 dark:text-emerald-200/70',
     },
     {
-      bg: 'bg-gradient-to-br from-amber-500 via-amber-600 to-orange-650 dark:from-amber-950/80 dark:via-amber-900/80 dark:to-orange-950/80 text-white shadow-[inset_4px_4px_8px_rgba(255,255,255,0.35),_inset_-4px_-4px_8px_rgba(0,0,0,0.25),_8px_8px_20px_rgba(245,158,11,0.15)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.06),_inset_-4px_-4px_8px_rgba(0,0,0,0.45)]',
-      border: 'border-white/20 dark:border-amber-850/40',
-      iconBg: 'bg-white/15 text-white shadow-[inset_1.5px_1.5px_3px_rgba(255,255,255,0.2),_inset_-1.5px_-1.5px_3px_rgba(0,0,0,0.2)]',
+      bg: 'bg-gradient-to-br from-amber-500 via-amber-600 to-orange-700 dark:from-amber-950/80 dark:via-amber-900/80 dark:to-orange-950/80 text-white shadow-[inset_4px_4px_8px_rgba(255,255,255,0.35),_inset_-4px_-4px_8px_rgba(0,0,0,0.25),_8px_8px_20px_rgba(245,158,11,0.15)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.06),_inset_-4px_-4px_8px_rgba(0,0,0,0.45)]',
+      border: 'border-transparent',
+      iconBg: 'text-white',
       progressTrackBg: 'bg-white/20 dark:bg-white/10 shadow-[inset_1px_1px_2px_rgba(0,0,0,0.1)]',
       progressBg: 'bg-white shadow-[inset_1px_1px_2px_rgba(255,255,255,0.4)]',
       titleText: 'text-white',
@@ -246,9 +246,9 @@ export default function Dashboard({
       metaText: 'text-amber-100/70 dark:text-amber-200/70',
     },
     {
-      bg: 'bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-650 dark:from-blue-950/80 dark:via-blue-900/80 dark:to-blue-950/80 text-white shadow-[inset_4px_4px_8px_rgba(255,255,255,0.35),_inset_-4px_-4px_8px_rgba(0,0,0,0.25),_8px_8px_20px_rgba(59,130,246,0.15)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.06),_inset_-4px_-4px_8px_rgba(0,0,0,0.45)]',
-      border: 'border-white/20 dark:border-blue-850/40',
-      iconBg: 'bg-white/15 text-white shadow-[inset_1.5px_1.5px_3px_rgba(255,255,255,0.2),_inset_-1.5px_-1.5px_3px_rgba(0,0,0,0.2)]',
+      bg: 'bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-700 dark:from-blue-950/80 dark:via-blue-900/80 dark:to-blue-950/80 text-white shadow-[inset_4px_4px_8px_rgba(255,255,255,0.35),_inset_-4px_-4px_8px_rgba(0,0,0,0.25),_8px_8px_20px_rgba(59,130,246,0.15)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.06),_inset_-4px_-4px_8px_rgba(0,0,0,0.45)]',
+      border: 'border-transparent',
+      iconBg: 'text-white',
       progressTrackBg: 'bg-white/20 dark:bg-white/10 shadow-[inset_1px_1px_2px_rgba(0,0,0,0.1)]',
       progressBg: 'bg-white shadow-[inset_1px_1px_2px_rgba(255,255,255,0.4)]',
       titleText: 'text-white',
@@ -257,8 +257,8 @@ export default function Dashboard({
     },
     {
       bg: 'bg-gradient-to-br from-rose-500 via-rose-600 to-pink-700 dark:from-rose-950/80 dark:via-rose-900/80 dark:to-pink-950/80 text-white shadow-[inset_4px_4px_8px_rgba(255,255,255,0.35),_inset_-4px_-4px_8px_rgba(0,0,0,0.25),_8px_8px_20px_rgba(244,63,94,0.15)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.06),_inset_-4px_-4px_8px_rgba(0,0,0,0.45)]',
-      border: 'border-white/20 dark:border-rose-850/40',
-      iconBg: 'bg-white/15 text-white shadow-[inset_1.5px_1.5px_3px_rgba(255,255,255,0.2),_inset_-1.5px_-1.5px_3px_rgba(0,0,0,0.2)]',
+      border: 'border-transparent',
+      iconBg: 'text-white',
       progressTrackBg: 'bg-white/20 dark:bg-white/10 shadow-[inset_1px_1px_2px_rgba(0,0,0,0.1)]',
       progressBg: 'bg-white shadow-[inset_1px_1px_2px_rgba(255,255,255,0.4)]',
       titleText: 'text-white',

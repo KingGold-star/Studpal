@@ -76,7 +76,30 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
     setErrorMessage('');
     setIsLoading(true);
     try {
-      await sendPasswordReset(resetEmail.trim());
+      // First trigger standard Firebase reset for safety and console state sync
+      try {
+        await sendPasswordReset(resetEmail.trim());
+      } catch (fbErr) {
+        console.warn('Standard Firebase reset send warning (ignored if backend handles it):', fbErr);
+      }
+      
+      // Call backend to generate a gorgeous branded password reset email via Resend
+      const response = await fetch('/api/email/generate-auth-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'reset',
+          email: resetEmail.trim(),
+          name: resetEmail.trim().split('@')[0],
+          redirectUrl: window.location.origin
+        })
+      });
+      
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.error || 'Failed to send branded reset link');
+      }
+
       setResetEmailSent(true);
     } catch (err: any) {
       console.warn('Password Reset Error:', err);
@@ -201,6 +224,18 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
           if (targetEmail) {
             await setUserRole(targetEmail, selectedRole);
           }
+
+          // Trigger email verification link (branded via Resend)
+          fetch('/api/email/generate-auth-link', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: 'verification',
+              email: email.trim(),
+              name: studentName || 'New Scholar',
+              redirectUrl: window.location.origin
+            })
+          }).catch(err => console.error('[Verification Email Trigger Error]:', err));
 
           onLogin(selectedRole, {
             email: email,

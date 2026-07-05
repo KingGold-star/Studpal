@@ -24,6 +24,8 @@ import {
   TrendingUp,
   MessageSquare,
   VolumeX,
+  Wand2,
+  Mail,
 } from 'lucide-react';
 import { UserProfile } from '../types';
 
@@ -73,6 +75,28 @@ export default function SettingsPanel({
   const [notifStreaks, setNotifStreaks] = useState<boolean>(true);
   const [notifWeeklyProgress, setNotifWeeklyProgress] = useState<boolean>(true);
 
+  // Email Preferences toggles helper
+  const defaultPrefs = {
+    authAlerts: true,
+    parentReports: true,
+    subscriptionAlerts: true,
+    referralMilestones: true,
+    weeklyNewsletter: false
+  };
+
+  const emailPrefs = user.emailPreferences || defaultPrefs;
+
+  const handleToggleEmailPref = (key: keyof typeof defaultPrefs) => {
+    const updatedPrefs = {
+      ...emailPrefs,
+      [key]: !emailPrefs[key]
+    };
+    onUpdateUser({
+      emailPreferences: updatedPrefs
+    });
+    onAwardXp(5, `Configured customized email subscription alert: ${key}`);
+  };
+
   // Reminders Dropdowns
   const [reminderDaily, setReminderDaily] = useState<string>('8:00 AM');
   const [reminderEvening, setReminderEvening] = useState<string>('8:00 PM');
@@ -106,6 +130,7 @@ export default function SettingsPanel({
     { id: 'privacy', label: 'Data & Privacy', icon: Shield },
     { id: 'account', label: 'Account', icon: Lock },
     { id: 'subscription', label: 'Subscription', icon: CreditCard },
+    { id: 'email-preferences', label: 'Email Preferences', icon: Mail },
   ];
 
   return (
@@ -903,8 +928,105 @@ export default function SettingsPanel({
 
                 {activeSubTab === 'appearance' && (
                   <div className="space-y-6">
-                    <h2 className="text-lg font-black text-slate-900 dark:text-white">Visual Styling Parameters</h2>
-                    <p className="text-xs text-slate-500">Enable high-contrast mode, modify active fonts, or disable animated transitions.</p>
+                    <div>
+                      <h2 className="text-lg font-black text-slate-900 dark:text-white">Visual Styling Parameters</h2>
+                      <p className="text-xs text-slate-500">Enable high-contrast mode, modify active fonts, or disable animated transitions.</p>
+                    </div>
+
+                    {/* Visual Appearance & Custom Cursor Card (Recreating the user's mockup image exactly) */}
+                    <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-[0_4px_24px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.25)] p-6 rounded-[24px] space-y-6">
+                      
+                      {/* Appearance Section Header - Exact Match */}
+                      <div className="flex items-center space-x-3.5">
+                        <div className="h-10 w-10 bg-[#F1F0FF] dark:bg-indigo-950/50 text-indigo-650 dark:text-indigo-400 rounded-2xl flex items-center justify-center shadow-sm">
+                          <Wand2 className="h-5 w-5" />
+                        </div>
+                        <h3 className="text-base font-bold text-slate-850 dark:text-white">Appearance</h3>
+                      </div>
+
+                      {/* Custom Cursor Option Block */}
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <strong className="text-[13px] font-bold text-slate-850 dark:text-slate-200 block">Custom Cursor</strong>
+                          <span className="text-[11px] text-slate-400 block mt-0.5">
+                            {user.customCursorStyle === 'magic-stick' 
+                              ? 'Animated magic-stick cursor with particle effects'
+                              : 'Animated mascot cursor with particle effects'}
+                          </span>
+                        </div>
+                        <button
+                          onClick={() => onUpdateUser({ customCursorEnabled: user.customCursorEnabled === false })}
+                          className={`w-11 h-6.5 rounded-full p-1 transition-all duration-300 focus:outline-none cursor-pointer relative ${
+                            user.customCursorEnabled !== false 
+                              ? 'bg-[#00BCD4] shadow-[0_0_10px_rgba(0,188,212,0.3)]' 
+                              : 'bg-slate-200 dark:bg-slate-700'
+                          }`}
+                        >
+                          <div
+                            className={`bg-white w-4.5 h-4.5 rounded-full shadow-md transform duration-300 ${
+                              user.customCursorEnabled !== false ? 'translate-x-[18px]' : 'translate-x-0'
+                            }`}
+                          />
+                        </button>
+                      </div>
+
+                      {/* Additional customization if enabled: Choose Cursor Style and Trail */}
+                      {user.customCursorEnabled !== false && (
+                        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-4 animate-fadeIn">
+                          {/* Style Selection */}
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <strong className="text-[11.5px] font-bold text-slate-750 dark:text-slate-300 block">Mascot or Magic Stick Style</strong>
+                              <span className="text-[10px] text-slate-400 block mt-0.5">Choose your favorite custom floating design</span>
+                            </div>
+                            <div className="flex bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl">
+                              <button
+                                onClick={() => onUpdateUser({ customCursorStyle: 'mascot' })}
+                                className={`px-2.5 py-1 text-[10px] font-bold rounded-lg transition-all cursor-pointer ${
+                                  user.customCursorStyle !== 'magic-stick'
+                                    ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm'
+                                    : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+                                }`}
+                              >
+                                Mascot
+                              </button>
+                              <button
+                                onClick={() => onUpdateUser({ customCursorStyle: 'magic-stick' })}
+                                className={`px-2.5 py-1 text-[10px] font-bold rounded-lg transition-all cursor-pointer ${
+                                  user.customCursorStyle === 'magic-stick'
+                                    ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm'
+                                    : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+                                }`}
+                              >
+                                Magic Stick
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Trail Toggle */}
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <strong className="text-[11.5px] font-bold text-slate-750 dark:text-slate-300 block">Enable Cursor Particle Trail</strong>
+                              <span className="text-[10px] text-slate-400 block mt-0.5">Show glowing particles fading dynamically after movement</span>
+                            </div>
+                            <button
+                              onClick={() => onUpdateUser({ cursorTrailEnabled: user.cursorTrailEnabled === false })}
+                              className={`w-10 h-5.5 rounded-full p-0.5 transition-all duration-300 focus:outline-none cursor-pointer relative ${
+                                user.cursorTrailEnabled !== false 
+                                  ? 'bg-[#00BCD4]' 
+                                  : 'bg-slate-200 dark:bg-slate-800'
+                              }`}
+                            >
+                              <div
+                                className={`bg-white w-4.5 h-4.5 rounded-full shadow-sm transform duration-300 ${
+                                  user.cursorTrailEnabled !== false ? 'translate-x-[18px]' : 'translate-x-0'
+                                }`}
+                              />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
 
@@ -944,6 +1066,129 @@ export default function SettingsPanel({
                     <div className="bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100 p-5 rounded-2xl">
                       <strong className="text-indigo-900 dark:text-indigo-300 block text-sm font-bold">Standard Student Free Sandbox</strong>
                       <span className="block text-slate-450 mt-1">Unlock unrestricted exam simulations, customized AI Socratic audio modules, and teacher tracking integrations by upgrading now.</span>
+                    </div>
+                  </div>
+                )}
+
+                {activeSubTab === 'email-preferences' && (
+                  <div className="space-y-6">
+                    <div>
+                      <h2 className="text-lg font-black text-slate-900 dark:text-white">Email Preferences</h2>
+                      <p className="text-xs text-slate-500 mt-1">Manage which transactional and advisory emails you receive from StudPal.</p>
+                    </div>
+
+                    <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-[0_4px_24px_rgba(0,0,0,0.03)] p-6 rounded-[24px] space-y-6">
+                      
+                      {/* Section Heading */}
+                      <div className="flex items-center space-x-3.5">
+                        <div className="h-10 w-10 bg-[#E0F2FE] dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 rounded-2xl flex items-center justify-center shadow-sm">
+                          <Mail className="h-5 w-5" />
+                        </div>
+                        <h3 className="text-base font-bold text-slate-850 dark:text-white">Configure Alerts</h3>
+                      </div>
+
+                      <div className="space-y-5">
+                        {/* 1. Auth Alerts */}
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <strong className="text-[13.5px] font-bold text-slate-850 dark:text-slate-200 block">Security & Auth Alerts</strong>
+                            <span className="text-[11px] text-slate-400 block mt-0.5">Password resets, sign-in alerts, and account changes</span>
+                          </div>
+                          <button
+                            onClick={() => handleToggleEmailPref('authAlerts')}
+                            className={`w-11 h-6.5 rounded-full p-1 transition-all duration-350 cursor-pointer relative ${
+                              emailPrefs.authAlerts ? 'bg-indigo-600 shadow-sm' : 'bg-slate-200 dark:bg-slate-850'
+                            }`}
+                          >
+                            <div
+                              className={`bg-white w-4.5 h-4.5 rounded-full shadow-md transform duration-350 ${
+                                emailPrefs.authAlerts ? 'translate-x-[18px]' : 'translate-x-0'
+                              }`}
+                            />
+                          </button>
+                        </div>
+
+                        {/* 2. Parent Reports */}
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <strong className="text-[13.5px] font-bold text-slate-850 dark:text-slate-200 block">Parent Supervisor Digests</strong>
+                            <span className="text-[11px] text-slate-400 block mt-0.5">Weekly and monthly automated learning progress metrics</span>
+                          </div>
+                          <button
+                            onClick={() => handleToggleEmailPref('parentReports')}
+                            className={`w-11 h-6.5 rounded-full p-1 transition-all duration-350 cursor-pointer relative ${
+                              emailPrefs.parentReports ? 'bg-indigo-600 shadow-sm' : 'bg-slate-200 dark:bg-slate-850'
+                            }`}
+                          >
+                            <div
+                              className={`bg-white w-4.5 h-4.5 rounded-full shadow-md transform duration-350 ${
+                                emailPrefs.parentReports ? 'translate-x-[18px]' : 'translate-x-0'
+                              }`}
+                            />
+                          </button>
+                        </div>
+
+                        {/* 3. Subscription Alerts */}
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <strong className="text-[13.5px] font-bold text-slate-850 dark:text-slate-200 block">Subscription & Billing Updates</strong>
+                            <span className="text-[11px] text-slate-400 block mt-0.5">Invoice summaries, billing updates, and plan upgrades</span>
+                          </div>
+                          <button
+                            onClick={() => handleToggleEmailPref('subscriptionAlerts')}
+                            className={`w-11 h-6.5 rounded-full p-1 transition-all duration-350 cursor-pointer relative ${
+                              emailPrefs.subscriptionAlerts ? 'bg-indigo-600 shadow-sm' : 'bg-slate-200 dark:bg-slate-850'
+                            }`}
+                          >
+                            <div
+                              className={`bg-white w-4.5 h-4.5 rounded-full shadow-md transform duration-350 ${
+                                emailPrefs.subscriptionAlerts ? 'translate-x-[18px]' : 'translate-x-0'
+                              }`}
+                            />
+                          </button>
+                        </div>
+
+                        {/* 4. Referral Milestones */}
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <strong className="text-[13.5px] font-bold text-slate-850 dark:text-slate-200 block">Referral Milestone Alerts</strong>
+                            <span className="text-[11px] text-slate-400 block mt-0.5">Get notified instantly when friends sign up or activate premium</span>
+                          </div>
+                          <button
+                            onClick={() => handleToggleEmailPref('referralMilestones')}
+                            className={`w-11 h-6.5 rounded-full p-1 transition-all duration-350 cursor-pointer relative ${
+                              emailPrefs.referralMilestones ? 'bg-indigo-650' : 'bg-slate-200 dark:bg-slate-850'
+                            }`}
+                          >
+                            <div
+                              className={`bg-white w-4.5 h-4.5 rounded-full shadow-md transform duration-350 ${
+                                emailPrefs.referralMilestones ? 'translate-x-[18px]' : 'translate-x-0'
+                              }`}
+                            />
+                          </button>
+                        </div>
+
+                        {/* 5. Weekly Newsletter */}
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <strong className="text-[13.5px] font-bold text-slate-850 dark:text-slate-200 block">Weekly AI Learning Newsletter</strong>
+                            <span className="text-[11px] text-slate-400 block mt-0.5">Helpful study recommendations, tech updates, and features</span>
+                          </div>
+                          <button
+                            onClick={() => handleToggleEmailPref('weeklyNewsletter')}
+                            className={`w-11 h-6.5 rounded-full p-1 transition-all duration-350 cursor-pointer relative ${
+                              emailPrefs.weeklyNewsletter ? 'bg-indigo-600 shadow-sm' : 'bg-slate-200 dark:bg-slate-850'
+                            }`}
+                          >
+                            <div
+                              className={`bg-white w-4.5 h-4.5 rounded-full shadow-md transform duration-350 ${
+                                emailPrefs.weeklyNewsletter ? 'translate-x-[18px]' : 'translate-x-0'
+                              }`}
+                            />
+                          </button>
+                        </div>
+                      </div>
+
                     </div>
                   </div>
                 )}

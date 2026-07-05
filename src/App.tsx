@@ -12,7 +12,7 @@ import {
 } from './types';
 import { DEFAULT_BADGES } from './data/mockAcademicData';
 import { subscribeToAuthChanges, logoutUser, getCurrentUser } from './services/auth';
-import { getUserRole, getUserData, saveUserData, processReferralAttribution, recordReferralClick } from './services/firestore';
+import { getUserRole, getUserData, saveUserData, processReferralAttribution, recordReferralClick, processPaymentEvent } from './services/firestore';
 
 // Component Imports
 import Dashboard from './components/Dashboard';
@@ -29,6 +29,7 @@ import LandingPage from './components/LandingPage';
 import OnboardingFlow from './components/OnboardingFlow';
 import TargetExamWorkspace from './components/TargetExamWorkspace';
 import AffiliateView from './components/AffiliateView';
+import CustomCursor from './components/CustomCursor';
 
 import {
   LayoutDashboard,
@@ -585,6 +586,13 @@ export default function App() {
               console.log('[Referral] Seeding complete. Triggering referral attribution process...');
               await processReferralAttribution(firebaseUser.uid, resolvedEmail, resolvedName);
               
+              // Queue a welcome email!
+              fetch('/api/email/queue-welcome', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: resolvedEmail, name: resolvedName })
+              }).catch(err => console.error('[Welcome Email Trigger Error]:', err));
+              
               // Hydrate user with the updated document from transaction
               const updatedUserData = await getUserData(firebaseUser.uid);
               if (updatedUserData && updatedUserData.profile) {
@@ -818,6 +826,25 @@ export default function App() {
 
     saveToDisk(updatedUser, subjects, studyPlan, activityLogs, updatedNotif);
     awardXp(500, 'Unlocked Complete AI Premium Master Access Badge!');
+
+    // Trigger branded email confirmation via Resend
+    fetch('/api/email/queue-subscription', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: user.email || 'learner@studpal.edu',
+        name: user.firstName || 'Learner',
+        plan: 'StudPal Pro Academic Premium',
+        expiryDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toLocaleDateString()
+      })
+    }).catch(err => console.error('[Subscription Email Trigger Error]:', err));
+
+    // Handle premium payment attribution and earning alerts
+    if (userUid) {
+      processPaymentEvent(userUid).catch(err => {
+        console.error('[Referral Payment Event Trigger Error]:', err);
+      });
+    }
   };
 
   // Receive admin announcements and append to alerts panel
@@ -983,7 +1010,7 @@ export default function App() {
       )}
 
       {/* DESKTOP SIDEBAR PANEL */}
-      <aside className={`md:flex flex-col justify-between ${isSidebarCollapsed ? 'md:w-20 md:p-4' : 'md:w-64 md:p-6'} bg-white dark:bg-[#070b16] p-6 shrink-0 z-40 fixed inset-y-0 left-0 h-full md:sticky md:top-4 md:h-[calc(100vh-2rem)] md:my-4 md:ml-4 md:mr-2 md:rounded-3xl border-y-0 border-l-0 md:border-2 border-white/90 dark:border-slate-800/40 overflow-y-auto transition-all duration-300 shadow-[inset_4px_4px_8px_rgba(255,255,255,1),_inset_-4px_-4px_8px_rgba(148,163,184,0.12),_10px_10px_25px_rgba(148,163,184,0.06)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.05),_inset_-4px_-4px_8px_rgba(0,0,0,0.45),_10px_10px_25px_rgba(0,0,0,0.35)] ${
+      <aside className={`md:flex flex-col justify-between ${isSidebarCollapsed ? 'md:w-20 md:p-4' : 'md:w-64 md:p-6'} bg-white dark:bg-[#070b16] p-6 shrink-0 z-40 fixed inset-y-0 left-0 h-full md:sticky md:top-4 md:h-[calc(100vh-2rem)] md:my-4 md:ml-4 md:mr-2 md:rounded-3xl border-y-0 border-l-0 md:border-2 border-white/90 dark:border-slate-800/40 overflow-y-auto scrollbar-none transition-all duration-300 shadow-[inset_4px_4px_8px_rgba(255,255,255,1),_inset_-4px_-4px_8px_rgba(148,163,184,0.12),_10px_10px_25px_rgba(148,163,184,0.06)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.05),_inset_-4px_-4px_8px_rgba(0,0,0,0.45),_10px_10px_25px_rgba(0,0,0,0.35)] ${
         mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
       }`} id="desktop-navigation-aside">
         
@@ -1575,6 +1602,13 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* Reusable global StudPal custom cursor mascot */}
+      <CustomCursor
+        enabled={user.customCursorEnabled !== false}
+        trailEnabled={user.cursorTrailEnabled !== false}
+        cursorStyle={user.customCursorStyle || 'mascot'}
+      />
 
     </div>
   );

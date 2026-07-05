@@ -2,6 +2,19 @@ import express from 'express';
 import path from 'path';
 import { GoogleGenAI, Type } from '@google/genai';
 import dotenv from 'dotenv';
+import { getAuth } from 'firebase-admin/auth';
+import {
+  getWelcomeEmailHtml,
+  getVerificationEmailHtml,
+  getPasswordResetEmailHtml,
+  getEmailChangeEmailHtml,
+  getParentReportEmailHtml,
+  getSubscriptionEmailHtml,
+  getReferralMilestoneEmailHtml,
+  queueEmail,
+  processEmailQueue,
+  getFirebaseAdmin
+} from './emailService';
 
 dotenv.config();
 
@@ -939,6 +952,159 @@ Since we are currently running in **offline sandbox mode** 🔌🛡️, here is 
     return res.json({ chatReply: reply });
   }
 });
+
+
+/* ==============================================
+   API ENDPOINTS FOR BRANDED EMAIL SYSTEM
+   ============================================== */
+
+/**
+ * Endpoint to queue and send a Welcome Email
+ */
+app.post('/api/email/queue-welcome', async (req, res) => {
+  const { email, name } = req.body;
+  if (!email || !name) {
+    return res.status(400).json({ error: 'Email and name are required inside request body.' });
+  }
+  try {
+    const html = getWelcomeEmailHtml(name);
+    const queueId = await queueEmail(email, 'Welcome to StudPal! 🚀', html, 'auth_welcome');
+    res.json({ success: true, message: 'Welcome email queued successfully.', queueId });
+  } catch (error: any) {
+    res.status(500).json({ error: 'Failed to queue welcome email', message: error.message });
+  }
+});
+
+/**
+ * Endpoint to generate Firebase Auth links (Verification or Password Reset)
+ * wrapped inside beautiful customized StudPal Resend HTML templates
+ */
+app.post('/api/email/generate-auth-link', async (req, res) => {
+  const { type, email, name, redirectUrl } = req.body;
+  if (!type || !email || !name) {
+    return res.status(400).json({ error: 'Type (verification/reset), email, and name are required.' });
+  }
+
+  try {
+    const actionCodeSettings = {
+      url: redirectUrl || process.env.APP_URL || 'http://localhost:3000'
+    };
+
+    let link = '';
+    let emailHtml = '';
+    let subject = '';
+
+    try {
+      const adminApp = getFirebaseAdmin();
+      const authInstance = getAuth(adminApp);
+
+      if (type === 'verification') {
+        link = await authInstance.generateEmailVerificationLink(email, actionCodeSettings);
+        emailHtml = getVerificationEmailHtml(name, link);
+        subject = 'Verify Your Email Address 🛡️';
+      } else if (type === 'reset') {
+        link = await authInstance.generatePasswordResetLink(email, actionCodeSettings);
+        emailHtml = getPasswordResetEmailHtml(name, link);
+        subject = 'Reset Your Password 🔑';
+      } else {
+        return res.status(400).json({ error: 'Invalid action link type. Use "verification" or "reset".' });
+      }
+    } catch (firebaseErr: any) {
+      console.warn('[Server Email] Firebase Admin generate link fallback:', firebaseErr.message);
+      // Fallback: Generate custom stable local route for simulation inside preview
+      const fallbackUrl = `${process.env.APP_URL || 'http://localhost:3000'}/auth-action?mode=${type === 'verification' ? 'verifyEmail' : 'resetPassword'}&email=${encodeURIComponent(email)}&oobCode=fallback-preview-${Date.now()}`;
+      link = fallbackUrl;
+      
+      if (type === 'verification') {
+        emailHtml = getVerificationEmailHtml(name, fallbackUrl);
+        subject = 'Verify Your Email Address 🛡️';
+      } else {
+        emailHtml = getPasswordResetEmailHtml(name, fallbackUrl);
+        subject = 'Reset Your Password 🔑';
+      }
+    }
+
+    const queueId = await queueEmail(email, subject, emailHtml, `auth_${type}`);
+    res.json({ success: true, link, queueId, message: `${type} email successfully generated and queued.` });
+  } catch (error: any) {
+    res.status(500).json({ error: 'Internal system failure during auth link generation', message: error.message });
+  }
+});
+
+/**
+ * Endpoint to queue a Parent Performance Digest Email
+ */
+app.post('/api/email/queue-parent-report', async (req, res) => {
+  const { parentEmail, parentName, studentName, weekRange, metrics } = req.body;
+  if (!parentEmail || !parentName || !studentName || !metrics) {
+    return res.status(400).json({ error: 'parentEmail, parentName, studentName, and metrics are required.' });
+  }
+
+  try {
+    const range = weekRange || `the week of ${new Date().toLocaleDateString()}`;
+    const html = getParentReportEmailHtml(parentName, studentName, range, metrics);
+    const queueId = await queueEmail(parentEmail, `Syllabus Performance Digest - ${studentName}`, html, 'parent_report');
+    res.json({ success: true, message: 'Parent performance digest email queued successfully.', queueId });
+  } catch (error: any) {
+    res.status(500).json({ error: 'Failed to queue parent report', message: error.message });
+  }
+});
+
+/**
+ * Endpoint to queue a Subscription Active Email
+ */
+app.post('/api/email/queue-subscription', async (req, res) => {
+  const { email, name, plan, expiryDate } = req.body;
+  if (!email || !name || !plan || !expiryDate) {
+    return res.status(400).json({ error: 'email, name, plan, and expiryDate are required.' });
+  }
+
+  try {
+    const html = getSubscriptionEmailHtml(name, plan, expiryDate);
+    const queueId = await queueEmail(email, 'StudPal Premium Active! 💎', html, 'subscription_success');
+    res.json({ success: true, message: 'Subscription confirmation email queued successfully.', queueId });
+  } catch (error: any) {
+    res.status(500).json({ error: 'Failed to queue subscription email', message: error.message });
+  }
+});
+
+/**
+ * Endpoint to queue a Referral Milestone Email
+ */
+app.post('/api/email/queue-referral', async (req, res) => {
+  const { email, name, referralName, earnings } = req.body;
+  if (!email || !name || !referralName || typeof earnings !== 'number') {
+    return res.status(400).json({ error: 'email, name, referralName, and earnings are required.' });
+  }
+
+  try {
+    const html = getReferralMilestoneEmailHtml(name, referralName, earnings);
+    const queueId = await queueEmail(email, 'Referral Reward Earned! 🎁', html, 'referral_milestone');
+    res.json({ success: true, message: 'Referral reward milestone email queued successfully.', queueId });
+  } catch (error: any) {
+    res.status(500).json({ error: 'Failed to queue referral milestone email', message: error.message });
+  }
+});
+
+/**
+ * Endpoint to manually trigger immediate email queue processing
+ */
+app.all('/api/email/process-queue', async (req, res) => {
+  try {
+    await processEmailQueue();
+    res.json({ success: true, timestamp: new Date().toISOString(), message: 'Email queue processing cycle executed.' });
+  } catch (error: any) {
+    res.status(500).json({ error: 'Failed to run manual queue process', message: error.message });
+  }
+});
+
+
+// Periodically process email queue in the background every 15 seconds
+setInterval(() => {
+  processEmailQueue().catch(err => {
+    console.error('[Background Email Queue Worker Error]:', err);
+  });
+}, 15000);
 
 
 /* ==============================================

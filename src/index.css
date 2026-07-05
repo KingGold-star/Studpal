@@ -22,6 +22,34 @@
   body {
     @apply bg-[#F8FAFC] text-slate-800 antialiased font-sans select-none min-h-screen text-[13px] leading-relaxed;
   }
+
+  /* Responsive button font-size scaling to fit on smaller screens */
+  @media (max-width: 1024px) {
+    button {
+      font-size: 0.95em;
+    }
+  }
+  @media (max-width: 768px) {
+    button {
+      font-size: 0.88em;
+    }
+  }
+  @media (max-width: 640px) {
+    button {
+      font-size: 0.8em;
+    }
+    button svg {
+      transform: scale(0.9);
+    }
+  }
+  @media (max-width: 480px) {
+    button {
+      font-size: 0.72em;
+    }
+    button svg {
+      transform: scale(0.8);
+    }
+  }
 }
 
 @keyframes fadeIn {
@@ -515,57 +543,57 @@ section,
   background: #ffffff;
   border-radius: 24px;
   box-shadow: 
-    inset 4px 4px 8px rgba(255, 255, 255, 1),
-    inset -4px -4px 8px rgba(148, 163, 184, 0.12),
-    10px 10px 25px rgba(148, 163, 184, 0.12);
-  border: 2px solid rgba(255, 255, 255, 0.85);
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.45),
+    inset -1.5px -1.5px 3px rgba(148, 163, 184, 0.08),
+    10px 10px 25px rgba(148, 163, 184, 0.08);
+  border: 1px solid rgba(226, 232, 240, 0.85);
 }
 .dark .clay-card-white {
   background: #1e293b;
   border-radius: 24px;
   box-shadow: 
-    inset 4px 4px 8px rgba(255, 255, 255, 0.08),
-    inset -4px -4px 8px rgba(0, 0, 0, 0.35),
-    10px 10px 25px rgba(0, 0, 0, 0.4);
-  border: 2px solid rgba(255, 255, 255, 0.05);
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.03),
+    inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.35),
+    10px 10px 25px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.04);
 }
 
 .clay-card-white-pronounced {
   background: #ffffff;
   border-radius: 32px;
   box-shadow: 
-    inset 6px 6px 12px rgba(255, 255, 255, 1),
-    inset -6px -6px 12px rgba(100, 116, 139, 0.22),
-    12px 18px 36px rgba(15, 23, 42, 0.16);
-  border: 3px solid rgba(255, 255, 255, 0.9);
+    inset 2px 2px 4px rgba(255, 255, 255, 0.45),
+    inset -2px -2px 4px rgba(100, 116, 139, 0.15),
+    12px 18px 36px rgba(15, 23, 42, 0.1);
+  border: 1px solid rgba(226, 232, 240, 0.9);
 }
 .dark .clay-card-white-pronounced {
   background: #1e293b;
   border-radius: 32px;
   box-shadow: 
-    inset 6px 6px 12px rgba(255, 255, 255, 0.15),
-    inset -6px -6px 12px rgba(0, 0, 0, 0.5),
-    12px 18px 36px rgba(0, 0, 0, 0.6);
-  border: 3px solid rgba(255, 255, 255, 0.08);
+    inset 2px 2px 4px rgba(255, 255, 255, 0.04),
+    inset -2px -2px 4px rgba(0, 0, 0, 0.45),
+    12px 18px 36px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .clay-card-indigo {
   background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 50%, #fae8ff 100%);
   border-radius: 24px;
   box-shadow: 
-    inset 4px 4px 8px rgba(255, 255, 255, 0.8),
-    inset -4px -4px 8px rgba(79, 70, 229, 0.12),
-    10px 10px 25px rgba(79, 70, 229, 0.1);
-  border: 2px solid rgba(255, 255, 255, 0.8);
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.4),
+    inset -1.5px -1.5px 3px rgba(79, 70, 229, 0.06),
+    10px 10px 25px rgba(79, 70, 229, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
 .dark .clay-card-indigo {
   background: linear-gradient(135deg, #312e81 0%, #2e1065 50%, #4c1d95 100%);
   border-radius: 24px;
   box-shadow: 
-    inset 4px 4px 8px rgba(255, 255, 255, 0.1),
-    inset -4px -4px 8px rgba(0, 0, 0, 0.4),
-    10px 10px 25px rgba(0, 0, 0, 0.4);
-  border: 2px solid rgba(255, 255, 255, 0.05);
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.05),
+    inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.35),
+    10px 10px 25px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.04);
 }
 .dark .clay-card-indigo h3, 
 .dark .clay-card-indigo h4, 
@@ -584,19 +612,19 @@ section,
   background: linear-gradient(135deg, #ecfdf5 0%, #f0fdfa 50%, #eff6ff 100%);
   border-radius: 24px;
   box-shadow: 
-    inset 4px 4px 8px rgba(255, 255, 255, 0.8),
-    inset -4px -4px 8px rgba(16, 185, 129, 0.12),
-    10px 10px 25px rgba(16, 185, 129, 0.1);
-  border: 2px solid rgba(255, 255, 255, 0.8);
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.4),
+    inset -1.5px -1.5px 3px rgba(16, 185, 129, 0.06),
+    10px 10px 25px rgba(16, 185, 129, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
 .dark .clay-card-emerald {
   background: linear-gradient(135deg, #064e3b 0%, #022c22 50%, #0f172a 100%);
   border-radius: 24px;
   box-shadow: 
-    inset 4px 4px 8px rgba(255, 255, 255, 0.1),
-    inset -4px -4px 8px rgba(0, 0, 0, 0.4),
-    10px 10px 25px rgba(0, 0, 0, 0.4);
-  border: 2px solid rgba(255, 255, 255, 0.05);
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.05),
+    inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.35),
+    10px 10px 25px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.04);
 }
 .dark .clay-card-emerald h3, 
 .dark .clay-card-emerald h4, 
@@ -615,19 +643,19 @@ section,
   background: linear-gradient(135deg, #eff6ff 0%, #ecfeff 50%, #f0fdf4 100%);
   border-radius: 24px;
   box-shadow: 
-    inset 4px 4px 8px rgba(255, 255, 255, 0.8),
-    inset -4px -4px 8px rgba(59, 130, 246, 0.12),
-    10px 10px 25px rgba(59, 130, 246, 0.1);
-  border: 2px solid rgba(255, 255, 255, 0.8);
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.4),
+    inset -1.5px -1.5px 3px rgba(59, 130, 246, 0.06),
+    10px 10px 25px rgba(59, 130, 246, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
 .dark .clay-card-blue {
   background: linear-gradient(135deg, #1e3a8a 0%, #172554 50%, #0f172a 100%);
   border-radius: 24px;
   box-shadow: 
-    inset 4px 4px 8px rgba(255, 255, 255, 0.1),
-    inset -4px -4px 8px rgba(0, 0, 0, 0.4),
-    10px 10px 25px rgba(0, 0, 0, 0.4);
-  border: 2px solid rgba(255, 255, 255, 0.05);
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.05),
+    inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.35),
+    10px 10px 25px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.04);
 }
 .dark .clay-card-blue h3, 
 .dark .clay-card-blue h4, 
@@ -646,19 +674,19 @@ section,
   background: #faf5ff;
   border-radius: 24px;
   box-shadow: 
-    inset 4px 4px 8px rgba(255, 255, 255, 0.8),
-    inset -4px -4px 8px rgba(147, 51, 234, 0.12),
-    10px 10px 25px rgba(147, 51, 234, 0.1);
-  border: 2px solid rgba(255, 255, 255, 0.8);
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.4),
+    inset -1.5px -1.5px 3px rgba(147, 51, 234, 0.06),
+    10px 10px 25px rgba(147, 51, 234, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
 .dark .clay-card-purple {
   background: #581c87;
   border-radius: 24px;
   box-shadow: 
-    inset 4px 4px 8px rgba(255, 255, 255, 0.1),
-    inset -4px -4px 8px rgba(0, 0, 0, 0.4),
-    10px 10px 25px rgba(0, 0, 0, 0.4);
-  border: 2px solid rgba(255, 255, 255, 0.05);
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.05),
+    inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.35),
+    10px 10px 25px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.04);
 }
 .dark .clay-card-purple h3, 
 .dark .clay-card-purple h4, 
@@ -677,19 +705,19 @@ section,
   background: linear-gradient(135deg, #fffbeb 0%, #fff1f2 50%, #fdf2f8 100%);
   border-radius: 24px;
   box-shadow: 
-    inset 4px 4px 8px rgba(255, 255, 255, 0.8),
-    inset -4px -4px 8px rgba(245, 158, 11, 0.12),
-    10px 10px 25px rgba(245, 158, 11, 0.1);
-  border: 2px solid rgba(255, 255, 255, 0.8);
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.4),
+    inset -1.5px -1.5px 3px rgba(245, 158, 11, 0.06),
+    10px 10px 25px rgba(245, 158, 11, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
 .dark .clay-card-amber {
   background: linear-gradient(135deg, #78350f 0%, #7c2d12 50%, #881337 100%);
   border-radius: 24px;
   box-shadow: 
-    inset 4px 4px 8px rgba(255, 255, 255, 0.1),
-    inset -4px -4px 8px rgba(0, 0, 0, 0.4),
-    10px 10px 25px rgba(0, 0, 0, 0.4);
-  border: 2px solid rgba(255, 255, 255, 0.05);
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.05),
+    inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.35),
+    10px 10px 25px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.04);
 }
 .dark .clay-card-amber h3, 
 .dark .clay-card-amber h4, 
@@ -1234,97 +1262,311 @@ section,
     6px 12px 20px rgba(148, 163, 184, 0.15);
 }
 
-/* Custom highly visible green claymorphism style for key feature icons */
+/* Softened and cleaned modern styles for key feature icons */
 .clay-icon-green {
   background: #e6f4ea !important;
   border-radius: 9999px;
   box-shadow: 
-    inset 4px 4px 8px #ffffff,
-    inset -4px -4px 8px #bcdfc7,
-    4px 8px 16px rgba(16, 185, 129, 0.18);
-  border: 2px solid rgba(255, 255, 255, 0.95) !important;
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.4),
+    inset -1.5px -1.5px 3px rgba(16, 185, 129, 0.05),
+    2px 4px 8px rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.15) !important;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .clay-icon-green:hover {
   transform: translateY(-2px) scale(1.05);
   box-shadow: 
-    inset 4px 4px 8px #ffffff,
-    inset -4px -4px 8px #b2d6be,
-    6px 12px 24px rgba(16, 185, 129, 0.26);
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.4),
+    inset -1.5px -1.5px 3px rgba(16, 185, 129, 0.08),
+    3px 6px 12px rgba(16, 185, 129, 0.15);
 }
 
-/* Custom premium claymorphic styles for dark-theme features */
+/* Softened premium icon styles */
 .clay-icon-blue {
   background: #0d1e3d !important;
   border-radius: 9999px;
   box-shadow: 
-    inset 3px 3px 6px rgba(255, 255, 255, 0.18),
-    inset -3px -3px 6px rgba(0, 0, 0, 0.7),
-    0 8px 16px rgba(59, 130, 246, 0.35);
-  border: 2px solid rgba(255, 255, 255, 0.1) !important;
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.1),
+    inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.4),
+    0 4px 8px rgba(59, 130, 246, 0.15);
+  border: 1px solid rgba(59, 130, 246, 0.2) !important;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .clay-icon-blue:hover {
   transform: translateY(-2px) scale(1.05);
   box-shadow: 
-    inset 3px 3px 6px rgba(255, 255, 255, 0.25),
-    inset -3px -3px 6px rgba(0, 0, 0, 0.8),
-    0 12px 24px rgba(59, 130, 246, 0.45);
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.15),
+    inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.5),
+    0 6px 12px rgba(59, 130, 246, 0.22);
 }
 
 .clay-icon-emerald {
   background: #0b2d1d !important;
   border-radius: 9999px;
   box-shadow: 
-    inset 3px 3px 6px rgba(255, 255, 255, 0.18),
-    inset -3px -3px 6px rgba(0, 0, 0, 0.7),
-    0 8px 16px rgba(16, 185, 129, 0.35);
-  border: 2px solid rgba(255, 255, 255, 0.1) !important;
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.1),
+    inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.4),
+    0 4px 8px rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.2) !important;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .clay-icon-emerald:hover {
   transform: translateY(-2px) scale(1.05);
   box-shadow: 
-    inset 3px 3px 6px rgba(255, 255, 255, 0.25),
-    inset -3px -3px 6px rgba(0, 0, 0, 0.8),
-    0 12px 24px rgba(16, 185, 129, 0.45);
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.15),
+    inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.5),
+    0 6px 12px rgba(16, 185, 129, 0.22);
 }
 
 .clay-icon-fuchsia {
   background: #2b0c30 !important;
   border-radius: 9999px;
   box-shadow: 
-    inset 3px 3px 6px rgba(255, 255, 255, 0.18),
-    inset -3px -3px 6px rgba(0, 0, 0, 0.7),
-    0 8px 16px rgba(217, 70, 239, 0.35);
-  border: 2px solid rgba(255, 255, 255, 0.1) !important;
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.1),
+    inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.4),
+    0 4px 8px rgba(217, 70, 239, 0.15);
+  border: 1px solid rgba(217, 70, 239, 0.2) !important;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .clay-icon-fuchsia:hover {
   transform: translateY(-2px) scale(1.05);
   box-shadow: 
-    inset 3px 3px 6px rgba(255, 255, 255, 0.25),
-    inset -3px -3px 6px rgba(0, 0, 0, 0.8),
-    0 12px 24px rgba(217, 70, 239, 0.45);
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.15),
+    inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.5),
+    0 6px 12px rgba(217, 70, 239, 0.22);
 }
 
 .clay-icon-teal {
   background: #092c28 !important;
   border-radius: 9999px;
   box-shadow: 
-    inset 3px 3px 6px rgba(255, 255, 255, 0.18),
-    inset -3px -3px 6px rgba(0, 0, 0, 0.7),
-    0 8px 16px rgba(20, 184, 166, 0.35);
-  border: 2px solid rgba(255, 255, 255, 0.1) !important;
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.1),
+    inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.4),
+    0 4px 8px rgba(20, 184, 166, 0.15);
+  border: 1px solid rgba(20, 184, 166, 0.2) !important;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .clay-icon-teal:hover {
   transform: translateY(-2px) scale(1.05);
   box-shadow: 
-    inset 3px 3px 6px rgba(255, 255, 255, 0.25),
-    inset -3px -3px 6px rgba(0, 0, 0, 0.8),
-    0 12px 24px rgba(20, 184, 166, 0.45);
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.15),
+    inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.5),
+    0 6px 12px rgba(20, 184, 166, 0.22);
 }
+
+/* Hide scrollbars but keep scrolling functionality active */
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+
+/* Custom cleaned and softened modern border & elevation styles for all pages connected to the sidebar navigation inside `#primary-main-scroll-panel` */
+
+#primary-main-scroll-panel div[class*="rounded-3xl"][class*="bg-"]:not(#pomodoro-focus-widget),
+#primary-main-scroll-panel div[class*="rounded-2xl"][class*="bg-"]:not(#pomodoro-focus-widget),
+#primary-main-scroll-panel div[class*="rounded-xl"][class*="bg-"]:not(#pomodoro-focus-widget) {
+  box-shadow: 
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.35),
+    inset -1.5px -1.5px 3px rgba(148, 163, 184, 0.08),
+    4px 6px 12px rgba(148, 163, 184, 0.04) !important;
+  border: 1px solid rgba(226, 232, 240, 0.8) !important;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark #primary-main-scroll-panel div[class*="rounded-3xl"][class*="bg-"]:not(#pomodoro-focus-widget),
+.dark #primary-main-scroll-panel div[class*="rounded-2xl"][class*="bg-"]:not(#pomodoro-focus-widget),
+.dark #primary-main-scroll-panel div[class*="rounded-xl"][class*="bg-"]:not(#pomodoro-focus-widget) {
+  box-shadow: 
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.03),
+    inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.35),
+    4px 6px 12px rgba(0, 0, 0, 0.25) !important;
+  border: 1px solid rgba(51, 65, 85, 0.4) !important;
+}
+
+/* Elegant and softened buttons in primary pages */
+#primary-main-scroll-panel button:not(#desktop-theme-toggle):not(#mobile-theme-toggle):not([class*="p-1"]):not([class*="p-2"]):not([class*="h-"]),
+#primary-main-scroll-panel a[class*="bg-indigo-600"],
+#primary-main-scroll-panel button[class*="bg-indigo-650"],
+#primary-main-scroll-panel button[class*="bg-indigo-600"],
+#primary-main-scroll-panel button[class*="bg-emerald-600"],
+#primary-main-scroll-panel button[class*="bg-rose-600"],
+#primary-main-scroll-panel button[class*="bg-amber-600"] {
+  border-radius: 14px !important;
+  font-weight: 700 !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+/* Colored buttons inside panel (like Save, Add Subject, Upgrade, etc.) */
+:not(.dark) #primary-main-scroll-panel button[class*="bg-indigo"],
+:not(.dark) #primary-main-scroll-panel button[class*="bg-emerald"],
+:not(.dark) #primary-main-scroll-panel button[class*="bg-rose"],
+:not(.dark) #primary-main-scroll-panel button[class*="bg-amber"] {
+  box-shadow: 
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.25),
+    inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.18),
+    3px 3px 8px rgba(79, 70, 229, 0.12) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+}
+
+:not(.dark) #primary-main-scroll-panel button[class*="bg-indigo"]:hover,
+:not(.dark) #primary-main-scroll-panel button[class*="bg-emerald"]:hover,
+:not(.dark) #primary-main-scroll-panel button[class*="bg-rose"]:hover,
+:not(.dark) #primary-main-scroll-panel button[class*="bg-amber"]:hover {
+  transform: translateY(-2px);
+  box-shadow: 
+    inset 2px 2px 4px rgba(255, 255, 255, 0.3),
+    inset -2px -2px 4px rgba(0, 0, 0, 0.2),
+    4px 4px 12px rgba(79, 70, 229, 0.18) !important;
+}
+
+/* White/Light buttons inside panel */
+:not(.dark) #primary-main-scroll-panel button:not([class*="bg-"]):not([class*="text-indigo"]):not([class*="p-1"]):not([class*="p-2"]) {
+  background: #ffffff !important;
+  box-shadow: 
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.4),
+    inset -1.5px -1.5px 3px rgba(148, 163, 184, 0.12),
+    2px 4px 8px rgba(148, 163, 184, 0.05) !important;
+  border: 1px solid rgba(226, 232, 240, 0.8) !important;
+}
+:not(.dark) #primary-main-scroll-panel button:not([class*="bg-"]):not([class*="text-indigo"]):not([class*="p-1"]):not([class*="p-2"]):hover {
+  transform: translateY(-1px);
+  box-shadow: 
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.4),
+    inset -1.5px -1.5px 3px rgba(148, 163, 184, 0.12),
+    4px 8px 12px rgba(148, 163, 184, 0.1) !important;
+}
+
+/* Dark mode buttons inside panel */
+.dark #primary-main-scroll-panel button[class*="bg-indigo"],
+.dark #primary-main-scroll-panel button[class*="bg-emerald"],
+.dark #primary-main-scroll-panel button[class*="bg-rose"],
+.dark #primary-main-scroll-panel button[class*="bg-amber"] {
+  box-shadow: 
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.1),
+    inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.4),
+    3px 3px 8px rgba(0, 0, 0, 0.25) !important;
+  border: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+.dark #primary-main-scroll-panel button[class*="bg-indigo"]:hover,
+.dark #primary-main-scroll-panel button[class*="bg-emerald"]:hover,
+.dark #primary-main-scroll-panel button[class*="bg-rose"]:hover,
+.dark #primary-main-scroll-panel button[class*="bg-amber"]:hover {
+  transform: translateY(-2px);
+  box-shadow: 
+    inset 2px 2px 4px rgba(255, 255, 255, 0.12),
+    inset -2px -2px 4px rgba(0, 0, 0, 0.5),
+    4px 4px 12px rgba(0, 0, 0, 0.3) !important;
+}
+
+/* Dark mode default fallback buttons */
+.dark #primary-main-scroll-panel button:not([class*="bg-"]):not([class*="text-indigo"]):not([class*="p-1"]):not([class*="p-2"]) {
+  background: #1e293b !important;
+  box-shadow: 
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.05),
+    inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.35),
+    2px 4px 8px rgba(0, 0, 0, 0.2) !important;
+  border: 1px solid rgba(255, 255, 255, 0.03) !important;
+}
+
+/* Responsive button text scaling: Automatically shrink text inside every button and tab proportionally to fit smaller screens */
+@media (max-width: 1024px) {
+  button,
+  [role="button"],
+  [type="button"],
+  .clay-btn-indigo,
+  .clay-btn-blue,
+  .clay-btn-emerald,
+  .clay-btn-white,
+  .clay-btn-dark,
+  .clay-btn-dark-pronounced {
+    font-size: 0.9rem !important;
+    padding-left: clamp(0.5rem, 1.5vw, 1rem) !important;
+    padding-right: clamp(0.5rem, 1.5vw, 1rem) !important;
+  }
+  button *,
+  [role="button"] *,
+  [type="button"] * {
+    font-size: inherit !important;
+  }
+}
+
+@media (max-width: 768px) {
+  button,
+  [role="button"],
+  [type="button"],
+  .clay-btn-indigo,
+  .clay-btn-blue,
+  .clay-btn-emerald,
+  .clay-btn-white,
+  .clay-btn-dark,
+  .clay-btn-dark-pronounced {
+    font-size: 0.8rem !important;
+    padding-left: clamp(0.4rem, 1.2vw, 0.75rem) !important;
+    padding-right: clamp(0.4rem, 1.2vw, 0.75rem) !important;
+    gap: 0.25rem !important;
+  }
+  button *,
+  [role="button"] *,
+  [type="button"] * {
+    font-size: inherit !important;
+  }
+}
+
+@media (max-width: 520px) {
+  button,
+  [role="button"],
+  [type="button"],
+  .clay-btn-indigo,
+  .clay-btn-blue,
+  .clay-btn-emerald,
+  .clay-btn-white,
+  .clay-btn-dark,
+  .clay-btn-dark-pronounced {
+    font-size: 0.72rem !important;
+    padding-left: clamp(0.3rem, 1vw, 0.5rem) !important;
+    padding-right: clamp(0.3rem, 1vw, 0.5rem) !important;
+    gap: 0.15rem !important;
+  }
+  button *,
+  [role="button"] *,
+  [type="button"] * {
+    font-size: inherit !important;
+  }
+}
+
+@media (max-width: 380px) {
+  button,
+  [role="button"],
+  [type="button"],
+  .clay-btn-indigo,
+  .clay-btn-blue,
+  .clay-btn-emerald,
+  .clay-btn-white,
+  .clay-btn-dark,
+  .clay-btn-dark-pronounced {
+    font-size: 0.65rem !important;
+    padding-left: clamp(0.2rem, 0.8vw, 0.4rem) !important;
+    padding-right: clamp(0.2rem, 0.8vw, 0.4rem) !important;
+    letter-spacing: -0.01em !important;
+    gap: 0.1rem !important;
+  }
+  button *,
+  [role="button"] *,
+  [type="button"] * {
+    font-size: inherit !important;
+  }
+}
+
+/* Global custom cursor override helper */
+.custom-cursor-active,
+.custom-cursor-active * {
+  cursor: none !important;
+}
+
+
 
 
 

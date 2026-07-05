@@ -194,9 +194,15 @@ export default function PomodoroTimer({ onAwardXp }: PomodoroTimerProps) {
 
   return (
     <div 
-      className="bg-white dark:bg-[#070b16] rounded-3xl border-2 border-white/90 dark:border-slate-850/40 p-5 space-y-4 shadow-[inset_4px_4px_8px_rgba(255,255,255,1),_inset_-4px_-4px_8px_rgba(148,163,184,0.12),_10px_10px_25px_rgba(148,163,184,0.06)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.05),_inset_-4px_-4px_8px_rgba(0,0,0,0.45),_10px_10px_25px_rgba(0,0,0,0.3)] font-sans relative overflow-hidden text-left" 
+      className={`bg-white dark:bg-[#070b16] rounded-3xl border-2 border-white/90 dark:border-slate-850/40 p-5 space-y-4 shadow-[inset_4px_4px_8px_rgba(255,255,255,1),_inset_-4px_-4px_8px_rgba(148,163,184,0.12),_10px_10px_25px_rgba(148,163,184,0.06)] dark:shadow-[inset_4px_4px_8px_rgba(255,255,255,0.05),_inset_-4px_-4px_8px_rgba(0,0,0,0.45),_10px_10px_25px_rgba(0,0,0,0.3)] font-sans relative overflow-hidden text-left transition-all duration-500 ${
+        isActive && !isPaused ? 'ring-2 ring-red-500/20 dark:ring-red-600/30 shadow-lg shadow-red-500/5' : ''
+      }`} 
       id="pomodoro-focus-widget"
     >
+      {/* Ambient pulse background for the entire card */}
+      {isActive && !isPaused && (
+        <div className="absolute inset-0 bg-gradient-to-br from-red-500/3 to-transparent dark:from-red-600/3 pointer-events-none animate-pulse" />
+      )}
       {/* Widget Header Row */}
       <div className="flex justify-between items-center pb-1">
         <div className="flex items-center space-x-2">
@@ -263,7 +269,37 @@ export default function PomodoroTimer({ onAwardXp }: PomodoroTimerProps) {
 
       {/* Circle countdown visual container */}
       <div className="flex flex-col items-center justify-center py-2 space-y-4 relative">
-        <div className="relative h-36 w-36 flex items-center justify-center">
+        <div 
+          className="relative h-36 w-36 flex items-center justify-center cursor-pointer group select-none active:scale-[0.97] transition-transform"
+          onClick={() => {
+            if (isActive && !isPaused) {
+              handlePause();
+            } else {
+              handleStart();
+            }
+          }}
+          title={isActive && !isPaused ? "Click to Pause Timer" : "Click to Start Timer"}
+        >
+          {/* Pulsing ring visual indicator ("pulse the timer back") */}
+          {isActive && !isPaused && (
+            <motion.div
+              className="absolute inset-0 rounded-full pointer-events-none -m-1.5"
+              style={{
+                borderWidth: '3.5px',
+                borderColor: sessionType === 'study' ? 'rgba(239, 68, 68, 0.35)' : 'rgba(16, 185, 129, 0.35)',
+              }}
+              animate={{
+                scale: [1, 1.12, 1],
+                opacity: [0.65, 0.1, 0.65],
+              }}
+              transition={{
+                duration: 2,
+                repeat: Infinity,
+                ease: "easeInOut"
+              }}
+            />
+          )}
+
           <svg className="w-full h-full transform -rotate-90">
             <circle
               cx="72"
@@ -291,44 +327,47 @@ export default function PomodoroTimer({ onAwardXp }: PomodoroTimerProps) {
           </svg>
 
           {/* Core digit timer display inside circle */}
-          <div className="absolute text-center leading-none">
-            <span className="text-3xl font-black font-mono tracking-tight text-slate-900 dark:text-white block">
+          <div className="absolute text-center leading-none flex flex-col items-center justify-center">
+            <span className="text-3xl font-black font-mono tracking-tight text-slate-900 dark:text-white block group-hover:text-red-500 dark:group-hover:text-red-400 transition-colors">
               {formatTime(timeLeft)}
             </span>
-            <span className="text-[9px] text-slate-400 dark:text-slate-500 uppercase tracking-widest font-extrabold mt-1 block">
-              {isActive ? (isPaused ? 'Paused' : 'Focusing') : 'Idle'}
-            </span>
+            
+            {/* Play/Pause indicator button inside circle */}
+            <button 
+              onClick={(e) => {
+                e.stopPropagation();
+                if (isActive && !isPaused) {
+                  handlePause();
+                } else {
+                  handleStart();
+                }
+              }}
+              className="mt-1.5 flex items-center justify-center gap-1 bg-slate-100/95 dark:bg-slate-900/95 hover:bg-slate-200/95 dark:hover:bg-slate-800/95 px-2.5 py-1 rounded-full border border-slate-200/60 dark:border-slate-800/60 shadow-xs transition-all hover:scale-[1.05] cursor-pointer"
+              title={isActive && !isPaused ? "Click to Pause Timer" : "Click to Start Timer"}
+            >
+              {!isActive || isPaused ? (
+                <Play className="h-2.5 w-2.5 text-red-500 dark:text-red-400 fill-current animate-pulse" />
+              ) : (
+                <Pause className="h-2.5 w-2.5 text-indigo-500 dark:text-indigo-400 fill-current" />
+              )}
+              <span className="text-[9px] text-slate-500 dark:text-slate-400 uppercase tracking-widest font-extrabold block">
+                {isActive ? (isPaused ? 'Resume' : 'Pause') : 'Start'}
+              </span>
+            </button>
           </div>
         </div>
+      </div>
 
-        {/* Interactive action controls */}
-        <div className="flex items-center justify-center space-x-3 w-full">
-          {!isActive || isPaused ? (
-            <button
-              onClick={handleStart}
-              className="px-6 py-2 text-white rounded-xl text-xs font-bold transition flex items-center space-x-1.5 cursor-pointer scale-100 hover:scale-[1.02] clay-btn-rose border-0"
-            >
-              <Play className="h-3.5 w-3.5 fill-current" />
-              <span>{isPaused ? 'Resume Session' : 'Start Focus Clock'}</span>
-            </button>
-          ) : (
-            <button
-              onClick={handlePause}
-              className="px-6 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition flex items-center space-x-1.5 cursor-pointer scale-100 hover:scale-[1.02] shadow-[inset_2px_2px_4px_rgba(255,255,255,0.25),_inset_-2px_-2px_4px_rgba(0,0,0,0.3)] border border-white/10"
-            >
-              <Pause className="h-3.5 w-3.5 fill-current" />
-              <span>Pause Timer</span>
-            </button>
-          )}
-
-          <button
-            onClick={handleReset}
-            className="p-2 text-slate-650 dark:text-slate-350 hover:text-slate-900 dark:hover:text-slate-100 rounded-xl bg-slate-150/80 dark:bg-slate-900 border border-slate-205 dark:border-slate-800 transition cursor-pointer shadow-[inset_1.5px_1.5px_3px_rgba(255,255,255,1),_inset_-1.5px_-1.5px_3px_rgba(0,0,0,0.05)] hover:shadow-md"
-            title="Reset Current Clock"
-          >
-            <RotateCcw className="h-4 w-4" />
-          </button>
-        </div>
+      {/* Interactive action controls */}
+      <div className="flex items-center justify-center space-x-3 w-full">
+        <button
+          onClick={handleReset}
+          className="px-4 py-2 bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 cursor-pointer scale-100 hover:scale-[1.02] border border-slate-200 dark:border-slate-800 shadow-xs hover:shadow-md"
+          title="Reset Current Clock"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          <span>Reset Timer</span>
+        </button>
       </div>
 
       {/* Notifications / Live Coaching hints overlay inside the card frame */}

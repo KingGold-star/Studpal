@@ -20,5 +20,10 @@ service cloud.firestore {
     match /referrals_ledger/{ledgerId} {
       allow read, write: if true;
     }
+
+    // Secure email queue collection (server-only via admin SDK, completely blocked on client-side)
+    match /email_queue/{emailId} {
+      allow read, write: if false;
+    }
   }
 }
