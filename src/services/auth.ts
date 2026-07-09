@@ -7,9 +7,25 @@ import {
   sendPasswordResetEmail,
   signOut,
   onAuthStateChanged,
+  verifyPasswordResetCode as firebaseVerifyCode,
+  confirmPasswordReset as firebaseConfirmReset,
   User,
   UserCredential
 } from 'firebase/auth';
+
+/**
+ * Verify a password reset code.
+ */
+export const verifyResetCode = (code: string): Promise<string> => {
+  return firebaseVerifyCode(auth, code);
+};
+
+/**
+ * Confirm a password reset.
+ */
+export const confirmResetPassword = (code: string, newPass: string): Promise<void> => {
+  return firebaseConfirmReset(auth, code, newPass);
+};
 
 /**
  * Sign in a user with an email and password.

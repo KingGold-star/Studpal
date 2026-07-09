@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Subject, Topic, StudyPlanItem, Quiz, QuizQuestion, UserProfile } from '../types';
+import { analyticsService } from '../services/analytics';
 import {
   Sparkles,
   Loader2,
@@ -526,6 +527,7 @@ export default function AICurriculum({
       const data = await res.json();
       if (data.subjects) {
         setGeneratedCv(data.subjects);
+        analyticsService.logEvent('study_plan_generated', { goal: cvGoalInput });
       } else {
         alert('Could not compile subjects structure. Please try a different query description.');
       }
@@ -566,6 +568,7 @@ export default function AICurriculum({
 
     onImportSubjects(formattedSubjects);
     onAwardXp(0, 'Imported and mapped a complete customized syllabus curriculum!');
+    analyticsService.logEvent('study_plan_imported', { num_subjects: formattedSubjects.length });
     alert('Dynamic AI syllabus has been imported successfully! Access them in the Subjects pane.');
     setGeneratedCv(null);
     setCvGoalInput('');
@@ -812,6 +815,12 @@ export default function AICurriculum({
     };
 
     setActiveQuiz(generatedQuiz);
+    analyticsService.logEvent('quiz_started', {
+      subject_name: focusSubject?.name || 'General Course',
+      topic_name: focusTopic.name,
+      difficulty: quizDifficulty,
+      mode: autoStartMode || 'untimed'
+    });
   };
 
   const handleSelectAnswer = (qId: string, val: string) => {
@@ -835,6 +844,22 @@ export default function AICurriculum({
 
     // Calculate score percentage
     const percent = Math.round((correct / total) * 100);
+
+    analyticsService.logEvent('quiz_completed', {
+      subject_name: quizSubject?.name || activeQuiz.subjectName || 'General Course',
+      topic_name: quizTopic?.name || activeQuiz.topicName || 'General',
+      difficulty: quizDifficulty,
+      mode: quizMode,
+      score_correct: correct,
+      score_total: total,
+      score_percentage: percent
+    });
+
+    analyticsService.logEvent('quiz_score_submitted', {
+      subject_name: quizSubject?.name || activeQuiz.subjectName || 'General Course',
+      topic_name: quizTopic?.name || activeQuiz.topicName || 'General',
+      score_percentage: percent
+    });
 
     // Award XP
     onAwardXp(0, `Achieved score of ${percent}% on "${activeQuiz.topicName}" Quiz!`);

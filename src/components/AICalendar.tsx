@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Subject, Topic, StudyPlanItem } from '../types';
+import { analyticsService } from '../services/analytics';
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -49,6 +50,9 @@ export default function AICalendar({
   };
 
   // --- Browser and System Alert Notification Center States ---
+  const [isCalendarSynced, setIsCalendarSynced] = useState(() => {
+    return localStorage.getItem('calendar_sync_enabled') === 'true';
+  });
   const [notificationStatus, setNotificationStatus] = useState<string>('default');
   const [isChimeMuted, setIsChimeMuted] = useState(false);
   const [activeAlarms, setActiveAlarms] = useState<{
@@ -570,6 +574,29 @@ export default function AICalendar({
                   className="px-2.5 py-1.5 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-850 text-slate-700 dark:text-slate-300 rounded-lg text-[10.5px] font-bold hover:bg-slate-50 transition cursor-pointer flex-1 text-center"
                 >
                   Test Alarm (4s timer)
+                </button>
+              </div>
+
+              {/* Calendar Sync Toggle */}
+              <div className="pt-2.5 border-t border-slate-200/60 dark:border-slate-800/85 flex items-center justify-between">
+                <span className="text-[10.5px] text-slate-600 dark:text-slate-450 font-medium">Google / Outlook Sync</span>
+                <button
+                  onClick={() => {
+                    const nextState = !isCalendarSynced;
+                    setIsCalendarSynced(nextState);
+                    localStorage.setItem('calendar_sync_enabled', nextState ? 'true' : 'false');
+                    if (nextState) {
+                      analyticsService.logEvent('calendar_sync_enabled', { provider: 'Google Calendar' });
+                      alert('Calendar synchronization enabled! New events will automatically export to your external calendar feed.');
+                    }
+                  }}
+                  className={`px-3 py-1 rounded-lg text-[10px] font-bold transition select-none cursor-pointer border ${
+                    isCalendarSynced
+                      ? 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-400 dark:border-indigo-900/60'
+                      : 'bg-white text-slate-600 border-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:border-slate-800'
+                  }`}
+                >
+                  {isCalendarSynced ? 'Synced ✓' : 'Sync Calendar'}
                 </button>
               </div>
             </div>

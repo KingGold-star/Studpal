@@ -26,11 +26,23 @@ import {
   VolumeX,
   Wand2,
   Mail,
+  Smartphone,
+  Globe,
+  Camera,
+  Check,
+  ChevronDown,
+  Edit3,
+  Sun,
+  Moon,
+  Users2,
+  Eye,
+  Key,
 } from 'lucide-react';
 import { UserProfile } from '../types';
 
 interface SettingsPanelProps {
   user: UserProfile;
+  authRole?: 'student' | 'parent' | 'school' | null;
   onUpdateUser: (updatedFields: Partial<UserProfile>) => void;
   darkMode: boolean;
   onToggleDarkMode: (val: boolean) => void;
@@ -40,6 +52,7 @@ interface SettingsPanelProps {
 
 export default function SettingsPanel({
   user,
+  authRole,
   onUpdateUser,
   darkMode,
   onToggleDarkMode,
@@ -53,6 +66,73 @@ export default function SettingsPanel({
     user.lastName ? `${user.firstName} ${user.lastName}` : user.firstName
   );
   const [editedEmail, setEditedEmail] = useState<string>(user.email);
+
+  // ==========================================
+  // PARENT SETTINGS SPECIFIC STATES
+  // ==========================================
+  const [isEditingParentProfile, setIsEditingParentProfile] = useState<boolean>(false);
+  const [parentName, setParentName] = useState<string>(
+    user.lastName ? `${user.firstName} ${user.lastName}` : (user.firstName || 'Mrs. Adeyemi Bolanle')
+  );
+  const [parentPhone, setParentPhone] = useState<string>(user.whatsAppNumber || '+234 801 234 5678');
+  const [parentEmail, setParentEmail] = useState<string>(user.email || 'bolanle.adeyemi@email.com');
+  const [parentAvatar, setParentAvatar] = useState<string>('https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=256');
+
+  // Sync state if user prop changes for parent too
+  useEffect(() => {
+    if (authRole === 'parent') {
+      setParentName(user.lastName ? `${user.firstName} ${user.lastName}` : user.firstName || 'Mrs. Adeyemi Bolanle');
+      setParentEmail(user.email);
+      if (user.whatsAppNumber) {
+        setParentPhone(user.whatsAppNumber);
+      }
+    }
+  }, [user, authRole]);
+
+  // Children list starting with seed data from the user request
+  const [childrenList, setChildrenList] = useState([
+    { id: '1', name: 'Tosin Adeyemi', email: 'tosin.adeyemi@studpal.com', age: 15, class: 'SS 2', status: 'Active', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=256' },
+    { id: '2', name: 'Temi Adeyemi', email: 'temi.adeyemi@studpal.com', age: 12, class: 'JSS 1', status: 'Active', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=256' },
+    { id: '3', name: 'Dami Adeyemi', email: 'dami.adeyemi@studpal.com', age: 9, class: 'Primary 4', status: 'Active', avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&q=80&w=256' }
+  ]);
+
+  // Form for adding a child
+  const [isAddingChild, setIsAddingChild] = useState<boolean>(false);
+  const [newChildName, setNewChildName] = useState<string>('');
+  const [newChildEmail, setNewChildEmail] = useState<string>('');
+  const [newChildAge, setNewChildAge] = useState<string>('');
+  const [newChildClass, setNewChildClass] = useState<string>('JSS 1');
+
+  // Selected child for detailed interactive report/edit
+  const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
+  const [editingChildId, setEditingChildId] = useState<string | null>(null);
+  const [editChildName, setEditChildName] = useState<string>('');
+  const [editChildEmail, setEditChildEmail] = useState<string>('');
+  const [editChildAge, setEditChildAge] = useState<string>('');
+  const [editChildClass, setEditChildClass] = useState<string>('');
+  const [editChildStatus, setEditChildStatus] = useState<string>('Active');
+
+  // Parent Notification Preferences states
+  const [emailNotifsEnabled, setEmailNotifsEnabled] = useState<boolean>(true);
+  const [smsNotifsEnabled, setSmsNotifsEnabled] = useState<boolean>(true);
+  const [pushNotifsEnabled, setPushNotifsEnabled] = useState<boolean>(true);
+  const [weeklySummaryDay, setWeeklySummaryDay] = useState<string>('Every Sunday');
+
+  // Privacy & Security
+  const [isChangingPassword, setIsChangingPassword] = useState<boolean>(false);
+  const [currentPassword, setCurrentPassword] = useState<string>('');
+  const [newPassword, setNewPassword] = useState<string>('');
+  const [confirmPassword, setConfirmPassword] = useState<string>('');
+  const [twoFactorAuth, setTwoFactorAuth] = useState<boolean>(true);
+  const [isEditingPrivacySettings, setIsEditingPrivacySettings] = useState<boolean>(false);
+  const [profileVisibility, setProfileVisibility] = useState<string>('private');
+
+  // App preferences
+  const [languageSelected, setLanguageSelected] = useState<string>('English');
+  const [timezoneSelected, setTimezoneSelected] = useState<string>('(GMT+1) Lagos');
+
+  // Inline Toast Message State
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Sync state if user prop changes
   useEffect(() => {
@@ -106,6 +186,93 @@ export default function SettingsPanel({
   const [focusEnable, setFocusEnable] = useState<boolean>(true);
   const [focusAuto, setFocusAuto] = useState<boolean>(true);
 
+  // ==========================================
+  // PARENT SETTINGS HELPER FUNCTIONS
+  // ==========================================
+  const triggerToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage(null);
+    }, 4000);
+  };
+
+  const handleSaveAllChanges = () => {
+    const parts = parentName.trim().split(' ');
+    const firstName = parts[0] || 'Bolanle';
+    const lastName = parts.slice(1).join(' ') || 'Adeyemi';
+    onUpdateUser({
+      firstName,
+      lastName,
+      email: parentEmail,
+      whatsAppNumber: parentPhone
+    });
+    triggerToast("✨ Parent Settings and profile information saved successfully!");
+    onAwardXp(15, "Configured customized parent settings and synced children profiles");
+  };
+
+  const handleAddChildSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newChildName.trim() || !newChildEmail.trim()) {
+      triggerToast("⚠️ Please enter a name and email for your child.");
+      return;
+    }
+    const newId = (childrenList.length + 1).toString();
+    const newChild = {
+      id: newId,
+      name: newChildName,
+      email: newChildEmail,
+      age: Number(newChildAge) || 12,
+      class: newChildClass,
+      status: 'Active',
+      avatar: `https://api.dicebear.com/7.x/adventurer/svg?seed=${newChildName.replace(/\s+/g, '')}&backgroundColor=b6e3f4`
+    };
+    setChildrenList([...childrenList, newChild]);
+    setNewChildName('');
+    setNewChildEmail('');
+    setNewChildAge('');
+    setIsAddingChild(false);
+    triggerToast(`🎉 Successfully added child: ${newChildName}!`);
+    onAwardXp(10, `Added new child profile: ${newChildName} to parent monitor list`);
+  };
+
+  const handleSaveChildEditSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editChildName.trim()) {
+      triggerToast("⚠️ Child name cannot be empty.");
+      return;
+    }
+    setChildrenList(childrenList.map(c => c.id === editingChildId ? {
+      ...c,
+      name: editChildName,
+      email: editChildEmail,
+      age: Number(editChildAge) || c.age,
+      class: editChildClass,
+      status: editChildStatus
+    } : c));
+    setEditingChildId(null);
+    triggerToast(`✏️ Updated child profile: ${editChildName}`);
+  };
+
+  const handleDeleteChildClick = (id: string, name: string) => {
+    setChildrenList(childrenList.filter(c => c.id !== id));
+    if (selectedChildId === id) setSelectedChildId(null);
+    if (editingChildId === id) setEditingChildId(null);
+    triggerToast(`🗑️ Removed child profile: ${name}`);
+  };
+
+  const handleAvatarPhotoChange = () => {
+    const headshots = [
+      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=256',
+      'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=256',
+      'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&q=80&w=256',
+      'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=256'
+    ];
+    const currentIndex = headshots.indexOf(parentAvatar);
+    const nextIndex = (currentIndex + 1) % headshots.length;
+    setParentAvatar(headshots[nextIndex]);
+    triggerToast("📸 Profile avatar photo changed!");
+  };
+
   // Handle Edit profile state saving
   const handleSaveProfile = () => {
     const parts = editedName.trim().split(' ');
@@ -132,6 +299,815 @@ export default function SettingsPanel({
     { id: 'subscription', label: 'Subscription', icon: CreditCard },
     { id: 'email-preferences', label: 'Email Preferences', icon: Mail },
   ];
+
+  if (authRole === 'parent') {
+    return (
+      <div className="space-y-6 text-left font-sans select-none" id="parent-settings-stage-wrapper">
+        {/* Toast Notification Banner */}
+        <AnimatePresence>
+          {toastMessage && (
+            <motion.div
+              initial={{ opacity: 0, y: 50, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 20, scale: 0.9 }}
+              className="fixed bottom-6 right-6 z-50 bg-[#1E1B4B] text-white py-3 px-5 rounded-2xl shadow-xl border border-indigo-500/30 flex items-center space-x-3 text-xs font-bold"
+            >
+              <Sparkles className="h-4 w-4 text-amber-400 animate-spin" />
+              <span>{toastMessage}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Settings Header Title */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 border-b border-slate-100 dark:border-slate-800">
+          <div>
+            <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+              Parent Settings
+            </h1>
+            <p className="text-sm text-slate-500 mt-1 font-semibold">
+              Manage your account, children, notifications and privacy preferences.
+            </p>
+          </div>
+          <button
+            onClick={handleSaveAllChanges}
+            className="px-5 py-2.5 bg-[#4f46e5] hover:bg-[#4338ca] text-white font-bold text-xs rounded-xl transition flex items-center space-x-2 shadow-sm shadow-indigo-600/25 border-0 cursor-pointer"
+          >
+            <Check className="h-4 w-4 text-white font-bold" />
+            <span>Save Changes</span>
+          </button>
+        </div>
+
+        {/* Profile Information Card */}
+        <div className="bg-white dark:bg-[#0B0F19] border border-slate-100 dark:border-slate-800/60 p-6 rounded-[24px] shadow-xs space-y-6 clay-card-white">
+          <div className="flex justify-between items-center">
+            <div className="flex items-center space-x-3.5">
+              <div className="h-10 w-10 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-650 dark:text-indigo-400 flex items-center justify-center font-bold">
+                <User className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="font-black text-[15px] text-slate-900 dark:text-white">Profile Information</h3>
+                <p className="text-xs text-slate-400 mt-0.5">Update your personal information and account details.</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setIsEditingParentProfile(!isEditingParentProfile)}
+              className="px-4 py-1.5 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl hover:bg-slate-50 dark:hover:bg-slate-900 flex items-center space-x-1.5 transition cursor-pointer bg-white dark:bg-transparent"
+            >
+              <Edit3 className="h-3.5 w-3.5" />
+              <span>{isEditingParentProfile ? "Cancel" : "Edit Profile"}</span>
+            </button>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-8 pt-2">
+            {/* Avatar Image container */}
+            <div className="relative">
+              <div className="w-24 h-24 rounded-full border-4 border-slate-50 dark:border-slate-800 shadow-md overflow-hidden bg-slate-50">
+                <img
+                  src={parentAvatar}
+                  alt="Parent avatar"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <button
+                onClick={handleAvatarPhotoChange}
+                className="absolute bottom-0 right-0 p-2 bg-[#4f46e5] text-white rounded-full shadow-lg border-2 border-white dark:border-slate-800 hover:bg-[#4338ca] transition cursor-pointer flex items-center justify-center"
+                title="Change photo"
+              >
+                <Camera className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            {/* Profile Fields Grid */}
+            <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-y-5 gap-x-8 text-xs text-left">
+              <div>
+                <span className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Full Name</span>
+                {isEditingParentProfile ? (
+                  <input
+                    type="text"
+                    value={parentName}
+                    onChange={(e) => setParentName(e.target.value)}
+                    className="w-full text-xs font-bold p-2.5 rounded-xl border dark:border-slate-800 bg-slate-50 dark:bg-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                  />
+                ) : (
+                  <span className="font-bold text-slate-800 dark:text-slate-200 text-sm block py-1">{parentName}</span>
+                )}
+              </div>
+
+              <div>
+                <span className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Phone Number</span>
+                {isEditingParentProfile ? (
+                  <input
+                    type="text"
+                    value={parentPhone}
+                    onChange={(e) => setParentPhone(e.target.value)}
+                    className="w-full text-xs font-bold p-2.5 rounded-xl border dark:border-slate-800 bg-slate-50 dark:bg-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                  />
+                ) : (
+                  <span className="font-bold text-slate-800 dark:text-slate-200 text-sm block py-1">{parentPhone}</span>
+                )}
+              </div>
+
+              <div>
+                <span className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Email Address</span>
+                {isEditingParentProfile ? (
+                  <input
+                    type="email"
+                    value={parentEmail}
+                    onChange={(e) => setParentEmail(e.target.value)}
+                    className="w-full text-xs font-bold p-2.5 rounded-xl border dark:border-slate-800 bg-slate-50 dark:bg-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                  />
+                ) : (
+                  <span className="font-bold text-slate-850 dark:text-slate-200 text-sm block py-1">{parentEmail}</span>
+                )}
+              </div>
+
+              <div>
+                <span className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Account Type</span>
+                <div className="mt-1">
+                  <span className="inline-block py-1 px-3.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 text-xs font-bold border border-emerald-100/10">
+                    Parent Account
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Save Edit profile button if editing */}
+          {isEditingParentProfile && (
+            <div className="flex justify-end pt-2">
+              <button
+                onClick={() => {
+                  setIsEditingParentProfile(false);
+                  triggerToast("✏️ Updated Profile details locally. Click 'Save Changes' on top to sync.");
+                }}
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition border-0 cursor-pointer"
+              >
+                Confirm Local Changes
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* My Children Card */}
+        <div className="bg-white dark:bg-[#0B0F19] border border-slate-100 dark:border-slate-800/60 p-6 rounded-[24px] shadow-xs space-y-6 clay-card-white">
+          <div className="flex justify-between items-center">
+            <div className="flex items-center space-x-3.5">
+              <div className="h-10 w-10 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
+                <Users2 className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="font-black text-[15px] text-slate-900 dark:text-white">My Children</h3>
+                <p className="text-xs text-slate-400 mt-0.5">Manage your children's accounts and settings.</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setIsAddingChild(!isAddingChild)}
+              className="px-4 py-1.5 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl hover:bg-slate-50 dark:hover:bg-slate-900 flex items-center space-x-1.5 transition cursor-pointer bg-white dark:bg-transparent"
+            >
+              <Plus className="h-4 w-4" />
+              <span>{isAddingChild ? "Cancel" : "Add Child"}</span>
+            </button>
+          </div>
+
+          {/* Form to Add Child */}
+          <AnimatePresence>
+            {isAddingChild && (
+              <motion.form
+                onSubmit={handleAddChildSubmit}
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="overflow-hidden border border-slate-100 dark:border-slate-850 bg-slate-50/50 dark:bg-slate-950/20 p-5 rounded-2xl text-xs space-y-4"
+              >
+                <h4 className="font-bold text-slate-800 dark:text-slate-200">Register New Child Student</h4>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-400 mb-1 text-left">Child Name</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Tosin Adeyemi"
+                      value={newChildName}
+                      onChange={(e) => setNewChildName(e.target.value)}
+                      className="w-full p-2.5 rounded-xl border dark:border-slate-800 bg-white dark:bg-slate-900 dark:text-white font-semibold outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-400 mb-1 text-left">StudPal Student Email</label>
+                    <input
+                      type="email"
+                      required
+                      placeholder="tosin.adeyemi@studpal.com"
+                      value={newChildEmail}
+                      onChange={(e) => setNewChildEmail(e.target.value)}
+                      className="w-full p-2.5 rounded-xl border dark:border-slate-800 bg-white dark:bg-slate-900 dark:text-white font-semibold outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-400 mb-1 text-left">Age</label>
+                    <input
+                      type="number"
+                      required
+                      placeholder="15"
+                      value={newChildAge}
+                      onChange={(e) => setNewChildAge(e.target.value)}
+                      className="w-full p-2.5 rounded-xl border dark:border-slate-800 bg-white dark:bg-slate-900 dark:text-white font-semibold outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-400 mb-1 text-left">Academic Class</label>
+                    <select
+                      value={newChildClass}
+                      onChange={(e) => setNewChildClass(e.target.value)}
+                      className="w-full p-2.5 rounded-xl border dark:border-slate-800 bg-white dark:bg-slate-900 dark:text-white font-semibold outline-none"
+                    >
+                      <option value="Primary 4">Primary 4</option>
+                      <option value="Primary 5">Primary 5</option>
+                      <option value="Primary 6">Primary 6</option>
+                      <option value="JSS 1">JSS 1</option>
+                      <option value="JSS 2">JSS 2</option>
+                      <option value="JSS 3">JSS 3</option>
+                      <option value="SSS 1">SSS 1</option>
+                      <option value="SS 2">SS 2</option>
+                      <option value="SS 3">SS 3</option>
+                      <option value="University">University</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="flex justify-end space-x-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsAddingChild(false)}
+                    className="px-4 py-2 border border-slate-200 dark:border-slate-750 rounded-xl text-slate-600 dark:text-slate-350 font-bold transition cursor-pointer bg-white dark:bg-transparent"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-[#4f46e5] hover:bg-[#4338ca] text-white font-bold rounded-xl shadow-sm transition border-0 cursor-pointer"
+                  >
+                    Register & Bind
+                  </button>
+                </div>
+              </motion.form>
+            )}
+          </AnimatePresence>
+
+          {/* Children list items aligned in columns like in the image */}
+          <div className="divide-y divide-slate-100 dark:divide-slate-800/60">
+            {childrenList.map((child) => {
+              const isEditingThisChild = editingChildId === child.id;
+              const isSelectedThisChild = selectedChildId === child.id;
+
+              return (
+                <div key={child.id} className="py-4 first:pt-1 last:pb-1">
+                  {isEditingThisChild ? (
+                    <form onSubmit={handleSaveChildEditSubmit} className="space-y-4 text-xs text-left p-4 rounded-2xl bg-slate-50 dark:bg-slate-900">
+                      <h4 className="font-bold text-slate-700 dark:text-slate-350">Edit Profile for {child.name}</h4>
+                      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                        <div className="md:col-span-2">
+                          <label className="block text-[10px] font-bold text-slate-400 mb-1">Name</label>
+                          <input
+                            type="text"
+                            required
+                            value={editChildName}
+                            onChange={(e) => setEditChildName(e.target.value)}
+                            className="w-full p-2.5 rounded-xl border dark:border-slate-855 bg-white dark:bg-slate-900 dark:text-white font-bold outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-400 mb-1">Age</label>
+                          <input
+                            type="number"
+                            required
+                            value={editChildAge}
+                            onChange={(e) => setEditChildAge(e.target.value)}
+                            className="w-full p-2.5 rounded-xl border dark:border-slate-855 bg-white dark:bg-slate-900 dark:text-white font-bold outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-400 mb-1">Class</label>
+                          <input
+                            type="text"
+                            required
+                            value={editChildClass}
+                            onChange={(e) => setEditChildClass(e.target.value)}
+                            className="w-full p-2.5 rounded-xl border dark:border-slate-855 bg-white dark:bg-slate-900 dark:text-white font-bold outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-400 mb-1">Status</label>
+                          <select
+                            value={editChildStatus}
+                            onChange={(e) => setEditChildStatus(e.target.value)}
+                            className="w-full p-2.5 rounded-xl border dark:border-slate-855 bg-white dark:bg-slate-900 dark:text-white font-bold outline-none cursor-pointer"
+                          >
+                            <option value="Active">Active</option>
+                            <option value="Suspended">Suspended</option>
+                            <option value="Holiday Mode">Holiday Mode</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div className="flex justify-between items-center pt-2">
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteChildClick(child.id, child.name)}
+                          className="text-rose-600 hover:underline font-bold bg-transparent border-0 cursor-pointer text-xs"
+                        >
+                          Unbind Child Account
+                        </button>
+                        <div className="flex space-x-2">
+                          <button
+                            type="button"
+                            onClick={() => setEditingChildId(null)}
+                            className="px-3.5 py-1.5 border border-slate-200 dark:border-slate-750 rounded-xl text-slate-600 dark:text-slate-350 font-bold cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="submit"
+                            className="px-3.5 py-1.5 bg-[#4f46e5] hover:bg-[#4338ca] text-white font-bold rounded-xl shadow-sm border-0 cursor-pointer"
+                          >
+                            Save Profile
+                          </button>
+                        </div>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-4 py-2">
+                      {/* Avatar, Name & Email */}
+                      <div
+                        className="col-span-12 md:col-span-4 flex items-center space-x-3.5 cursor-pointer"
+                        onClick={() => setSelectedChildId(isSelectedThisChild ? null : child.id)}
+                      >
+                        <img
+                          src={child.avatar}
+                          alt={child.name}
+                          className="w-11 h-11 rounded-full object-cover bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 shadow-xs"
+                        />
+                        <div className="text-left">
+                          <h4 className="font-bold text-slate-900 dark:text-white text-sm">{child.name}</h4>
+                          <p className="text-xs text-slate-400 mt-0.5">{child.email}</p>
+                        </div>
+                      </div>
+
+                      {/* Age */}
+                      <div className="col-span-3 md:col-span-2 text-left">
+                        <span className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Age</span>
+                        <span className="font-bold text-slate-800 dark:text-slate-200 text-[13px]">{child.age} years</span>
+                      </div>
+
+                      {/* Class */}
+                      <div className="col-span-3 md:col-span-2 text-left">
+                        <span className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Class</span>
+                        <span className="font-bold text-slate-800 dark:text-slate-200 text-[13px]">{child.class}</span>
+                      </div>
+
+                      {/* Status */}
+                      <div className="col-span-3 md:col-span-2 text-left">
+                        <span className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Status</span>
+                        <span className="inline-block px-2.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold border border-emerald-100/10 mt-0.5">
+                          {child.status}
+                        </span>
+                      </div>
+
+                      {/* Expand / Edit Actions */}
+                      <div className="col-span-3 md:col-span-2 flex items-center justify-end space-x-3.5">
+                        <button
+                          onClick={() => {
+                            setEditingChildId(child.id);
+                            setEditChildName(child.name);
+                            setEditChildEmail(child.email);
+                            setEditChildAge(child.age.toString());
+                            setEditChildClass(child.class);
+                            setEditChildStatus(child.status);
+                          }}
+                          className="p-1.5 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 bg-transparent border-0 cursor-pointer"
+                          title="Edit details"
+                        >
+                          <Edit3 className="h-4 w-4" />
+                        </button>
+                        <ChevronRight
+                          className={`h-5 w-5 text-slate-400 transform transition duration-150 cursor-pointer ${
+                            isSelectedThisChild ? 'rotate-90 text-indigo-500' : ''
+                          }`}
+                          onClick={() => setSelectedChildId(isSelectedThisChild ? null : child.id)}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Expanded child detail stats report */}
+                  <AnimatePresence>
+                    {isSelectedThisChild && !isEditingThisChild && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="overflow-hidden mt-3 pt-3 border-t border-slate-100 dark:border-slate-850 text-xs"
+                      >
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          <div className="p-3 rounded-xl bg-slate-50/50 dark:bg-slate-900/30 border border-slate-100/20">
+                            <span className="text-slate-400 block font-semibold mb-1">Weekly Study Commitment</span>
+                            <span className="text-sm font-black text-slate-800 dark:text-slate-200">12.5 Hours Complete</span>
+                            <div className="w-full bg-slate-200 dark:bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                              <div className="bg-emerald-500 h-full rounded-full" style={{ width: '84%' }} />
+                            </div>
+                          </div>
+                          <div className="p-3 rounded-xl bg-slate-50/50 dark:bg-slate-900/30 border border-slate-100/20">
+                            <span className="text-slate-400 block font-semibold mb-1">Average Mastery Level</span>
+                            <span className="text-sm font-black text-slate-800 dark:text-slate-200">88% (Excellent)</span>
+                            <div className="w-full bg-slate-200 dark:bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                              <div className="bg-indigo-600 h-full rounded-full" style={{ width: '88%' }} />
+                            </div>
+                          </div>
+                          <div className="p-3 rounded-xl bg-slate-50/50 dark:bg-slate-900/30 border border-slate-100/20">
+                            <span className="text-slate-400 block font-semibold mb-1">Active Study Streak</span>
+                            <span className="text-sm font-black text-slate-800 dark:text-slate-200">7 Consecutive Days 🔥</span>
+                            <div className="w-full bg-slate-200 dark:bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                              <div className="bg-amber-500 h-full rounded-full" style={{ width: '100%' }} />
+                            </div>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Notification Preferences Card */}
+        <div className="bg-white dark:bg-[#0B0F19] border border-slate-100 dark:border-slate-800/60 p-6 rounded-[24px] shadow-xs space-y-6 clay-card-white">
+          <div className="flex items-center space-x-3.5">
+            <div className="h-10 w-10 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
+              <Bell className="h-5 w-5" />
+            </div>
+            <div className="text-left">
+              <h3 className="font-black text-[15px] text-slate-900 dark:text-white">Notification Preferences</h3>
+              <p className="text-xs text-slate-400 mt-0.5">Choose how and when you want to be notified.</p>
+            </div>
+          </div>
+
+          <div className="divide-y divide-slate-100 dark:divide-slate-800/50">
+            {/* Email Notifications */}
+            <div className="flex items-center justify-between py-4 first:pt-1">
+              <div className="flex items-center space-x-3.5 text-xs text-left">
+                <div className="h-10 w-10 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 text-indigo-600 flex items-center justify-center shrink-0">
+                  <Mail className="h-5 w-5" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-slate-800 dark:text-slate-200 text-sm">Email Notifications</h4>
+                  <p className="text-slate-400 font-medium mt-0.5">Receive progress updates and important alerts via email.</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setEmailNotifsEnabled(!emailNotifsEnabled)}
+                className={`w-11 h-6 rounded-full p-0.5 transition-colors duration-200 outline-none cursor-pointer border-0 shrink-0 ${
+                  emailNotifsEnabled ? 'bg-[#4f46e5] shadow-sm' : 'bg-slate-200 dark:bg-slate-800'
+                }`}
+              >
+                <div
+                  className={`bg-white w-5 h-5 rounded-full shadow-md transform duration-200 ${
+                    emailNotifsEnabled ? 'translate-x-[20px]' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {/* SMS Notifications */}
+            <div className="flex items-center justify-between py-4">
+              <div className="flex items-center space-x-3.5 text-xs text-left">
+                <div className="h-10 w-10 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 text-blue-600 flex items-center justify-center shrink-0">
+                  <Smartphone className="h-5 w-5" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-slate-800 dark:text-slate-200 text-sm">SMS Notifications</h4>
+                  <p className="text-slate-400 font-medium mt-0.5">Receive important alerts via SMS.</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSmsNotifsEnabled(!smsNotifsEnabled)}
+                className={`w-11 h-6 rounded-full p-0.5 transition-colors duration-200 outline-none cursor-pointer border-0 shrink-0 ${
+                  smsNotifsEnabled ? 'bg-[#4f46e5] shadow-sm' : 'bg-slate-200 dark:bg-slate-800'
+                }`}
+              >
+                <div
+                  className={`bg-white w-5 h-5 rounded-full shadow-md transform duration-200 ${
+                    smsNotifsEnabled ? 'translate-x-[20px]' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {/* Push Notifications */}
+            <div className="flex items-center justify-between py-4">
+              <div className="flex items-center space-x-3.5 text-xs text-left">
+                <div className="h-10 w-10 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 text-indigo-500 flex items-center justify-center shrink-0">
+                  <MessageSquare className="h-5 w-5" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-slate-800 dark:text-slate-200 text-sm">Push Notifications</h4>
+                  <p className="text-slate-400 font-medium mt-0.5">Receive push notifications on your device.</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setPushNotifsEnabled(!pushNotifsEnabled)}
+                className={`w-11 h-6 rounded-full p-0.5 transition-colors duration-200 outline-none cursor-pointer border-0 shrink-0 ${
+                  pushNotifsEnabled ? 'bg-[#4f46e5] shadow-sm' : 'bg-slate-200 dark:bg-slate-800'
+                }`}
+              >
+                <div
+                  className={`bg-white w-5 h-5 rounded-full shadow-md transform duration-200 ${
+                    pushNotifsEnabled ? 'translate-x-[20px]' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {/* Weekly Summary Report dropdown selector */}
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between py-4 last:pb-1 gap-3">
+              <div className="flex items-center space-x-3.5 text-xs text-left">
+                <div className="h-10 w-10 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 text-indigo-650 flex items-center justify-center shrink-0">
+                  <Clock className="h-5 w-5" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-slate-800 dark:text-slate-200 text-sm">Weekly Summary Report</h4>
+                  <p className="text-slate-400 font-medium mt-0.5">Get a weekly summary of your children's progress.</p>
+                </div>
+              </div>
+
+              <div className="relative shrink-0 w-full sm:w-48">
+                <select
+                  value={weeklySummaryDay}
+                  onChange={(e) => {
+                    setWeeklySummaryDay(e.target.value);
+                    triggerToast(`📅 Summary reports scheduled for: ${e.target.value}`);
+                  }}
+                  className="w-full sm:w-48 text-xs font-bold p-2.5 pr-8 rounded-xl border dark:border-slate-800 bg-white dark:bg-slate-900 dark:text-white outline-none appearance-none cursor-pointer"
+                >
+                  <option value="Every Sunday">Every Sunday</option>
+                  <option value="Every Monday">Every Monday</option>
+                  <option value="Every Friday">Every Friday</option>
+                  <option value="Every Saturday">Every Saturday</option>
+                </select>
+                <ChevronDown className="absolute right-3 top-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom split: Privacy and App preferences */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* PRIVACY & SECURITY CARD */}
+          <div className="bg-white dark:bg-[#0B0F19] border border-slate-100 dark:border-slate-800/60 p-6 rounded-[24px] shadow-xs space-y-6 clay-card-white flex flex-col justify-between">
+            <div>
+              <div className="flex items-center space-x-3.5">
+                <div className="h-10 w-10 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-650 dark:text-indigo-400 flex items-center justify-center font-bold">
+                  <Shield className="h-5 w-5" />
+                </div>
+                <div className="text-left">
+                  <h3 className="font-black text-[15px] text-slate-900 dark:text-white">Privacy & Security</h3>
+                  <p className="text-xs text-slate-400 mt-0.5">Manage your privacy and security settings.</p>
+                </div>
+              </div>
+
+              <div className="divide-y divide-slate-100 dark:divide-slate-800/50 mt-6">
+                {/* Change Password row */}
+                <div className="py-3.5 first:pt-0">
+                  <button
+                    onClick={() => setIsChangingPassword(!isChangingPassword)}
+                    className="w-full flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-900/35 p-2 rounded-xl transition border-0 cursor-pointer bg-transparent text-xs"
+                  >
+                    <div className="flex items-center space-x-3 text-slate-700 dark:text-slate-300 font-bold">
+                      <Lock className="h-4 w-4 text-slate-400" />
+                      <span>Change Password</span>
+                    </div>
+                    <ChevronRight className={`h-4 w-4 text-slate-400 transform transition ${isChangingPassword ? 'rotate-90 text-indigo-500' : ''}`} />
+                  </button>
+
+                  <AnimatePresence>
+                    {isChangingPassword && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="overflow-hidden bg-slate-50/50 dark:bg-slate-950/10 p-3.5 rounded-xl border border-slate-100 dark:border-slate-850 mt-2 space-y-3 text-xs"
+                      >
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-400 mb-1">Current Password</label>
+                          <input
+                            type="password"
+                            placeholder="••••••••"
+                            value={currentPassword}
+                            onChange={(e) => setCurrentPassword(e.target.value)}
+                            className="w-full p-2 rounded-lg border dark:border-slate-800 bg-white dark:bg-slate-900 dark:text-white outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-400 mb-1">New Password</label>
+                          <input
+                            type="password"
+                            placeholder="••••••••"
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            className="w-full p-2 rounded-lg border dark:border-slate-800 bg-white dark:bg-slate-900 dark:text-white outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-400 mb-1">Confirm New Password</label>
+                          <input
+                            type="password"
+                            placeholder="••••••••"
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            className="w-full p-2 rounded-lg border dark:border-slate-800 bg-white dark:bg-slate-900 dark:text-white outline-none"
+                          />
+                        </div>
+                        <div className="flex justify-end pt-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsChangingPassword(false);
+                              setCurrentPassword('');
+                              setNewPassword('');
+                              setConfirmPassword('');
+                              triggerToast("🔒 Password changed successfully!");
+                            }}
+                            className="px-3.5 py-1.5 bg-[#4f46e5] hover:bg-[#4338ca] text-white font-bold rounded-lg border-0 cursor-pointer text-xs"
+                          >
+                            Update Password
+                          </button>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                {/* Two-Factor Authentication row */}
+                <div className="py-3.5">
+                  <div
+                    className="flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-900/35 p-2 rounded-xl text-xs transition cursor-pointer"
+                    onClick={() => {
+                      setTwoFactorAuth(!twoFactorAuth);
+                      triggerToast(`🔒 Two-Factor Authentication turned ${!twoFactorAuth ? "On" : "Off"}`);
+                    }}
+                  >
+                    <div className="flex items-center space-x-3 text-slate-700 dark:text-slate-300 font-bold">
+                      <Key className="h-4 w-4 text-slate-400" />
+                      <span>Two-Factor Authentication</span>
+                    </div>
+                    <div className="flex items-center space-x-1.5 font-bold">
+                      <span className={twoFactorAuth ? "text-emerald-600 dark:text-emerald-400 text-xs font-bold" : "text-slate-400 text-xs"}>{twoFactorAuth ? "On" : "Off"}</span>
+                      <ChevronRight className="h-4 w-4 text-slate-400" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Privacy Settings row */}
+                <div className="py-3.5 last:pb-0">
+                  <button
+                    onClick={() => setIsEditingPrivacySettings(!isEditingPrivacySettings)}
+                    className="w-full flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-900/35 p-2 rounded-xl transition border-0 cursor-pointer bg-transparent"
+                  >
+                    <div className="flex items-center space-x-3 text-slate-700 dark:text-slate-300 font-bold text-xs">
+                      <Eye className="h-4 w-4 text-slate-400" />
+                      <span>Privacy Settings</span>
+                    </div>
+                    <ChevronRight className={`h-4 w-4 text-slate-400 transform transition ${isEditingPrivacySettings ? 'rotate-90 text-indigo-500' : ''}`} />
+                  </button>
+
+                  <AnimatePresence>
+                    {isEditingPrivacySettings && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="overflow-hidden bg-slate-50/50 dark:bg-slate-950/10 p-3 rounded-xl border border-slate-100 dark:border-slate-855 mt-2 text-xs space-y-2 text-left"
+                      >
+                        <span className="font-bold text-slate-600 dark:text-slate-400 block mb-1">Profile Visibility</span>
+                        <label className="flex items-center space-x-2 cursor-pointer py-1 text-slate-700 dark:text-slate-300 font-medium">
+                          <input
+                            type="radio"
+                            name="profileVisibility"
+                            value="private"
+                            checked={profileVisibility === 'private'}
+                            onChange={() => { setProfileVisibility('private'); triggerToast("🔒 Profile set to Private."); }}
+                            className="text-indigo-605 cursor-pointer"
+                          />
+                          <span>Private (Only linked children can see profile)</span>
+                        </label>
+                        <label className="flex items-center space-x-2 cursor-pointer py-1 text-slate-700 dark:text-slate-300 font-medium font-medium">
+                          <input
+                            type="radio"
+                            name="profileVisibility"
+                            value="public"
+                            checked={profileVisibility === 'public'}
+                            onChange={() => { setProfileVisibility('public'); triggerToast("🌐 Profile set to Public."); }}
+                            className="text-indigo-605 cursor-pointer"
+                          />
+                          <span>Public (Visible in school group registry)</span>
+                        </label>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* APP PREFERENCES CARD */}
+          <div className="bg-white dark:bg-[#0B0F19] border border-slate-100 dark:border-slate-800/60 p-6 rounded-[24px] shadow-xs space-y-6 clay-card-white flex flex-col justify-between">
+            <div>
+              <div className="flex items-center space-x-3.5">
+                <div className="h-10 w-10 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
+                  <Settings className="h-5 w-5" />
+                </div>
+                <div className="text-left">
+                  <h3 className="font-black text-[15px] text-slate-900 dark:text-white">App Preferences</h3>
+                  <p className="text-xs text-slate-400 mt-0.5">Customize your app experience.</p>
+                </div>
+              </div>
+
+              <div className="divide-y divide-slate-100 dark:divide-slate-800/50 mt-6">
+                {/* Theme Selection Row */}
+                <div className="flex items-center justify-between py-3 first:pt-0">
+                  <div className="flex items-center space-x-3 text-slate-700 dark:text-slate-300 font-bold text-xs text-left">
+                    {darkMode ? <Moon className="h-4 w-4 text-indigo-500" /> : <Sun className="h-4 w-4 text-amber-500" />}
+                    <span>Theme</span>
+                  </div>
+                  <div className="relative w-36">
+                    <select
+                      value={darkMode ? "Dark" : "Light"}
+                      onChange={(e) => {
+                        const isDark = e.target.value === "Dark";
+                        onToggleDarkMode(isDark);
+                        triggerToast(`🌓 Switched theme to ${e.target.value}`);
+                      }}
+                      className="w-full text-xs font-bold p-2.5 pr-8 rounded-xl border dark:border-slate-800 bg-slate-50 dark:bg-slate-900 dark:text-white outline-none appearance-none cursor-pointer"
+                    >
+                      <option value="Light">Light</option>
+                      <option value="Dark">Dark</option>
+                    </select>
+                    <ChevronDown className="absolute right-3 top-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
+                  </div>
+                </div>
+
+                {/* Language Row */}
+                <div className="flex items-center justify-between py-3">
+                  <div className="flex items-center space-x-3 text-slate-700 dark:text-slate-300 font-bold text-xs text-left">
+                    <Globe className="h-4 w-4 text-blue-500" />
+                    <span>Language</span>
+                  </div>
+                  <div className="relative w-36">
+                    <select
+                      value={languageSelected}
+                      onChange={(e) => {
+                        setLanguageSelected(e.target.value);
+                        triggerToast(`🌐 App language updated to ${e.target.value}`);
+                      }}
+                      className="w-full text-xs font-bold p-2.5 pr-8 rounded-xl border dark:border-slate-800 bg-slate-50 dark:bg-slate-900 dark:text-white outline-none appearance-none cursor-pointer"
+                    >
+                      <option value="English">English</option>
+                      <option value="Yoruba">Yoruba</option>
+                      <option value="Igbo">Igbo</option>
+                      <option value="Hausa">Hausa</option>
+                      <option value="French">French</option>
+                    </select>
+                    <ChevronDown className="absolute right-3 top-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
+                  </div>
+                </div>
+
+                {/* Timezone Row */}
+                <div className="flex items-center justify-between py-3 last:pb-0">
+                  <div className="flex items-center space-x-3 text-slate-700 dark:text-slate-300 font-bold text-xs text-left">
+                    <Clock className="h-4 w-4 text-indigo-500" />
+                    <span>Timezone</span>
+                  </div>
+                  <div className="relative w-36">
+                    <select
+                      value={timezoneSelected}
+                      onChange={(e) => {
+                        setTimezoneSelected(e.target.value);
+                        triggerToast(`🕒 App timezone synchronized with ${e.target.value}`);
+                      }}
+                      className="w-full text-xs font-bold p-2.5 pr-8 rounded-xl border dark:border-slate-800 bg-slate-50 dark:bg-slate-900 dark:text-white outline-none appearance-none cursor-pointer"
+                    >
+                      <option value="(GMT+1) Lagos">(GMT+1) Lagos</option>
+                      <option value="(GMT) London">(GMT) London</option>
+                      <option value="(GMT-5) New York">(GMT-5) New York</option>
+                    </select>
+                    <ChevronDown className="absolute right-3 top-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 text-left font-sans select-none" id="settings-stage-wrapper">

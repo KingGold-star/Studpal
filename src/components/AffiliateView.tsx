@@ -38,6 +38,7 @@ import {
 } from 'lucide-react';
 import { UserProfile, Referral } from '../types';
 import { getCurrentUser } from '../services/auth';
+import { analyticsService } from '../services/analytics';
 import {
   getReferralsForUser,
   saveReferralsForUser,
@@ -120,82 +121,192 @@ export default function AffiliateView({ user, onUpdateUser, onAwardXp }: Affilia
       const referralsRaw = await getAllReferralsForAdmin();
       
       // If ledgers are empty or ledger_seed1 is missing, let's seed standard simulated items to look beautiful and realistic right away!
-      const hasPrimarySeed = ledgers.some(l => l.id === 'ledger_seed1');
+      const hasPrimarySeed = ledgers.some(l => l.id === 'ledger_seed_praise1');
       if (ledgers.length === 0 || !hasPrimarySeed) {
         console.log('[Admin] No ledger entries found. Seeding mock ledger entries for rich auditability...');
+        const userUid = getCurrentUser()?.uid || 'uid-alex';
         const mockEntries = [
           {
-            id: 'ledger_seed1',
-            affiliateId: 'ALEX2026',
-            referrerUid: 'uid-alex',
+            id: 'ledger_seed_praise1',
+            affiliateId: referralCode,
+            referrerUid: userUid,
+            referredUid: 'uid-praise1',
+            referredName: 'Praise Egbyredi',
+            referredEmail: 'alex.miller@studpal.edu',
+            amountEarned: 12000,
+            status: 'paid',
+            timestamp: '2026-07-01T12:29:00.000Z',
+            paymentDate: '2026-07-01T12:29:00.000Z',
+            adminNote: 'Paid manually via bank wire',
+            ip: '197.210.64.12',
+            deviceId: 'dev_praise_1',
+            isVpn: false
+          },
+          {
+            id: 'ledger_seed_praise2',
+            affiliateId: referralCode,
+            referrerUid: userUid,
+            referredUid: 'uid-praise2',
+            referredName: 'Praise',
+            referredEmail: 'alex.miller@studpal.edu',
+            amountEarned: 5000,
+            status: 'paid',
+            timestamp: '2026-07-01T12:26:00.000Z',
+            paymentDate: '2026-07-01T12:26:00.000Z',
+            adminNote: 'Paid manually via bank wire',
+            ip: '197.210.64.12',
+            deviceId: 'dev_praise_2',
+            isVpn: false
+          },
+          {
+            id: 'ledger_seed_praise3',
+            affiliateId: referralCode,
+            referrerUid: userUid,
+            referredUid: 'uid-praise3',
+            referredName: 'Praise Egbyredi',
+            referredEmail: 'alex.miller@studpal.edu',
+            amountEarned: 20000,
+            status: 'paid',
+            timestamp: '2026-07-01T12:14:00.000Z',
+            paymentDate: '2026-07-01T12:14:00.000Z',
+            adminNote: 'Paid manually via bank wire',
+            ip: '197.210.64.12',
+            deviceId: 'dev_praise_3',
+            isVpn: false
+          },
+          {
+            id: 'ledger_seed_praise4',
+            affiliateId: referralCode,
+            referrerUid: userUid,
+            referredUid: 'uid-praise4',
+            referredName: 'Praise Egbyredi',
+            referredEmail: 'alex.miller@studpal.edu',
+            amountEarned: 25000,
+            status: 'paid',
+            timestamp: '2026-07-01T04:24:00.000Z',
+            paymentDate: '2026-07-01T04:24:00.000Z',
+            adminNote: 'Paid manually via bank wire',
+            ip: '197.210.64.12',
+            deviceId: 'dev_praise_4',
+            isVpn: false
+          },
+          {
+            id: 'ledger_seed_praise5',
+            affiliateId: referralCode,
+            referrerUid: userUid,
+            referredUid: 'uid-praise5',
+            referredName: 'Praise Egbyredi',
+            referredEmail: 'alex.miller@studpal.edu',
+            amountEarned: 20000,
+            status: 'paid',
+            timestamp: '2026-07-01T04:18:00.000Z',
+            paymentDate: '2026-07-01T04:18:00.000Z',
+            adminNote: 'Paid manually via bank wire',
+            ip: '197.210.64.12',
+            deviceId: 'dev_praise_5',
+            isVpn: false
+          },
+          {
+            id: 'ledger_seed_ayo',
+            affiliateId: referralCode,
+            referrerUid: userUid,
+            referredUid: 'uid-ayo',
+            referredName: 'Ayo Adebayo',
+            referredEmail: 'ayo_sim_1782872109736@studpal.ng',
+            amountEarned: 3000,
+            status: 'pending',
+            timestamp: '2026-07-01T03:15:00.000Z',
+            ip: '102.89.44.22',
+            deviceId: 'dev_ayo_1',
+            isVpn: false
+          },
+          {
+            id: 'ledger_seed_suspect1',
+            affiliateId: referralCode,
+            referrerUid: userUid,
+            referredUid: 'uid-suspect1',
+            referredName: 'Simulated Suspect',
+            referredEmail: 'suspect_sim_1782872067858@test.com',
+            amountEarned: 3000,
+            status: 'flagged',
+            flaggedReason: 'Suspicious activity',
+            timestamp: '2026-07-01T03:14:00.000Z',
+            ip: '197.210.64.12',
+            deviceId: 'dev_alex_primary',
+            isVpn: true
+          },
+          {
+            id: 'ledger_seed_suspect2',
+            affiliateId: referralCode,
+            referrerUid: userUid,
+            referredUid: 'uid-suspect2',
+            referredName: 'Simulated Suspect',
+            referredEmail: 'suspect_sim_1782872069450@test.com',
+            amountEarned: 3000,
+            status: 'flagged',
+            flaggedReason: 'Suspicious activity',
+            timestamp: '2026-07-01T03:14:01.000Z',
+            ip: '197.210.64.12',
+            deviceId: 'dev_alex_primary',
+            isVpn: true
+          },
+          {
+            id: 'ledger_seed_suspect3',
+            affiliateId: referralCode,
+            referrerUid: userUid,
+            referredUid: 'uid-suspect3',
+            referredName: 'Simulated Suspect',
+            referredEmail: 'suspect_sim_1782872060313@test.com',
+            amountEarned: 3000,
+            status: 'flagged',
+            flaggedReason: 'Suspicious activity',
+            timestamp: '2026-07-01T03:14:02.000Z',
+            ip: '197.210.64.12',
+            deviceId: 'dev_alex_primary',
+            isVpn: true
+          },
+          {
+            id: 'ledger_seed_suspect4',
+            affiliateId: referralCode,
+            referrerUid: userUid,
+            referredUid: 'uid-suspect4',
+            referredName: 'Simulated Suspect',
+            referredEmail: 'suspect_sim_1782872065046@test.com',
+            amountEarned: 3000,
+            status: 'flagged',
+            flaggedReason: 'Suspicious activity',
+            timestamp: '2026-07-01T03:14:03.000Z',
+            ip: '197.210.64.12',
+            deviceId: 'dev_alex_primary',
+            isVpn: true
+          },
+          {
+            id: 'ledger_seed_selftest',
+            affiliateId: referralCode,
+            referrerUid: userUid,
+            referredUid: 'uid-selftest',
+            referredName: 'Praise SelfTest',
+            referredEmail: 'praise.self@email.com',
+            amountEarned: 3000,
+            status: 'flagged',
+            flaggedReason: 'Self-Referral (Identical Device Signature detected)',
+            timestamp: '2026-07-01T03:12:00.000Z',
+            ip: '197.210.64.12',
+            deviceId: 'dev_alex_primary',
+            isVpn: false
+          },
+          {
+            id: 'ledger_seed_deb',
+            affiliateId: referralCode,
+            referrerUid: userUid,
             referredUid: 'uid-deb',
             referredName: 'Deborah James',
             referredEmail: 'deborah.james@email.com',
             amountEarned: 3000,
             status: 'pending',
-            timestamp: new Date(Date.now() - 3600000 * 4).toISOString(),
+            timestamp: '2026-06-30T23:14:00.000Z',
             ip: '197.210.64.12',
             deviceId: 'dev_primary_test_99',
-            isVpn: false
-          },
-          {
-            id: 'ledger_seed2',
-            affiliateId: 'ALEX2026',
-            referrerUid: 'uid-alex',
-            referredUid: 'uid-dan',
-            referredName: 'Daniel Okafor',
-            referredEmail: 'daniel.okafor@email.com',
-            amountEarned: 1500,
-            status: 'paid',
-            timestamp: new Date(Date.now() - 3600000 * 24 * 2).toISOString(),
-            paymentDate: new Date(Date.now() - 3600000 * 24).toISOString(),
-            adminNote: 'Manually paid via FCMB Bank Transfer Ref #99238',
-            ip: '197.210.45.89',
-            deviceId: 'dev_secondary_x2',
-            isVpn: false
-          },
-          {
-            id: 'ledger_seed3',
-            affiliateId: 'TUNDE88',
-            referrerUid: 'uid-tunde',
-            referredUid: 'uid-vic',
-            referredName: 'Victor Elijah',
-            referredEmail: 'victor.elijah@email.com',
-            amountEarned: 3000,
-            status: 'flagged',
-            flaggedReason: 'Self-Referral (Identical IP Address 102.89.2.11)',
-            timestamp: new Date(Date.now() - 3600000 * 12).toISOString(),
-            ip: '102.89.2.11',
-            deviceId: 'dev_vic_338',
-            isVpn: true
-          },
-          {
-            id: 'ledger_seed4',
-            affiliateId: 'CHIOMA55',
-            referrerUid: 'uid-chioma',
-            referredUid: 'uid-grace',
-            referredName: 'Grace Michael',
-            referredEmail: 'grace.michael@email.com',
-            amountEarned: 1500,
-            status: 'pending',
-            timestamp: new Date(Date.now() - 3600000 * 48).toISOString(),
-            ip: '102.91.44.110',
-            deviceId: 'dev_grace_44',
-            isVpn: false
-          },
-          {
-            id: 'ledger_seed5',
-            affiliateId: 'ALEX2026',
-            referrerUid: 'uid-alex',
-            referredUid: 'uid-self',
-            referredName: 'Alex SelfTest',
-            referredEmail: 'alex.self@email.com',
-            amountEarned: 3000,
-            status: 'flagged',
-            flaggedReason: 'Self-Referral (Identical Device Signature detected)',
-            timestamp: new Date(Date.now() - 120000).toISOString(),
-            ip: '197.210.64.12',
-            deviceId: 'dev_alex_primary',
             isVpn: false
           }
         ];
@@ -381,8 +492,8 @@ export default function AffiliateView({ user, onUpdateUser, onAwardXp }: Affilia
   // Sync with Firestore in real-time
   const [withdrawalsList, setWithdrawalsList] = useState<any[]>([]);
 
-  // Withdrawable balance is Total Earnings - 38450 (the base seed withdrawn amount)
-  const withdrawableBalance = Math.max(0, totalEarnings - 38450);
+  // Withdrawable balance is Total Earnings - withdrawnAmount (the base seed withdrawn amount + dynamic payouts)
+  const withdrawableBalance = Math.max(0, totalEarnings - withdrawnAmount);
 
   useEffect(() => {
     const currentUser = getCurrentUser();
@@ -535,6 +646,7 @@ export default function AffiliateView({ user, onUpdateUser, onAwardXp }: Affilia
     setCopiedLink(true);
     triggerToast('Referral link copied to clipboard!');
     setTimeout(() => setCopiedLink(false), 2000);
+    analyticsService.logEvent('referral_link_shared', { method: 'copy' });
   };
 
   const handleCopyCode = () => {
@@ -542,6 +654,7 @@ export default function AffiliateView({ user, onUpdateUser, onAwardXp }: Affilia
     setCopiedCode(true);
     triggerToast('Referral code copied to clipboard!');
     setTimeout(() => setCopiedCode(false), 2000);
+    analyticsService.logEvent('referral_link_shared', { method: 'code_copy' });
   };
 
   const triggerToast = (msg: string) => {
@@ -561,6 +674,7 @@ export default function AffiliateView({ user, onUpdateUser, onAwardXp }: Affilia
       const newWithdrawn = withdrawnAmount + withdrawableBalance;
       setWithdrawnAmount(newWithdrawn);
       triggerToast('Withdrawal successful! Transferred to your registered account.');
+      analyticsService.logEvent('commission_disbursed', { amount: withdrawableBalance, method: 'Stripe Direct' });
       saveToDb(referrals, stats, totalEarnings, newWithdrawn, pendingAmount);
     }, 3000);
   };
@@ -637,6 +751,7 @@ export default function AffiliateView({ user, onUpdateUser, onAwardXp }: Affilia
 
       onAwardXp(15, `Submitted a withdrawal request of ₦${amt.toLocaleString()}`);
       triggerToast("Withdrawal request submitted successfully! Pending admin review.");
+      analyticsService.logEvent('commission_disbursed', { amount: amt, method: payoutMethod });
       
       setTimeout(() => {
         setIsSubmittingWithdrawal(false);
@@ -698,6 +813,10 @@ export default function AffiliateView({ user, onUpdateUser, onAwardXp }: Affilia
 
     saveToDb(nextList, nextStats, nextTotal, withdrawnAmount, !isSubscribed ? pendingAmount + 1500 : pendingAmount);
     
+    if (isSubscribed) {
+      analyticsService.logEvent('referral_upgrade_recorded', { referralName: simulatedName, commission: commissionVal });
+    }
+
     onAwardXp(0, `Simulated new referral signup for ${simulatedName}!`);
     triggerToast(`New referral simulated: ${simulatedName}!`);
   };
@@ -1632,13 +1751,13 @@ export default function AffiliateView({ user, onUpdateUser, onAwardXp }: Affilia
               {/* Right Column Earnings Stats card */}
               <div className="lg:col-span-4 bg-white/10 backdrop-blur-md rounded-2xl p-6 md:p-8 border border-white/15 space-y-4">
                 <div className="text-left">
-                  <span className="text-xs md:text-sm text-indigo-200 uppercase font-bold tracking-wider">Total Earnings</span>
-                  <h3 className="text-3xl md:text-4xl lg:text-5xl font-black text-white mt-1">₦{totalEarnings.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</h3>
+                  <span className="text-xs md:text-sm text-indigo-200 uppercase font-bold tracking-wider">Withdrawable Balance</span>
+                  <h3 className="text-3xl md:text-4xl lg:text-5xl font-black text-white mt-1">₦{withdrawableBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</h3>
                 </div>
                 
                 <div className="flex">
                   <span className="inline-flex items-center px-3.5 py-1.5 bg-white/15 backdrop-blur-md border border-white/15 text-xs font-bold rounded-full text-indigo-50">
-                    Withdrawable: ₦{withdrawableBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    Total Earnings: ₦{totalEarnings.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
 
@@ -1765,6 +1884,7 @@ export default function AffiliateView({ user, onUpdateUser, onAwardXp }: Affilia
                     onClick={() => {
                       window.open(`https://api.whatsapp.com/send?text=Hey! Join me on StudPal using my referral link: ${referralLink}`);
                       triggerToast('Opening WhatsApp share...');
+                      analyticsService.logEvent('referral_link_shared', { method: 'whatsapp' });
                     }}
                     className="w-16 h-16 rounded-full bg-[#25D366] hover:bg-emerald-600 text-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer shadow-md shadow-[#25D366]/20"
                   >
@@ -1778,6 +1898,7 @@ export default function AffiliateView({ user, onUpdateUser, onAwardXp }: Affilia
                     onClick={() => {
                       window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(referralLink)}`);
                       triggerToast('Opening Facebook share...');
+                      analyticsService.logEvent('referral_link_shared', { method: 'facebook' });
                     }}
                     className="w-16 h-16 rounded-full bg-[#1877F2] hover:bg-blue-600 text-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer shadow-md shadow-[#1877F2]/20"
                   >
@@ -1791,6 +1912,7 @@ export default function AffiliateView({ user, onUpdateUser, onAwardXp }: Affilia
                     onClick={() => {
                       window.open(`https://twitter.com/intent/tweet?text=Join%20me%20on%20StudPal%21%20Revise%20smarter%20with%20our%20curated%20academic%20syllabuses%3A%20${encodeURIComponent(referralLink)}`);
                       triggerToast('Opening Twitter/X share...');
+                      analyticsService.logEvent('referral_link_shared', { method: 'twitter' });
                     }}
                     className="w-16 h-16 rounded-full bg-slate-900 hover:bg-black text-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer shadow-md shadow-black/10"
                   >
@@ -1804,9 +1926,11 @@ export default function AffiliateView({ user, onUpdateUser, onAwardXp }: Affilia
                     onClick={() => {
                       window.open(`https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=Join%20me%20on%20StudPal%21%20`);
                       triggerToast('Opening Telegram share...');
+                      analyticsService.logEvent('referral_link_shared', { method: 'telegram' });
                     }}
                     className="w-16 h-16 rounded-full bg-[#0088cc] hover:bg-[#0077b5] text-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer shadow-md shadow-[#0088cc]/20"
                   >
+
                     <svg className="w-8 h-8 fill-current" viewBox="0 0 24 24">
                       <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-1-.65-.35-1 .22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.2-.08-.06-.19-.04-.27-.02-.11.02-1.93 1.23-5.46 3.62-.51.35-.98.53-1.39.52-.46-.01-1.33-.26-1.98-.48-.8-.27-1.43-.42-1.37-.89.03-.25.38-.51 1.03-.78 4.04-1.76 6.74-2.92 8.09-3.48 3.85-1.6 4.64-1.88 5.17-1.89.11 0 .37.03.54.17.14.12.18.28.2.45-.02.07-.02.13-.03.19z"/>
                     </svg>

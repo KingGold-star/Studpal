@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Subject } from '../types';
+import { analyticsService } from '../services/analytics';
 import {
   BookOpen,
   Award,
@@ -44,12 +45,29 @@ export default function ParentTeacher({ subjects }: ParentTeacherProps) {
   // Accordion details index for subject list expansion
   const [expandedSubject, setExpandedSubject] = useState<string | null>(null);
 
+  React.useEffect(() => {
+    analyticsService.logEvent('parent_dashboard_viewed', { monitoredStudent });
+  }, []);
+
+  React.useEffect(() => {
+    analyticsService.logEvent('parent_email_opened', { student: monitoredStudent });
+  }, [monitoredStudent]);
+
   // Email state for subscription (persisted automatically in localStorage)
   const [parentEmail, setParentEmail] = useState(() => {
     return localStorage.getItem('parent_email_id') || '';
   });
   const [childReportJoined, setChildReportJoined] = useState(true);
   const [syncStatusMsg, setSyncStatusMsg] = useState('');
+
+  // Local toast notifications
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const triggerToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage(null);
+    }, 4000);
+  };
 
   // Notifications bell list
   const [alerts, setAlerts] = useState([
@@ -141,13 +159,15 @@ export default function ParentTeacher({ subjects }: ParentTeacherProps) {
     if (!parentEmail.trim()) return;
     setChildReportJoined(true);
     setSyncStatusMsg(`Successfully paired with email: ${parentEmail}! Automated reports are active.`);
+    analyticsService.logEvent('parent_account_linked', { parentEmail: parentEmail.trim() });
     setTimeout(() => {
       setSyncStatusMsg('');
     }, 4000);
   };
 
   const handleExportPDF = () => {
-    alert(`Generating performance packet for ${monitoredStudent} (${activeWeek}). Download started!`);
+    triggerToast(`Generating performance packet for ${monitoredStudent} (${activeWeek}). Download started!`);
+    analyticsService.logEvent('weekly_report_sent', { student: monitoredStudent, week: activeWeek });
   };
 
   return (
@@ -611,7 +631,7 @@ export default function ParentTeacher({ subjects }: ParentTeacherProps) {
               {/* View all subjects navigation footer */}
               <div className="pt-2 border-t border-slate-50 dark:border-slate-800/40 flex justify-between items-center text-xs">
                 <button
-                  onClick={() => alert(`Navigating details tab index for student progress report.`)}
+                  onClick={() => triggerToast(`Navigating details tab index for student progress report.`)}
                   className="text-[#2563EB] hover:text-blue-700 font-bold transition flex items-center space-x-1 cursor-pointer"
                 >
                   <span>View all subjects</span>
@@ -851,7 +871,7 @@ export default function ParentTeacher({ subjects }: ParentTeacherProps) {
 
                 {/* Orange warning area row */}
                 <div 
-                  onClick={() => alert(`Showing diagnostic chemistry syllabus recommendations...`)}
+                  onClick={() => triggerToast(`Showing diagnostic chemistry syllabus recommendations...`)}
                   className="bg-orange-50/35 dark:bg-amber-950/10 border border-orange-100/50 dark:border-amber-900/30 p-4 rounded-xl flex items-start space-x-3 text-xs leading-relaxed hover:bg-orange-50/60 transition cursor-pointer"
                 >
                   <div className="p-1 px-[7px] text-[15px] rounded-lg bg-amber-100 text-amber-600 dark:bg-amber-950/40 shrink-0 select-none">
@@ -872,7 +892,7 @@ export default function ParentTeacher({ subjects }: ParentTeacherProps) {
 
                 {/* Blue predictive stats alert row */}
                 <div 
-                  onClick={() => alert(`Showing analytics of hourly performance statistics...`)}
+                  onClick={() => triggerToast(`Showing analytics of hourly performance statistics...`)}
                   className="bg-blue-50/30 dark:bg-blue-950/10 border border-blue-100/50 dark:border-blue-900/30 p-4 rounded-xl flex items-start space-x-3 text-xs leading-relaxed hover:bg-blue-50/50 transition cursor-pointer"
                 >
                   <div className="p-1 px-[7px] text-[15px] rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-950/40 shrink-0 select-none">
@@ -907,7 +927,7 @@ export default function ParentTeacher({ subjects }: ParentTeacherProps) {
                   </p>
                 </div>
                 <button
-                  onClick={() => alert(`Showing all logs archive.`)}
+                  onClick={() => triggerToast(`Showing all logs archive.`)}
                   className="text-xs font-bold text-[#2563EB] hover:underline cursor-pointer transition select-none shrink-0"
                 >
                   View all
@@ -947,7 +967,7 @@ export default function ParentTeacher({ subjects }: ParentTeacherProps) {
                   onClick={() => {
                     setAlerts(prev => prev.map(a => ({ ...a, resolved: true })));
                     setShowAlertCountBadge(false);
-                    alert("All guardian flags cleared successfully.");
+                    triggerToast("All guardian flags cleared successfully.");
                   }}
                   className="w-full py-2.5 text-center text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/60 hover:bg-slate-100 rounded-xl transition cursor-pointer shadow-2xs"
                 >
@@ -983,7 +1003,7 @@ export default function ParentTeacher({ subjects }: ParentTeacherProps) {
             </div>
 
             <button
-              onClick={() => alert(`A booking validation portal has been dispatched securely to your account manager.`)}
+              onClick={() => triggerToast(`A booking consultation portal has been dispatched securely to your account manager.`)}
               className="py-3 px-6 bg-[#2563EB] hover:bg-blue-700 text-white font-black text-xs rounded-xl shadow-md shrink-0 cursor-pointer transition flex items-center space-x-1.5"
             >
               <span>Book a Free Consultation</span>
@@ -993,6 +1013,21 @@ export default function ParentTeacher({ subjects }: ParentTeacherProps) {
 
         </div>
       )}
+
+      {/* Local Toast Notification Banner */}
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: 50, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.9 }}
+            className="fixed bottom-6 right-6 z-50 bg-[#1E1B4B] text-white py-3 px-5 rounded-2xl shadow-xl border border-indigo-500/30 flex items-center space-x-3 text-xs font-bold"
+          >
+            <Sparkles className="h-4 w-4 text-amber-400 animate-spin" />
+            <span>{toastMessage}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
     </div>
   );

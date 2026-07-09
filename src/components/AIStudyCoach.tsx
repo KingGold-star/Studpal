@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Subject, Topic, UserProfile } from '../types';
+import { analyticsService } from '../services/analytics';
 import {
   MessageSquare,
   Send,
@@ -384,6 +385,13 @@ export default function AIStudyCoach({
     scrollRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, initialLoading, sending]);
 
+  useEffect(() => {
+    analyticsService.logEvent('ai_chat_started', {
+      subject_context: activeConceptContext?.subject.name || 'general',
+      topic_context: activeConceptContext?.topic.name || 'general'
+    });
+  }, []);
+
   const handleSendMessage = async (textToSend: string) => {
     if (!textToSend.trim() && attachedFiles.length === 0) return;
     if (sending) return;
@@ -407,6 +415,13 @@ export default function AIStudyCoach({
     setInputMessage('');
     setAttachedFiles([]); // Clear attachment buffer
     setSending(true);
+
+    analyticsService.logEvent('prompt_sent', {
+      coaching_mode: thinkingMode,
+      has_attachments: attachedFiles.length > 0,
+      subject_context: activeConceptContext?.subject.name || 'none',
+      topic_context: activeConceptContext?.topic.name || 'none'
+    });
 
     try {
       // Assemble structured conversation history
@@ -441,6 +456,31 @@ export default function AIStudyCoach({
       };
 
       setMessages((prev) => [...prev, tutorMessage]);
+
+      analyticsService.logEvent('response_generated', {
+        coaching_mode: thinkingMode,
+        subject_context: activeConceptContext?.subject.name || 'none',
+        topic_context: activeConceptContext?.topic.name || 'none'
+      });
+
+      // Command-specific sub-events
+      const textLower = finalMessageText.toLowerCase();
+      if (textLower.includes('flashcard')) {
+        analyticsService.logEvent('flashcards_generated', {
+          subject: activeConceptContext?.subject.name || 'none',
+          topic: activeConceptContext?.topic.name || 'none'
+        });
+      } else if (textLower.includes('notes') || textLower.includes('simplify')) {
+        analyticsService.logEvent('notes_generated', {
+          subject: activeConceptContext?.subject.name || 'none',
+          topic: activeConceptContext?.topic.name || 'none'
+        });
+      } else if (textLower.includes('test') || textLower.includes('challenge') || textLower.includes('questions')) {
+        analyticsService.logEvent('quiz_generated', {
+          subject: activeConceptContext?.subject.name || 'none',
+          topic: activeConceptContext?.topic.name || 'none'
+        });
+      }
     } catch (error: any) {
       console.error('Chat error:', error);
       const errorMessage: ChatMessage = {

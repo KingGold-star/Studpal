@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { UserProfile } from '../types';
+import { analyticsService } from '../services/analytics';
 import {
   CreditCard,
   Check,
@@ -16,9 +17,10 @@ import {
 interface BillingProps {
   user: UserProfile;
   onUpgradePremium: () => void;
+  onDowngradeFree?: () => void;
 }
 
-export default function Billing({ user, onUpgradePremium }: BillingProps) {
+export default function Billing({ user, onUpgradePremium, onDowngradeFree }: BillingProps) {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [cardNumber, setCardNumber] = useState('');
   const [cardExpiry, setCardExpiry] = useState('');
@@ -59,6 +61,11 @@ export default function Billing({ user, onUpgradePremium }: BillingProps) {
     onUpgradePremium();
     setIsCheckoutOpen(false);
     showFeedback('success', 'Congratulations! Payment processed successfully via Stripe. Your Stud Pal Premium features are now unlocked.');
+    analyticsService.logEvent('subscription_upgrade', {
+      plan: 'premium',
+      amount: billingPrice,
+      coupon_applied: discountApplied ? coupon.trim().toUpperCase() : 'none'
+    });
   };
 
   return (
@@ -141,9 +148,15 @@ export default function Billing({ user, onUpgradePremium }: BillingProps) {
 
           <button
             disabled={user.subscription === 'free'}
-            className="w-full mt-8 border border-slate-200 dark:border-slate-850 text-slate-700 dark:text-slate-350 py-2.5 rounded-xl text-xs font-bold font-sans cursor-pointer disabled:opacity-50"
+            onClick={() => {
+              if (onDowngradeFree) {
+                onDowngradeFree();
+                showFeedback('success', 'Your subscription has been successfully cancelled. You are now on the Free tier.');
+              }
+            }}
+            className="w-full mt-8 border border-slate-200 dark:border-slate-850 text-slate-700 dark:text-slate-350 py-2.5 rounded-xl text-xs font-bold font-sans cursor-pointer disabled:opacity-50 hover:bg-slate-50 dark:hover:bg-slate-900 transition"
           >
-            {user.subscription === 'free' ? 'Currently Active' : 'Downgrade (Locked)'}
+            {user.subscription === 'free' ? 'Currently Active' : 'Cancel Premium Subscription'}
           </button>
         </div>
 

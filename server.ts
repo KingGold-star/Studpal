@@ -1003,7 +1003,10 @@ app.post('/api/email/generate-auth-link', async (req, res) => {
         emailHtml = getVerificationEmailHtml(name, link);
         subject = 'Verify Your Email Address 🛡️';
       } else if (type === 'reset') {
-        link = await authInstance.generatePasswordResetLink(email, actionCodeSettings);
+        const rawLink = await authInstance.generatePasswordResetLink(email, actionCodeSettings);
+        const urlObj = new URL(rawLink);
+        const baseAppUrl = redirectUrl || process.env.APP_URL || 'http://localhost:3000';
+        link = `${baseAppUrl.replace(/\/$/, '')}/reset-password${urlObj.search}`;
         emailHtml = getPasswordResetEmailHtml(name, link);
         subject = 'Reset Your Password 🔑';
       } else {
@@ -1012,13 +1015,15 @@ app.post('/api/email/generate-auth-link', async (req, res) => {
     } catch (firebaseErr: any) {
       console.warn('[Server Email] Firebase Admin generate link fallback:', firebaseErr.message);
       // Fallback: Generate custom stable local route for simulation inside preview
-      const fallbackUrl = `${process.env.APP_URL || 'http://localhost:3000'}/auth-action?mode=${type === 'verification' ? 'verifyEmail' : 'resetPassword'}&email=${encodeURIComponent(email)}&oobCode=fallback-preview-${Date.now()}`;
-      link = fallbackUrl;
-      
+      const fallbackBase = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
       if (type === 'verification') {
+        const fallbackUrl = `${fallbackBase}/auth-action?mode=verifyEmail&email=${encodeURIComponent(email)}&oobCode=fallback-preview-${Date.now()}`;
+        link = fallbackUrl;
         emailHtml = getVerificationEmailHtml(name, fallbackUrl);
         subject = 'Verify Your Email Address 🛡️';
       } else {
+        const fallbackUrl = `${fallbackBase}/reset-password?mode=resetPassword&email=${encodeURIComponent(email)}&oobCode=fallback-preview-${Date.now()}`;
+        link = fallbackUrl;
         emailHtml = getPasswordResetEmailHtml(name, fallbackUrl);
         subject = 'Reset Your Password 🔑';
       }

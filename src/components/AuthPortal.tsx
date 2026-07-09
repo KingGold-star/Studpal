@@ -32,6 +32,7 @@ import {
   getUserRole,
   setUserRole
 } from '../services/firestore';
+import { analyticsService } from '../services/analytics';
 
 interface AuthPortalProps {
   onLogin: (role: 'student' | 'parent' | 'school', extraDetails?: any) => void;
@@ -42,6 +43,40 @@ interface AuthPortalProps {
 }
 
 export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToLanding, darkMode = false, defaultRegistering = true }: AuthPortalProps) {
+  const getFriendlyErrorMessage = (msg: string) => {
+    if (!msg) return '';
+    const msgStr = typeof msg === 'string' ? msg : String(msg);
+    const msgLower = msgStr.toLowerCase();
+
+    // Catch any offline / connection errors proactively, even if truncated/incomplete JSON
+    if (
+      msgLower.includes('client is offline') || 
+      msgLower.includes('failed to get document') || 
+      msgLower.includes('offline') ||
+      msgLower.includes('failed-precondition')
+    ) {
+      return 'Database Connection Unavailable: The sandbox is currently operating in offline mode. Please use the "DEMO PROFILE SELECTION HANDLERS" shortcuts at the bottom of this page to experience the student or parent dashboard!';
+    }
+
+    // Otherwise, try parsing JSON if it contains standard braces
+    if (msgStr.includes('{') && msgStr.includes('}')) {
+      try {
+        const startIdx = msgStr.indexOf('{');
+        const endIdx = msgStr.lastIndexOf('}');
+        if (startIdx !== -1 && endIdx !== -1) {
+          const jsonStr = msgStr.slice(startIdx, endIdx + 1);
+          const parsed = JSON.parse(jsonStr);
+          if (parsed && typeof parsed === 'object' && parsed.error) {
+            return String(parsed.error);
+          }
+        }
+      } catch (e) {
+        // Fall back
+      }
+    }
+    return msgStr;
+  };
+
   const [step, setStep] = useState<'auth' | 'role_select'>(() => {
     return getCurrentUser() ? 'role_select' : 'auth';
   });
@@ -79,6 +114,7 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
       // First trigger standard Firebase reset for safety and console state sync
       try {
         await sendPasswordReset(resetEmail.trim());
+        analyticsService.logEvent('password_reset_requested', { email: resetEmail.trim() });
       } catch (fbErr) {
         console.warn('Standard Firebase reset send warning (ignored if backend handles it):', fbErr);
       }
@@ -143,6 +179,9 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
           isRegistering: false,
           uid: userCredential.user.uid,
         });
+
+        analyticsService.logEvent('login', { role: userRole, email: email, method: 'email' });
+        analyticsService.identifyUser(userCredential.user.uid, { email: email, role: userRole });
       } catch (err: any) {
         console.warn('Core Firebase Auth Direct Sign In Error:', err);
         let friendlyMessage = err.message || 'An authentication error occurred';
@@ -216,6 +255,13 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
           uid: currentUser.uid,
           childEmail: selectedRole === 'parent' ? childEmail : undefined,
         });
+
+        if (isRegistering) {
+          analyticsService.logEvent('user_sign_up', { role: selectedRole, email: currentUser.email || email, method: 'google' });
+        } else {
+          analyticsService.logEvent('login', { role: selectedRole, email: currentUser.email || email, method: 'google' });
+        }
+        analyticsService.identifyUser(currentUser.uid, { email: currentUser.email || email, role: selectedRole });
       } else {
         if (isRegistering) {
           // Register brand new user with Firebase Auth
@@ -244,6 +290,9 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
             uid: userCredential.user.uid,
             childEmail: selectedRole === 'parent' ? childEmail : undefined,
           });
+
+          analyticsService.logEvent('user_sign_up', { role: selectedRole, email: email, method: 'email' });
+          analyticsService.identifyUser(userCredential.user.uid, { email: email, role: selectedRole });
         } else {
           // Sign in existing user with Firebase Auth
           const userCredential = await loginWithEmail(email, password);
@@ -259,6 +308,9 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
             uid: userCredential.user.uid,
             childEmail: selectedRole === 'parent' ? childEmail : undefined,
           });
+
+          analyticsService.logEvent('login', { role: selectedRole, email: email, method: 'email' });
+          analyticsService.identifyUser(userCredential.user.uid, { email: email, role: selectedRole });
         }
       }
     } catch (err: any) {
@@ -411,11 +463,11 @@ export default function AuthPortal({ onLogin, defaultRole = 'student', onBackToL
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                className={`mb-6 p-4 border rounded-2xl flex items-start space-x-2.5 text-left ${darkMode ? 'bg-red-950/20 border-red-500/30 text-red-400' : 'bg-red-50 border-red-200 text-red-800'}`}
+                className={`mb-6 p-4 border rounded-2xl flex items-start space-x-3 text-left transition-all duration-200 shadow-[0_8px_24px_rgba(239,68,68,0.08)] ${darkMode ? 'bg-red-950/20 border-red-500/30 text-red-300' : 'bg-red-50/80 border-red-100 text-red-800'}`}
               >
                 <AlertCircle className="h-5 w-5 text-red-500 shrink-0 mt-0.5" />
                 <span className="text-xs font-semibold leading-relaxed font-sans">
-                  {errorMessage}
+                  {getFriendlyErrorMessage(errorMessage)}
                 </span>
               </motion.div>
             )}

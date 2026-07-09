@@ -13,6 +13,7 @@ import {
 import { DEFAULT_BADGES } from './data/mockAcademicData';
 import { subscribeToAuthChanges, logoutUser, getCurrentUser } from './services/auth';
 import { getUserRole, getUserData, saveUserData, processReferralAttribution, recordReferralClick, processPaymentEvent } from './services/firestore';
+import { analyticsService } from './services/analytics';
 
 // Component Imports
 import Dashboard from './components/Dashboard';
@@ -30,6 +31,7 @@ import OnboardingFlow from './components/OnboardingFlow';
 import TargetExamWorkspace from './components/TargetExamWorkspace';
 import AffiliateView from './components/AffiliateView';
 import CustomCursor from './components/CustomCursor';
+import ResetPassword from './components/ResetPassword';
 
 import {
   LayoutDashboard,
@@ -62,6 +64,7 @@ import {
   Target,
   Pencil,
   Share2,
+  Search,
 } from 'lucide-react';
 
 // Seeding standard initial database
@@ -344,7 +347,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState(() => {
     try {
       const role = localStorage.getItem('tm_auth_role');
-      return role === 'parent' ? 'parent-teacher' : 'dash';
+      return role === 'parent' ? 'admin' : 'dash';
     } catch {
       return 'dash';
     }
@@ -384,6 +387,14 @@ export default function App() {
   const logoMixBlend = darkMode ? "" : "mix-blend-multiply";
   
   // Modals and Alerts
+  const [isResetRoute, setIsResetRoute] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return window.location.pathname === '/reset-password' || params.get('mode') === 'resetPassword' || !!params.get('oobCode');
+    } catch {
+      return false;
+    }
+  });
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
   const [isAlertOpen, setIsAlertOpen] = useState(false);
   const [xpToaster, setXpToaster] = useState<{ active: boolean; xp: number; cause: string } | null>(null);
@@ -464,6 +475,20 @@ export default function App() {
       console.error('[Referral] Error parsing or storing affiliate ID from URL:', err);
     }
   }, []);
+
+  // Synchronize User Context & Properties with Firebase Analytics
+  useEffect(() => {
+    if (user && user.firstName) {
+      analyticsService.setUserContext(user, authRole);
+    }
+  }, [user, authRole]);
+
+  // Track Page Views / Module Navigation
+  useEffect(() => {
+    if (activeTab) {
+      analyticsService.logPageView(activeTab, `${activeTab.charAt(0).toUpperCase() + activeTab.slice(1)} Module`);
+    }
+  }, [activeTab]);
 
   // Listen to Firebase Auth state on mount for real-time hydration
   useEffect(() => {
@@ -784,6 +809,11 @@ export default function App() {
     const updated = [...studyPlan, fresh];
     setStudyPlan(updated);
     saveToDisk(user, subjects, updated, activityLogs, notifications);
+    analyticsService.logEvent('event_scheduled', {
+      topicName: item.topicName,
+      subjectName: item.subjectName,
+      due_date: item.date || item.day
+    });
   };
 
   // Complete study tasks from todo checklist
@@ -794,6 +824,11 @@ export default function App() {
         if (nextState) {
           // Award XP on checklist achievement
           setTimeout(() => awardXp(40, `Finished checklist item: "${item.topicName}"`), 100);
+          analyticsService.logEvent('event_completed', {
+            topicName: item.topicName,
+            subjectName: item.subjectName,
+            due_date: item.date || item.day
+          });
         }
         return { ...item, completed: nextState };
       }
@@ -847,6 +882,14 @@ export default function App() {
     }
   };
 
+  // Downgrades subscription state to free (Cancellation)
+  const handleDowngradeFree = () => {
+    const updatedUser = { ...user, subscription: 'free' as const };
+    setUser(updatedUser);
+    saveToDisk(updatedUser, subjects, studyPlan, activityLogs, notifications);
+    analyticsService.logEvent('subscription_cancelled', { plan: 'premium' });
+  };
+
   // Receive admin announcements and append to alerts panel
   const handleAddAdminNotification = (title: string, desc: string) => {
     const item: NotificationItem = {
@@ -883,7 +926,15 @@ export default function App() {
   };
 
   // Navigation sidebar configuration - filtered based on role so parent and student only see what is necessary to them
-  const menuItems = [
+  const menuItems = authRole === 'parent' ? [
+    { id: 'parent-dash', label: 'Dashboard', icon: LayoutDashboard, category: 'General', roles: ['parent'] },
+    { id: 'parent-children', label: 'My Children', icon: Users2, category: 'General', roles: ['parent'] },
+    { id: 'parent-reports', label: 'Progress Reports', icon: FileText, category: 'General', roles: ['parent'] },
+    { id: 'parent-plan', label: 'Study Plan', icon: BookOpen, category: 'General', roles: ['parent'] },
+    { id: 'parent-messages', label: 'Messages', icon: MessageSquare, badge: 2, category: 'General', roles: ['parent'] },
+    { id: 'parent-notifications', label: 'Notifications', icon: Bell, category: 'General', roles: ['parent'] },
+    { id: 'admin', label: 'Settings', icon: Settings, category: 'General', roles: ['parent'] },
+  ] : [
     { id: 'dash', label: 'Dashboard', icon: LayoutDashboard, category: 'Learning Tools', roles: ['student', 'school'] },
     { id: 'ai-tools', label: 'My Plan', icon: Compass, category: 'Learning Tools', roles: ['student', 'school'] },
     { id: 'subjects', label: 'Subjects', icon: BookOpen, category: 'Learning Tools', roles: ['student', 'school'] },
@@ -894,6 +945,23 @@ export default function App() {
     { id: 'parent-teacher', label: 'Parents & Teachers', icon: Users2, category: 'Management', roles: ['parent', 'school'] },
     { id: 'affiliate', label: 'Refer & Earn', icon: Share2, category: 'Affiliate', roles: ['student', 'school', 'parent'] },
   ].filter((item) => item.roles.includes(authRole || 'student'));
+
+  if (isResetRoute) {
+    return (
+      <ResetPassword
+        darkMode={darkMode}
+        onGoToLogin={() => {
+          try {
+            window.history.replaceState({}, document.title, window.location.origin);
+          } catch (e) {
+            console.warn('Could not clear URL reset query params:', e);
+          }
+          setIsResetRoute(false);
+          setShowAuthGate(true);
+        }}
+      />
+    );
+  }
 
   if (!authRole) {
     if (!showAuthGate) {
@@ -1070,6 +1138,50 @@ export default function App() {
 
           {/* Navigation deck */}
           {(() => {
+            if (authRole === 'parent') {
+              return (
+                <nav className="space-y-1.5 text-left font-sans text-[13px]">
+                  {menuItems.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = activeTab === item.id;
+
+                    return (
+                      <motion.button
+                        key={item.id}
+                        whileHover={shouldReduceMotion ? {} : { x: isSidebarCollapsed ? 0 : 2 }}
+                        whileTap={shouldReduceMotion ? {} : { scale: 0.98 }}
+                        title={item.label}
+                        onClick={() => {
+                          setActiveTab(item.id);
+                          setMobileMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between ${isSidebarCollapsed ? 'justify-center p-2.5' : 'py-2.5 px-4'} rounded-2xl font-bold tracking-tight transition duration-150 cursor-pointer border ${
+                          isActive
+                            ? 'bg-[#EEF2FF] text-[#4f46e5] dark:bg-indigo-950/30 dark:text-indigo-400 border-indigo-100/40 dark:border-indigo-900/30 shadow-[inset_1.5px_1.5px_3px_rgba(255,255,255,1),_inset_-1.5px_-1.5px_3px_rgba(79,70,229,0.06)] border-l-4 border-l-[#4f46e5]'
+                            : 'text-slate-600 dark:text-slate-400 border-transparent hover:bg-slate-50 dark:hover:bg-slate-900/40 hover:text-slate-950 dark:hover:text-slate-100'
+                        }`}
+                      >
+                        <div className="flex items-center space-x-3.5 truncate">
+                          <div className="relative">
+                            <Icon className={`h-4.5 w-4.5 ${isActive ? 'text-[#4f46e5] dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'}`} />
+                          </div>
+                          {!isSidebarCollapsed && (
+                            <span className="text-[13px] font-bold tracking-tight">{item.label}</span>
+                          )}
+                        </div>
+                        
+                        {!isSidebarCollapsed && item.badge && (
+                          <span className="bg-[#4f46e5] text-white text-[10px] font-extrabold w-4.5 h-4.5 rounded-full flex items-center justify-center">
+                            {item.badge}
+                          </span>
+                        )}
+                      </motion.button>
+                    );
+                  })}
+                </nav>
+              );
+            }
+
             const categories = [
               {
                 name: 'Learning Tools',
@@ -1271,13 +1383,51 @@ export default function App() {
 
       {/* PRIMARY VIEWER WINDOW STAGE */}
       <main
-        className={`flex-1 text-slate-700 ${
+        className={`flex-1 text-slate-700 bg-slate-50/50 dark:bg-[#06080E] ${
           activeTab === 'chat-coach'
             ? 'p-0 overflow-hidden h-[calc(100vh-88px)] md:h-screen flex flex-col'
             : 'p-4 md:p-8 overflow-y-auto min-h-[calc(100vh-88px)] md:min-h-screen'
         }`}
         id="primary-main-scroll-panel"
       >
+        
+        {/* Parent Header Top-bar */}
+        {authRole === 'parent' && activeTab !== 'chat-coach' && (
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 pb-5 border-b border-slate-100 dark:border-slate-800/60 gap-4">
+            <div className="text-left">
+              <h1 className="text-[26px] font-black text-slate-900 dark:text-white tracking-tight leading-none">
+                {activeTab === 'admin' ? 'Settings' : activeTab === 'parent-children' ? 'My Children' : activeTab === 'parent-dash' ? 'Parent Dashboard' : activeTab === 'parent-reports' ? 'Progress Reports' : activeTab === 'parent-plan' ? 'Study Plan' : activeTab === 'parent-messages' ? 'Messages' : 'Notifications'}
+              </h1>
+              <p className="text-xs text-slate-400 mt-1.5 font-bold tracking-wide">
+                {activeTab === 'admin' ? 'Configure your personal preferences and linked accounts' : 'Monitor student performance and academic milestones'}
+              </p>
+            </div>
+            <div className="flex items-center space-x-3.5 w-full sm:w-auto justify-end">
+              <div className="relative hidden sm:block">
+                <input
+                  type="text"
+                  placeholder="Search settings, reports..."
+                  className="w-56 p-2.5 pl-9 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0B0F19] text-xs font-bold text-slate-705 outline-none focus:border-indigo-500 transition shadow-[inset_1px_1px_2px_rgba(0,0,0,0.02)] dark:text-white"
+                />
+                <Search className="absolute left-3 top-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
+              </div>
+              <button className="h-10 w-10 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0B0F19] text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition shadow-xs cursor-pointer">
+                <HelpCircle className="h-4.5 w-4.5" />
+              </button>
+              <div className="flex items-center space-x-2.5 pl-3 border-l border-slate-200/80 dark:border-slate-850">
+                <img
+                  src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=256"
+                  alt="Parent Avatar"
+                  className="w-10 h-10 rounded-full object-cover border-2 border-indigo-100 dark:border-indigo-900 shadow-sm"
+                />
+                <div className="text-left hidden md:block">
+                  <h4 className="text-xs font-black text-slate-900 dark:text-white">Mrs. Adeyemi Bolanle</h4>
+                  <p className="text-[10px] text-slate-400 font-bold tracking-wider mt-0.5 uppercase">Guardian</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
         
         {/* Banner notifying guardian supervision or active subscription upgrade suggestions */}
         {activeTab !== 'chat-coach' && (authRole === 'parent' ? (
@@ -1468,7 +1618,7 @@ export default function App() {
                   />
                 )}
 
-                {activeTab === 'parent-teacher' && (
+                {(activeTab === 'parent-teacher' || activeTab === 'parent-dash' || activeTab === 'parent-reports' || activeTab === 'parent-plan' || activeTab === 'parent-messages') && (
                   <ParentTeacher
                     subjects={subjects}
                   />
@@ -1478,6 +1628,7 @@ export default function App() {
                   <Billing
                     user={user}
                     onUpgradePremium={handleUpgradePremium}
+                    onDowngradeFree={handleDowngradeFree}
                   />
                 )}
 
@@ -1524,9 +1675,10 @@ export default function App() {
                   />
                 )}
 
-                {activeTab === 'admin' && (
+                {(activeTab === 'admin' || activeTab === 'parent-children' || activeTab === 'parent-notifications') && (
                   <SettingsPanel
                     user={user}
+                    authRole={authRole}
                     onUpdateUser={(updatedFields) => {
                       setUser((prev) => {
                         const updated = { ...prev, ...updatedFields };

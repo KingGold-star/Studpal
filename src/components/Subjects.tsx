@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Subject, Topic, TopicStatus } from '../types';
+import { analyticsService } from '../services/analytics';
 import {
   BookOpen,
   Award,
@@ -230,6 +231,14 @@ export default function Subjects({
     const time = Number(studyTimeLogged) || 30;
     const conf = Number(confidenceLogged) || 3;
 
+    analyticsService.logEvent('study_session_started', {
+      subjectId: activeSubject.id,
+      subjectName: activeSubject.name,
+      topicId: activeTopic.id,
+      topicName: activeTopic.name,
+      duration: time
+    });
+
     // Calculate next revision date
     const today = new Date('2026-06-10'); // Simulated anchor date
     let daysToAdd = 1;
@@ -272,6 +281,17 @@ export default function Subjects({
         ...activeTopic.aiRecommendations,
         `Last studied on 2026-06-10. Recommended review on ${nextRevStr} based on Confidence ${conf}.`,
       ],
+    });
+
+    analyticsService.logEvent('study_session_completed', {
+      subjectId: activeSubject.id,
+      subjectName: activeSubject.name,
+      topicId: activeTopic.id,
+      topicName: activeTopic.name,
+      duration: time,
+      confidence: conf,
+      mastery_score: finalMastery,
+      status: finalStatus
     });
 
     showToast(`Study session logged successfully! Confidence: ${conf}/5. Next revision scheduled on: ${nextRevStr}`, 'success');
@@ -851,6 +871,12 @@ export default function Subjects({
                           if (!activeSubject) return;
                           onUpdateTopic(activeSubject.id, activeTopic.id, { notes: notesDraft });
                           showToast('Notes updated successfully!', 'success');
+                          analyticsService.logEvent('notes_saved', {
+                            subjectId: activeSubject.id,
+                            subjectName: activeSubject.name,
+                            topicId: activeTopic.id,
+                            topicName: activeTopic.name
+                          });
                         }}
                         className="p-2.5 bg-slate-100/80 hover:bg-slate-200/80 text-slate-600 hover:text-indigo-600 rounded-lg border border-slate-200/50 transition cursor-pointer"
                         title="Save Notes"

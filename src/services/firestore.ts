@@ -61,10 +61,23 @@ export const getUserRole = async (email: string): Promise<string | null> => {
     const roleDocRef = doc(db, 'userRoles', targetEmail);
     const roleDocSnap = await getDoc(roleDocRef);
     if (roleDocSnap.exists()) {
-      return roleDocSnap.data()?.role || null;
+      const role = roleDocSnap.data()?.role || null;
+      if (role) {
+        localStorage.setItem(`offline_role_${targetEmail}`, role);
+      }
+      return role;
     }
-    return null;
-  } catch (error) {
+    return localStorage.getItem(`offline_role_${targetEmail}`) || null;
+  } catch (error: any) {
+    console.warn('[Firestore Offline Fallback] getUserRole failed:', error);
+    const cachedRole = localStorage.getItem(`offline_role_${targetEmail}`);
+    if (cachedRole) {
+      return cachedRole;
+    }
+    const msg = error?.message || String(error);
+    if (msg.toLowerCase().includes('offline') || msg.toLowerCase().includes('failed to get document')) {
+      return 'student'; // Fallback default to prevent blocking user sign-in
+    }
     handleFirestoreError(error, OperationType.GET, path);
   }
 };
@@ -76,13 +89,19 @@ export const setUserRole = async (email: string, role: string): Promise<void> =>
   const targetEmail = email.toLowerCase().trim();
   const path = `userRoles/${targetEmail}`;
   try {
+    localStorage.setItem(`offline_role_${targetEmail}`, role);
     const roleDocRef = doc(db, 'userRoles', targetEmail);
     await setDoc(roleDocRef, {
       email: targetEmail,
       role,
       updatedAt: new Date().toISOString()
     }, { merge: true });
-  } catch (error) {
+  } catch (error: any) {
+    console.warn('[Firestore Offline Fallback] setUserRole failed:', error);
+    const msg = error?.message || String(error);
+    if (msg.toLowerCase().includes('offline') || msg.toLowerCase().includes('failed to get document')) {
+      return; // Handled locally in localStorage
+    }
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 };
@@ -96,10 +115,26 @@ export const getUserData = async (uid: string): Promise<any | null> => {
     const docRef = doc(db, 'users', uid);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
-      return docSnap.data();
+      const data = docSnap.data();
+      if (data) {
+        localStorage.setItem(`offline_user_${uid}`, JSON.stringify(data));
+      }
+      return data;
     }
-    return null;
-  } catch (error) {
+    const cached = localStorage.getItem(`offline_user_${uid}`);
+    return cached ? JSON.parse(cached) : null;
+  } catch (error: any) {
+    console.warn('[Firestore Offline Fallback] getUserData failed:', error);
+    const cached = localStorage.getItem(`offline_user_${uid}`);
+    if (cached) {
+      try {
+        return JSON.parse(cached);
+      } catch (e) {}
+    }
+    const msg = error?.message || String(error);
+    if (msg.toLowerCase().includes('offline') || msg.toLowerCase().includes('failed to get document')) {
+      return {}; // Graceful default payload
+    }
     handleFirestoreError(error, OperationType.GET, path);
   }
 };
@@ -110,12 +145,26 @@ export const getUserData = async (uid: string): Promise<any | null> => {
 export const saveUserData = async (uid: string, data: any, merge: boolean = true): Promise<void> => {
   const path = `users/${uid}`;
   try {
+    const existingStr = localStorage.getItem(`offline_user_${uid}`);
+    let merged = { ...data };
+    if (existingStr && merge) {
+      try {
+        merged = { ...JSON.parse(existingStr), ...data };
+      } catch (e) {}
+    }
+    localStorage.setItem(`offline_user_${uid}`, JSON.stringify(merged));
+
     const docRef = doc(db, 'users', uid);
     await setDoc(docRef, {
       ...data,
       updatedAt: new Date().toISOString()
     }, merge ? { merge: true } : undefined);
-  } catch (error) {
+  } catch (error: any) {
+    console.warn('[Firestore Offline Fallback] saveUserData failed:', error);
+    const msg = error?.message || String(error);
+    if (msg.toLowerCase().includes('offline') || msg.toLowerCase().includes('failed to get document')) {
+      return; // Handled locally in localStorage
+    }
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 };
@@ -129,10 +178,26 @@ export const getReferralsForUser = async (uid: string): Promise<any | null> => {
     const refDocRef = doc(db, 'referrals', uid);
     const refDocSnap = await getDoc(refDocRef);
     if (refDocSnap.exists()) {
-      return refDocSnap.data() || null;
+      const data = refDocSnap.data() || null;
+      if (data) {
+        localStorage.setItem(`offline_referrals_${uid}`, JSON.stringify(data));
+      }
+      return data;
     }
-    return null;
-  } catch (error) {
+    const cached = localStorage.getItem(`offline_referrals_${uid}`);
+    return cached ? JSON.parse(cached) : null;
+  } catch (error: any) {
+    console.warn('[Firestore Offline Fallback] getReferralsForUser failed:', error);
+    const cached = localStorage.getItem(`offline_referrals_${uid}`);
+    if (cached) {
+      try {
+        return JSON.parse(cached);
+      } catch (e) {}
+    }
+    const msg = error?.message || String(error);
+    if (msg.toLowerCase().includes('offline') || msg.toLowerCase().includes('failed to get document')) {
+      return null;
+    }
     handleFirestoreError(error, OperationType.GET, path);
   }
 };
@@ -148,16 +213,23 @@ export const saveReferralsForUser = async (
   referralsList: any[]
 ): Promise<void> => {
   const path = `referrals/${uid}`;
+  const data = {
+    referrerName,
+    referrerEmail,
+    referralCode,
+    referralsList,
+    updatedAt: new Date().toISOString()
+  };
   try {
+    localStorage.setItem(`offline_referrals_${uid}`, JSON.stringify(data));
     const refDocRef = doc(db, 'referrals', uid);
-    await setDoc(refDocRef, {
-      referrerName,
-      referrerEmail,
-      referralCode,
-      referralsList,
-      updatedAt: new Date().toISOString()
-    }, { merge: true });
-  } catch (error) {
+    await setDoc(refDocRef, data, { merge: true });
+  } catch (error: any) {
+    console.warn('[Firestore Offline Fallback] saveReferralsForUser failed:', error);
+    const msg = error?.message || String(error);
+    if (msg.toLowerCase().includes('offline') || msg.toLowerCase().includes('failed to get document')) {
+      return; // Handled locally in localStorage
+    }
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 };
@@ -811,8 +883,9 @@ export const markLedgerEntryPaid = async (ledgerId: string, adminNote?: string):
 
         const isWithdrawal = liveData.referredUid === 'withdrawal_request';
 
-        // Deduct withdrawal/payout amount from the total balance (totalEarnings) of the referral affiliate earning
-        currentTotalEarnings = Math.max(0, currentTotalEarnings - liveData.amountEarned);
+        // Note: totalEarnings represents lifetime earnings and should remain unchanged when paid out.
+        // The withdrawable balance is calculated dynamically as (totalEarnings - withdrawnAmount),
+        // so increasing withdrawnAmount will correctly reduce the withdrawable balance.
 
         if (isWithdrawal) {
           currentWithdrawnAmount = currentWithdrawnAmount + liveData.amountEarned;
